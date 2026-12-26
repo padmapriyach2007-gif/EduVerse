@@ -307,15 +307,7 @@ def render_auth():
             <p style="background: linear-gradient(90deg, #56D9EE, #9B7BFF, #F17BC4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.28em; font-size: 0.9rem; font-weight: 700; margin-top: 0.8rem; margin-bottom: 0.95rem;">
                 LEARN. PLAY. PRACTICE. EVOLVE.
             </p>
-            <div style="width: 110px; height: 2px; margin: 0 auto 1.05rem auto; border-radius: 999px; background: linear-gradient(90deg, transparent, #56D9EE, transparent); opacity: 0.75;"></div>
-            <p style="color: rgba(244,246,255,0.85); font-size: 1.05rem; line-height: 1.75; margin: 0 auto;">
-                An all-in-one gamified learning universe combining
-                <span style="color:#56D9EE;font-weight:600;">HD video courses</span>,
-                <span style="color:#9B7BFF;font-weight:600;">GeeksforGeeks-style study notes</span>,
-                <span style="color:#F17BC4;font-weight:600;">timed QuizVerse battles</span>,
-                educational mini-games, peer Skill Exchange, and your
-                <span style="color:#56D9EE;font-weight:600;">24/7 AI Tutor</span>.
-            </p>
+            <div style="width: 110px; height: 2px; margin: 0 auto; border-radius: 999px; background: linear-gradient(90deg, transparent, #56D9EE, transparent); opacity: 0.75;"></div>
         </div>
         """,
         unsafe_allow_html=True,

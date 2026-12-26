@@ -152,14 +152,6 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
             LEARN. PLAY. PRACTICE. EVOLVE.
           </p>
           <div className="mx-auto mt-4 h-[2px] w-28 rounded-full bg-gradient-to-r from-transparent via-[#56D9EE] to-transparent opacity-70" />
-          <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#F4F6FF]/85">
-            An all-in-one gamified learning universe combining{' '}
-            <span className="text-[#56D9EE] font-medium">HD video courses</span>,{' '}
-            <span className="text-[#9B7BFF] font-medium">GeeksforGeeks-style study notes</span>,{' '}
-            <span className="text-[#F17BC4] font-medium">timed QuizVerse battles</span>,{' '}
-            educational mini-games, peer Skill Exchange, and your{' '}
-            <span className="text-[#56D9EE] font-medium">24/7 AI Tutor</span>.
-          </p>
         </div>
 
         {/* Auth Form Panel */}
