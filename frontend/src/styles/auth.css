@@ -272,26 +272,25 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
-  background: var(--bg-input);
-  color: var(--text-main);
-  border: 1px solid var(--border-subtle);
+  background: linear-gradient(135deg, var(--accent-purple) 0%, var(--accent-cyan) 100%);
+  color: #080B16;
+  border: none;
   border-radius: var(--radius-btn);
   padding: 0.85rem 1.25rem;
   font-family: inherit;
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 8px 24px -6px rgba(167, 139, 250, 0.5);
   transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast),
+    filter var(--transition-fast),
     box-shadow var(--transition-fast),
     transform var(--transition-fast);
 }
 
 .auth-submit-btn:hover:not(:disabled) {
-  border-color: var(--accent-purple);
-  background: linear-gradient(135deg, rgba(167, 139, 250, 0.2), rgba(103, 232, 249, 0.12));
-  box-shadow: 0 8px 24px -8px rgba(167, 139, 250, 0.45);
+  filter: brightness(1.08);
+  box-shadow: 0 12px 28px -4px rgba(103, 232, 249, 0.5);
   transform: translateY(-1px);
 }
 

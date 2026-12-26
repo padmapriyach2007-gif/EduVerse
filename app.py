@@ -119,12 +119,72 @@ st.markdown(
     .stButton > button {
         border-radius: 12px;
         font-weight: 600;
-        border: 1px solid rgba(155, 123, 255, 0.35);
-        transition: all 0.2s ease;
+        background: linear-gradient(145deg, rgba(16, 22, 41, 0.88), rgba(11, 15, 29, 0.78));
+        color: #F4F6FF;
+        border: 1px solid rgba(155, 123, 255, 0.32);
+        backdrop-filter: blur(12px);
+        transition: all 0.22s ease;
     }
     .stButton > button:hover {
         border-color: #56D9EE;
-        box-shadow: 0 0 16px rgba(86, 217, 238, 0.25);
+        color: #56D9EE;
+        box-shadow: 0 0 20px rgba(86, 217, 238, 0.25);
+        transform: translateY(-1px);
+    }
+    div[data-testid="stForm"] {
+        background: linear-gradient(145deg, rgba(16, 22, 41, 0.84), rgba(10, 14, 28, 0.76));
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid rgba(155, 123, 255, 0.28);
+        border-radius: 20px;
+        padding: 1.5rem 1.65rem;
+        box-shadow: 0 24px 55px -15px rgba(0, 0, 0, 0.72), 0 0 32px -10px rgba(155, 123, 255, 0.22);
+    }
+    div[data-testid="stFormSubmitButton"] > button {
+        background: linear-gradient(135deg, #9B7BFF 0%, #56D9EE 100%) !important;
+        color: #080B16 !important;
+        font-weight: 700 !important;
+        border: none !important;
+        border-radius: 12px !important;
+        padding: 0.65rem 1.25rem !important;
+        box-shadow: 0 8px 24px -6px rgba(155, 123, 255, 0.55) !important;
+        transition: all 0.22s ease !important;
+    }
+    div[data-testid="stFormSubmitButton"] > button:hover {
+        filter: brightness(1.08);
+        box-shadow: 0 12px 28px -4px rgba(86, 217, 238, 0.55) !important;
+        transform: translateY(-1px);
+    }
+    div[data-baseweb="input"] > div,
+    div[data-baseweb="base-input"] {
+        background-color: rgba(8, 11, 22, 0.85) !important;
+        border: 1px solid rgba(155, 123, 255, 0.26) !important;
+        border-radius: 12px !important;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    div[data-baseweb="input"]:focus-within > div,
+    div[data-baseweb="base-input"]:focus-within {
+        border-color: #56D9EE !important;
+        box-shadow: 0 0 0 2px rgba(86, 217, 238, 0.22) !important;
+    }
+    div[data-baseweb="tab-list"] {
+        gap: 1.25rem;
+        border-bottom: 1px solid rgba(155, 123, 255, 0.22) !important;
+        padding-bottom: 0.15rem;
+    }
+    button[data-baseweb="tab"] {
+        color: rgba(244, 246, 255, 0.65) !important;
+        font-weight: 600 !important;
+        padding: 0.55rem 0.25rem !important;
+        transition: color 0.2s ease !important;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] {
+        color: #56D9EE !important;
+    }
+    div[data-baseweb="tab-highlight"] {
+        background: linear-gradient(90deg, #9B7BFF, #56D9EE) !important;
+        height: 2.5px !important;
+        border-radius: 999px !important;
     }
     </style>
     <div class="study-bg-layer" aria-hidden="true">
