@@ -20,7 +20,24 @@ st.set_page_config(
 # --- Dark Futuristic Theme & Glassmorphism CSS ---
 st.markdown(
     """
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
     <style>
+    :root {
+        --edu-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        --edu-font-heading: 'Poppins', 'Inter', sans-serif;
+        --edu-text-primary: #F8FAFC;
+        --edu-text-secondary: #DCE3EF;
+        --edu-text-body: #CBD5E1;
+        --edu-text-muted: #AAB6C8;
+        --edu-accent-cyan: #67E8F9;
+        --edu-accent-purple: #A78BFA;
+    }
+    html, body, .stApp, [class*="css"] {
+        font-family: var(--edu-font-sans) !important;
+        color: var(--edu-text-body);
+    }
     .stApp {
         background-color: #080B16;
         background-image:
@@ -28,7 +45,63 @@ st.markdown(
             radial-gradient(circle at 88% 85%, rgba(86, 217, 238, 0.18), transparent 42%),
             radial-gradient(circle at 50% 45%, rgba(241, 123, 196, 0.08), transparent 50%);
         background-attachment: fixed;
-        color: #F4F6FF;
+        color: var(--edu-text-body);
+        font-size: 16px;
+        line-height: 1.65;
+    }
+    h1, .stMarkdown h1 {
+        font-family: var(--edu-font-heading) !important;
+        font-size: clamp(1.9rem, 2.5vw, 2.15rem) !important;
+        font-weight: 700 !important;
+        color: var(--edu-text-primary) !important;
+        line-height: 1.22 !important;
+    }
+    h2, h3, .stMarkdown h2, .stMarkdown h3 {
+        font-family: var(--edu-font-heading) !important;
+        font-size: clamp(1.375rem, 2vw, 1.625rem) !important;
+        font-weight: 600 !important;
+        color: var(--edu-text-secondary) !important;
+        line-height: 1.3 !important;
+    }
+    h4, h5, .stMarkdown h4, .stMarkdown h5 {
+        font-family: var(--edu-font-heading) !important;
+        font-size: 1.18rem !important;
+        font-weight: 600 !important;
+        color: var(--edu-text-primary) !important;
+    }
+    p, li, .stMarkdown p, .stMarkdown li {
+        font-size: 1rem !important;
+        line-height: 1.65 !important;
+        color: var(--edu-text-body);
+    }
+    [data-testid="stCaptionContainer"], small, .stCaption {
+        font-size: 0.92rem !important;
+        color: var(--edu-text-muted) !important;
+        line-height: 1.5 !important;
+    }
+    label, .stTextInput label, .stSelectbox label, .stSlider label, .stMultiSelect label, .stCheckbox label {
+        font-size: 1rem !important;
+        font-weight: 500 !important;
+        color: var(--edu-text-primary) !important;
+    }
+    input, textarea, select, [data-baseweb="select"] {
+        font-size: 1rem !important;
+        color: var(--edu-text-primary) !important;
+    }
+    input::placeholder, textarea::placeholder {
+        color: var(--edu-text-muted) !important;
+        opacity: 0.85 !important;
+    }
+    [data-testid="stMetricLabel"] p {
+        font-size: 0.95rem !important;
+        font-weight: 500 !important;
+        color: var(--edu-text-muted) !important;
+    }
+    [data-testid="stMetricValue"] {
+        font-family: var(--edu-font-heading) !important;
+        font-size: 1.85rem !important;
+        font-weight: 700 !important;
+        color: var(--edu-text-primary) !important;
     }
     .study-bg-layer {
         position: fixed;
@@ -104,33 +177,35 @@ st.markdown(
     section[data-testid="stSidebar"] button[kind="secondary"] {
         background: transparent !important;
         border: 1px solid transparent !important;
-        color: rgba(244, 246, 255, 0.72) !important;
+        color: #DCE3EF !important;
+        font-size: 1.02rem !important;
         justify-content: flex-start !important;
         text-align: left !important;
-        padding: 0.6rem 0.9rem !important;
+        padding: 0.72rem 1rem !important;
         border-radius: 12px !important;
         font-weight: 500 !important;
         box-shadow: none !important;
     }
     section[data-testid="stSidebar"] button[kind="secondary"]:hover {
-        background: rgba(255, 255, 255, 0.04) !important;
-        color: #F4F6FF !important;
-        border-color: rgba(255, 255, 255, 0.08) !important;
+        background: rgba(255, 255, 255, 0.05) !important;
+        color: #F8FAFC !important;
+        border-color: rgba(255, 255, 255, 0.1) !important;
         transform: none !important;
     }
     section[data-testid="stSidebar"] button[kind="primary"] {
-        background: rgba(86, 217, 238, 0.12) !important;
-        border: 1px solid rgba(86, 217, 238, 0.52) !important;
-        color: #56D9EE !important;
+        background: rgba(103, 232, 249, 0.14) !important;
+        border: 1px solid rgba(103, 232, 249, 0.55) !important;
+        color: #67E8F9 !important;
+        font-size: 1.02rem !important;
         justify-content: flex-start !important;
         text-align: left !important;
-        padding: 0.6rem 0.9rem !important;
+        padding: 0.72rem 1rem !important;
         border-radius: 12px !important;
         font-weight: 600 !important;
-        box-shadow: 0 0 18px rgba(86, 217, 238, 0.16) !important;
+        box-shadow: 0 0 18px rgba(103, 232, 249, 0.18) !important;
     }
     section[data-testid="stSidebar"] .stButton {
-        margin-bottom: -0.35rem;
+        margin-bottom: -0.15rem;
     }
     .stMain button[kind="primary"] {
         background: rgba(86, 217, 238, 0.14) !important;

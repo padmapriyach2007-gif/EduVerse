@@ -6,7 +6,8 @@
   --accent-purple-strong: #8B5CF6;
   --accent-cyan: #67E8F9;
   --text-main: #F8FAFC;
-  --text-secondary: #A1A1AA;
+  --text-secondary: #AAB6C8;
+  --text-body: #CBD5E1;
   --border-subtle: #34364A;
   --error-color: #FB7185;
   --success-color: #34D399;
@@ -175,7 +176,7 @@ body {
 }
 
 .auth-label {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 500;
   color: var(--text-main);
 }
@@ -192,9 +193,9 @@ body {
   color: var(--text-main);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-input);
-  padding: 0.78rem 1rem;
+  padding: 0.85rem 1.05rem;
   font-family: inherit;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
