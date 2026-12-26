@@ -67,10 +67,26 @@
 }
 
 .neon-gradient-text {
-  background: linear-gradient(135deg, #F4F6FF 0%, #9B7BFF 45%, #56D9EE 100%);
+  background: linear-gradient(135deg, #F4F6FF 0%, #9B7BFF 35%, #56D9EE 68%, #F17BC4 100%);
+  background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  animation: edu-shimmer 6s ease-in-out infinite;
+}
+
+@keyframes edu-shimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes edu-spark-pulse {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+  50% { transform: scale(1.22) rotate(12deg); opacity: 1; }
+}
+
+.animate-spark-pulse {
+  animation: edu-spark-pulse 2.8s ease-in-out infinite;
 }
 
 .neon-btn {

@@ -87,10 +87,24 @@ st.markdown(
         margin-bottom: 1rem;
     }
     .edu-gradient-text {
-        background: linear-gradient(135deg, #F4F6FF 0%, #9B7BFF 45%, #56D9EE 100%);
+        background: linear-gradient(135deg, #F4F6FF 0%, #9B7BFF 35%, #56D9EE 68%, #F17BC4 100%);
+        background-size: 200% auto;
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         font-weight: 800;
+        animation: st-shimmer 6s ease-in-out infinite;
+    }
+    @keyframes st-shimmer {
+        0%, 100% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+    }
+    @keyframes st-spark-pulse {
+        0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
+        50% { transform: scale(1.22) rotate(12deg); opacity: 1; }
+    }
+    .edu-spark {
+        display: inline-block;
+        animation: st-spark-pulse 2.8s ease-in-out infinite;
     }
     .edu-badge {
         display: inline-block;
@@ -279,28 +293,29 @@ init_state()
 def render_auth():
     st.markdown(
         """
-        <div style="position: relative; text-align: center; max-width: 780px; margin: 1.75rem auto 2.5rem auto; padding: 1.25rem 1rem;">
-            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 520px; height: 220px; background: radial-gradient(circle, rgba(86, 217, 238, 0.22) 0%, rgba(155, 123, 255, 0.18) 45%, transparent 72%); filter: blur(36px); pointer-events: none; z-index: 0;"></div>
-            <div style="position: relative; z-index: 1;">
-                <div style="display: inline-block; padding: 0.35rem 1rem; border-radius: 999px; border: 1px solid rgba(86, 217, 238, 0.55); background: rgba(86, 217, 238, 0.16); color: #8CEEFF; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 1rem; box-shadow: 0 0 28px rgba(86, 217, 238, 0.35), inset 0 0 12px rgba(86, 217, 238, 0.15);">
-                    ✦ Next-Gen AI Learning Universe
-                </div>
-                <h1 style="font-size: 4rem; font-weight: 900; line-height: 1.05; margin: 0; background: linear-gradient(135deg, #FFFFFF 0%, #8CEEFF 35%, #B89FFF 70%, #F79AD3 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 28px rgba(86, 217, 238, 0.45)) drop-shadow(0 0 48px rgba(155, 123, 255, 0.45));">
+        <div style="text-align: center; max-width: 780px; margin: 1.5rem auto 2.25rem auto; padding: 0 1rem; position: relative; z-index: 1;">
+            <div style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 1rem; border-radius: 999px; border: 1px solid rgba(86, 217, 238, 0.4); background: rgba(86, 217, 238, 0.12); color: #56D9EE; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 1rem; box-shadow: 0 0 24px rgba(86, 217, 238, 0.24);">
+                <span class="edu-spark" style="color:#F17BC4;">✦</span> Next-Gen AI Learning Universe
+            </div>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 0.85rem;">
+                <span class="edu-spark" style="font-size: 2.1rem; color: #56D9EE; filter: drop-shadow(0 0 14px rgba(86, 217, 238, 0.8));">✦</span>
+                <h1 class="edu-gradient-text" style="font-size: 4.1rem; line-height: 1.06; margin: 0; letter-spacing: -0.02em; filter: drop-shadow(0 0 30px rgba(155, 123, 255, 0.55));">
                     Eduverse
                 </h1>
-                <p style="background: linear-gradient(90deg, #8CEEFF, #C7B2FF, #F79AD3); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.28em; font-size: 0.92rem; font-weight: 800; margin-top: 0.75rem; margin-bottom: 1.25rem; filter: drop-shadow(0 0 14px rgba(86, 217, 238, 0.35));">
-                    LEARN. PLAY. PRACTICE. EVOLVE.
-                </p>
-                <p style="color: rgba(244, 246, 255, 0.92); font-size: 1.06rem; line-height: 1.75; margin: 0 auto; text-shadow: 0 0 20px rgba(155, 123, 255, 0.25);">
-                    An all-in-one gamified learning universe combining
-                    <span style="color: #8CEEFF; font-weight: 600;">HD video courses</span>,
-                    GeeksforGeeks-style study notes,
-                    <span style="color: #C7B2FF; font-weight: 600;">timed QuizVerse battles</span>,
-                    educational mini-games,
-                    <span style="color: #F79AD3; font-weight: 600;">peer Skill Exchange</span>,
-                    and your <span style="color: #8CEEFF; font-weight: 600;">24/7 AI Tutor</span>.
-                </p>
+                <span class="edu-spark" style="font-size: 1.75rem; color: #F17BC4; filter: drop-shadow(0 0 14px rgba(241, 123, 196, 0.8));">✧</span>
             </div>
+            <p style="background: linear-gradient(90deg, #56D9EE, #9B7BFF, #F17BC4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.28em; font-size: 0.9rem; font-weight: 700; margin-top: 0.8rem; margin-bottom: 0.95rem;">
+                LEARN. PLAY. PRACTICE. EVOLVE.
+            </p>
+            <div style="width: 110px; height: 2px; margin: 0 auto 1.05rem auto; border-radius: 999px; background: linear-gradient(90deg, transparent, #56D9EE, transparent); opacity: 0.75;"></div>
+            <p style="color: rgba(244,246,255,0.85); font-size: 1.05rem; line-height: 1.75; margin: 0 auto;">
+                An all-in-one gamified learning universe combining
+                <span style="color:#56D9EE;font-weight:600;">HD video courses</span>,
+                <span style="color:#9B7BFF;font-weight:600;">GeeksforGeeks-style study notes</span>,
+                <span style="color:#F17BC4;font-weight:600;">timed QuizVerse battles</span>,
+                educational mini-games, peer Skill Exchange, and your
+                <span style="color:#56D9EE;font-weight:600;">24/7 AI Tutor</span>.
+            </p>
         </div>
         """,
         unsafe_allow_html=True,

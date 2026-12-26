@@ -131,29 +131,35 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
       <div className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 h-72 w-72 rounded-full bg-[#F17BC4]/10 blur-[120px]" />
 
       <div className="relative z-10 flex w-full max-w-2xl flex-col items-center gap-8">
-        {/* Centered Enlightened Hero Header */}
-        <div className="relative text-center max-w-2xl px-3">
-          <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-52 w-[460px] rounded-full bg-gradient-to-r from-[#56D9EE]/25 via-[#9B7BFF]/25 to-[#F17BC4]/20 blur-[65px]" />
-          <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#56D9EE]/55 bg-[#56D9EE]/15 px-4 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8CEEFF] shadow-[0_0_28px_rgba(86,217,238,0.35)] mb-4">
-              <span>✦</span> Next-Gen AI Learning Universe
-            </div>
-            <h1 className="font-display text-5xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-white via-[#8CEEFF] via-[#B89FFF] to-[#F79AD3] bg-clip-text text-transparent drop-shadow-[0_0_32px_rgba(86,217,238,0.45)]">
+        {/* Centered Attractive Hero Header with Spark */}
+        <div className="text-center max-w-2xl px-2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#56D9EE]/40 bg-[#56D9EE]/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#56D9EE] shadow-[0_0_24px_rgba(86,217,238,0.24)] mb-5">
+            <span className="animate-spark-pulse inline-block text-[#F17BC4]">✦</span>
+            Next-Gen AI Learning Universe
+          </div>
+          <div className="flex items-center justify-center gap-3 sm:gap-4">
+            <span className="animate-spark-pulse text-3xl sm:text-4xl text-[#56D9EE] drop-shadow-[0_0_16px_rgba(86,217,238,0.75)]">
+              ✦
+            </span>
+            <h1 className="font-display text-5xl sm:text-7xl font-extrabold tracking-tight neon-gradient-text drop-shadow-[0_0_32px_rgba(155,123,255,0.55)]">
               Eduverse
             </h1>
-            <p className="mt-3 text-xs sm:text-sm font-extrabold uppercase tracking-[0.28em] bg-gradient-to-r from-[#8CEEFF] via-[#C7B2FF] to-[#F79AD3] bg-clip-text text-transparent drop-shadow-[0_0_16px_rgba(86,217,238,0.35)]">
-              LEARN. PLAY. PRACTICE. EVOLVE.
-            </p>
-            <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#F4F6FF]/92 drop-shadow-[0_0_18px_rgba(155,123,255,0.25)]">
-              An all-in-one gamified learning universe combining{' '}
-              <span className="text-[#8CEEFF] font-semibold">HD video courses</span>,
-              GeeksforGeeks-style study notes,{' '}
-              <span className="text-[#C7B2FF] font-semibold">timed QuizVerse battles</span>,
-              educational mini-games,{' '}
-              <span className="text-[#F79AD3] font-semibold">peer Skill Exchange</span>,
-              and your <span className="text-[#8CEEFF] font-semibold">24/7 AI Tutor</span>.
-            </p>
+            <span className="animate-spark-pulse text-2xl sm:text-3xl text-[#F17BC4] drop-shadow-[0_0_16px_rgba(241,123,196,0.75)]">
+              ✧
+            </span>
           </div>
+          <p className="mt-3.5 text-xs sm:text-sm font-bold uppercase tracking-[0.28em] bg-gradient-to-r from-[#56D9EE] via-[#9B7BFF] to-[#F17BC4] bg-clip-text text-transparent">
+            LEARN. PLAY. PRACTICE. EVOLVE.
+          </p>
+          <div className="mx-auto mt-4 h-[2px] w-28 rounded-full bg-gradient-to-r from-transparent via-[#56D9EE] to-transparent opacity-70" />
+          <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#F4F6FF]/85">
+            An all-in-one gamified learning universe combining{' '}
+            <span className="text-[#56D9EE] font-medium">HD video courses</span>,{' '}
+            <span className="text-[#9B7BFF] font-medium">GeeksforGeeks-style study notes</span>,{' '}
+            <span className="text-[#F17BC4] font-medium">timed QuizVerse battles</span>,{' '}
+            educational mini-games, peer Skill Exchange, and your{' '}
+            <span className="text-[#56D9EE] font-medium">24/7 AI Tutor</span>.
+          </p>
         </div>
 
         {/* Auth Form Panel */}
