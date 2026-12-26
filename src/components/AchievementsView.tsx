@@ -62,6 +62,7 @@ const RARITY_STYLES: Record<string, { badge: string; border: string; iconBg: str
 
 export const AchievementsView: React.FC<AchievementsViewProps> = ({ user }) => {
   const [filter, setFilter] = useState<FilterOption>('All');
+  const [lbTab, setLbTab] = useState<'daily' | 'weekly'>('daily');
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<Awaited<ReturnType<typeof api.getAchievements>> | null>(null);
 
@@ -218,6 +219,93 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({ user }) => {
               ))}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Daily & Weekly Leaderboard + Other Participants' Achievements */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div className="xl:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base font-bold text-[#F4F6FF] flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-[#F17BC4]" />
+              Leaderboard
+            </h3>
+            <div className="flex rounded-lg bg-[#080B16] p-1 border border-white/10 text-xs">
+              <button
+                type="button"
+                onClick={() => setLbTab('daily')}
+                className={`px-3 py-1 rounded-md font-semibold transition ${
+                  lbTab === 'daily' ? 'bg-[#56D9EE]/20 text-[#56D9EE]' : 'text-[#F4F6FF]/60'
+                }`}
+              >
+                Daily
+              </button>
+              <button
+                type="button"
+                onClick={() => setLbTab('weekly')}
+                className={`px-3 py-1 rounded-md font-semibold transition ${
+                  lbTab === 'weekly' ? 'bg-[#9B7BFF]/25 text-[#9B7BFF]' : 'text-[#F4F6FF]/60'
+                }`}
+              >
+                Weekly
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {[
+              { name: 'Arjun Patel', daily: 420, weekly: 6420 },
+              { name: 'Maya Lin', daily: 360, weekly: 5890 },
+              { name: `${user.name} (You)`, daily: Math.min(user.xp, 150), weekly: user.xp, isMe: true },
+              { name: 'Sofia Alvarez', daily: 290, weekly: 4310 },
+              { name: 'Devon Brooks', daily: 210, weekly: 3740 },
+            ]
+              .sort((a, b) => (lbTab === 'daily' ? b.daily - a.daily : b.weekly - a.weekly))
+              .map((row, idx) => (
+                <div
+                  key={row.name}
+                  className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs border ${
+                    row.isMe ? 'border-[#56D9EE]/45 bg-[#56D9EE]/10' : 'border-white/5 bg-[#080B16]/65'
+                  }`}
+                >
+                  <span className="font-semibold text-[#F4F6FF]">
+                    #{idx + 1} {row.name}
+                  </span>
+                  <span className="font-mono font-bold text-[#56D9EE]">
+                    {(lbTab === 'daily' ? row.daily : row.weekly).toLocaleString()} XP
+                  </span>
+                </div>
+              ))}
+          </div>
+        </div>
+
+        <div className="xl:col-span-7 glass-card rounded-2xl p-5 space-y-3">
+          <h3 className="font-display text-base font-bold text-[#F4F6FF] flex items-center gap-2">
+            <Crown className="h-4 w-4 text-amber-300" />
+            Community Participants &amp; Their Achievements
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[
+              { name: 'Arjun Patel', level: 'Level 7 · Tech Innovator', badges: ['QuizVerse Ace (Epic)', 'Algorithm Tactician (Epic)', 'Polymath Scholar (Legendary)'] },
+              { name: 'Maya Lin', level: 'Level 6 · Quiz Challenger', badges: ['Web Architect (Rare)', 'Creative Builder (Epic)', 'Peer Mentor (Epic)'] },
+              { name: 'Sofia Alvarez', level: 'Level 5 · Code Explorer', badges: ['Code Ninja (Rare)', 'Archive Scholar (Rare)', 'Community Catalyst (Rare)'] },
+              { name: 'Devon Brooks', level: 'Level 4 · Skill Builder', badges: ['Hello World (Common)', 'Lesson Sprinter (Rare)', 'Peer Connector (Rare)'] },
+            ].map((p) => (
+              <div key={p.name} className="rounded-xl border border-white/10 bg-[#080B16]/70 p-3.5 space-y-2">
+                <div>
+                  <p className="text-sm font-bold text-[#F4F6FF]">{p.name}</p>
+                  <p className="text-[11px] text-[#56D9EE]">{p.level}</p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {p.badges.map((b) => (
+                    <span key={b} className="rounded-md bg-[#9B7BFF]/15 border border-[#9B7BFF]/30 px-2 py-0.5 text-[10px] text-[#F4F6FF]/85">
+                      🏅 {b}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

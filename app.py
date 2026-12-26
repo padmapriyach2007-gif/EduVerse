@@ -457,13 +457,14 @@ def init_state():
         "active_section": "Overview",
         "user_name": "Alex Mercer",
         "user_email": "alex@eduverse.io",
-        "user_role": "Full-Stack Explorer",
-        "xp": 4850,
-        "streak": 14,
-        "skill_coins": 240,
-        "challenges_solved": 2,
+        "user_role": "Learner",
+        "xp": 0,
+        "daily_xp": 0,
+        "streak": 0,
+        "skill_coins": 0,
+        "challenges_solved": 0,
         "daily_goal": 45,
-        "daily_progress": 32,
+        "daily_progress": 0,
         "settings_category": "Profile & Account",
         "active_sessions": [
             {"id": "sess-1", "device": "Windows 11 · Chrome 131 (This device)", "location": "Hyderabad, IN", "last_active": "Active now"},
@@ -507,18 +508,14 @@ def init_state():
             "two_factor": False,
             "profile_visibility": "Public",
         },
-        "completed_lessons": ["vid-1-1", "vid-1-2", "vid-2-1", "vid-3-1"],
-        "bookmarked_notes": ["note-dsa-1"],
-        "unlocked_badges": ["first-spark", "streak-7", "quiz-master", "code-ninja"],
-        "teach_skills": ["Python", "TypeScript", "Data Structures"],
-        "learn_skills": ["UI/UX Design", "System Design"],
+        "completed_lessons": [],
+        "bookmarked_notes": [],
+        "unlocked_badges": [],
+        "teach_skills": [],
+        "learn_skills": [],
         "blocked_peers": [],
-        "skill_requests": [
-            {"peer": "Maya Lin", "swap": "Python ↔ UI/UX Design", "status": "Pending"}
-        ],
-        "quiz_history": [
-            {"title": "Async JavaScript & Event Loop", "score": "4/4", "xp": 170, "date": "2026-12-25"}
-        ],
+        "skill_requests": [],
+        "quiz_history": [],
         "community_posts": [
             {"author": "Maya Lin", "tag": "UI/UX", "title": "How I mastered CSS Grid + Glassmorphism in 7 days", "likes": 42},
             {"author": "Arjun Patel", "tag": "DSA", "title": "Dynamic Programming pattern cheat-sheet", "likes": 67},
@@ -570,6 +567,7 @@ def _evaluate_achievements(source: str = "", reason: str = "", xp_gain: int = 0)
     email = st.session_state.user_email
     if xp_gain > 0:
         st.session_state.xp += xp_gain
+        st.session_state.daily_xp += xp_gain
         ach.record_xp_tx(email, source, reason, xp_gain)
     perfect = sum(1 for q in st.session_state.quiz_history if str(q.get("score", "")).split("/")[0] == str(q.get("score", "")).split("/")[-1])
     posts = sum(1 for p in st.session_state.community_posts if p.get("author") == st.session_state.user_name)
@@ -913,13 +911,65 @@ if section == "Logout":
 # --- Top Header ---
 st.markdown(f"### {section}")
 
+PARTICIPANTS = [
+    {
+        "name": "Arjun Patel",
+        "title": "Level 7 · Tech Innovator",
+        "daily_xp": 420,
+        "weekly_xp": 6420,
+        "achievements": ["QuizVerse Ace (Epic)", "Algorithm Tactician (Epic)", "Fortnight Focus (Epic)", "Polymath Scholar (Legendary)"],
+    },
+    {
+        "name": "Maya Lin",
+        "title": "Level 6 · Quiz Challenger",
+        "daily_xp": 360,
+        "weekly_xp": 5890,
+        "achievements": ["Web Architect (Rare)", "Creative Builder (Epic)", "Peer Mentor (Epic)", "7-Day Velocity (Rare)"],
+    },
+    {
+        "name": "Sofia Alvarez",
+        "title": "Level 5 · Code Explorer",
+        "daily_xp": 290,
+        "weekly_xp": 4310,
+        "achievements": ["Code Ninja (Rare)", "Archive Scholar (Rare)", "Community Catalyst (Rare)"],
+    },
+    {
+        "name": "Devon Brooks",
+        "title": "Level 4 · Skill Builder",
+        "daily_xp": 210,
+        "weekly_xp": 3740,
+        "achievements": ["Hello World (Common)", "Lesson Sprinter (Rare)", "Peer Connector (Rare)"],
+    },
+]
+
+
+def _render_leaderboards():
+    lb_daily, lb_weekly = st.tabs(["Daily Leaderboard", "Weekly Leaderboard"])
+    with lb_daily:
+        rows = sorted(
+            [(p["name"], p["daily_xp"]) for p in PARTICIPANTS] + [(f"{st.session_state.user_name} (You)", st.session_state.daily_xp)],
+            key=lambda x: x[1],
+            reverse=True,
+        )
+        for rank, (name, xp) in enumerate(rows, start=1):
+            st.markdown(f"**#{rank} {name}** — `{xp:,} XP today`")
+    with lb_weekly:
+        rows = sorted(
+            [(p["name"], p["weekly_xp"]) for p in PARTICIPANTS] + [(f"{st.session_state.user_name} (You)", st.session_state.xp)],
+            key=lambda x: x[1],
+            reverse=True,
+        )
+        for rank, (name, xp) in enumerate(rows, start=1):
+            st.markdown(f"**#{rank} {name}** — `{xp:,} XP this week`")
+
+
 # --- 1. Overview ---
 if section == "Overview":
-    level = st.session_state.xp // 1000 + 1
+    lvl_info = ach.get_level_info(st.session_state.xp)
     st.markdown(
         f"""
         <div class="edu-card">
-            <span class="edu-badge">Level {level} · {st.session_state.user_role}</span>
+            <span class="edu-badge">Level {lvl_info['level']} · {lvl_info['title']}</span>
             <h2 style="margin-top:0.6rem;">Welcome back, <span class="edu-gradient-text">{st.session_state.user_name}</span></h2>
             <p style="color:rgba(244,246,255,0.72);">
                 You are on a <strong>{st.session_state.streak}-day streak</strong>. Complete
@@ -932,24 +982,20 @@ if section == "Overview":
     )
 
     m1, m2, m3, m4, m5 = st.columns(5)
-    m1.metric("Total XP", f"{st.session_state.xp:,}", "+420 this week")
-    m2.metric("Learning Streak", f"{st.session_state.streak} Days", "Best: 21d")
-    m3.metric("Lessons Done", len(st.session_state.completed_lessons), "Across 3 tracks")
-    m4.metric("Skills in Progress", len(st.session_state.learn_skills), ", ".join(st.session_state.learn_skills[:2]))
-    goal_pct = min(100, int((st.session_state.daily_progress / st.session_state.daily_goal) * 100))
+    m1.metric("Total XP", f"{st.session_state.xp:,}", f"+{st.session_state.daily_xp} today")
+    m2.metric("Learning Streak", f"{st.session_state.streak} Days", "Real-time")
+    m3.metric("Lessons Done", len(st.session_state.completed_lessons), "Completed")
+    m4.metric("Skills in Progress", len(st.session_state.learn_skills), ", ".join(st.session_state.learn_skills[:2]) or "None yet")
+    goal_pct = min(100, int((st.session_state.daily_progress / max(1, st.session_state.daily_goal)) * 100))
     m5.metric("Daily Goal", f"{goal_pct}%", f"{st.session_state.daily_progress}/{st.session_state.daily_goal}m")
 
-    c_chart, c_lb = st.columns([1.4, 1], gap="large")
+    c_chart, c_lb = st.columns([1.3, 1], gap="large")
     with c_chart:
-        st.markdown("#### Weekly XP Velocity")
-        st.bar_chart({"Mon": 420, "Tue": 580, "Wed": 340, "Thu": 710, "Fri": 640, "Sat": 890, "Sun": 520})
+        st.markdown("#### Your Activity")
+        st.bar_chart({"Today XP": st.session_state.daily_xp, "Total XP": st.session_state.xp})
     with c_lb:
-        st.markdown("#### Weekly Leaderboard")
-        for rank, (name, xp) in enumerate(
-            [("Arjun Patel", 6420), ("Maya Lin", 5890), (st.session_state.user_name, st.session_state.xp), ("Sofia Alvarez", 4310)],
-            start=1,
-        ):
-            st.markdown(f"**#{rank} {name}** — `{xp:,} XP`")
+        st.markdown("#### Leaderboards")
+        _render_leaderboards()
 
 # --- 2. Video Learning ---
 elif section == "Video Learning":
@@ -1052,8 +1098,9 @@ elif section == "Game Arena":
     guess = st.radio("What is the console output?", ["1", "2", "3", "Undefined"], horizontal=True)
     if st.button("Check Answer (+80 XP)"):
         if guess == "2":
-            st.session_state.xp += 80
+            st.session_state.challenges_solved += 1
             st.session_state.skill_coins += 15
+            _evaluate_achievements("challenge", "Solved Game Arena: Output Predictor", 80)
             st.success("Correct! +80 XP and +15 Skill Coins earned.")
         else:
             st.warning("Try again — trace `.map` then `.filter(x > 2)`.")
@@ -1084,7 +1131,9 @@ elif section == "Skill Exchange":
             b_req, b_blk = st.columns([2, 1])
             with b_req:
                 if st.button(f"Request 1-on-1 Swap with {peer['name']}", key=f"req_{peer['id']}"):
-                    st.session_state.skill_requests.insert(0, {"peer": peer["name"], "swap": f"{st.session_state.teach_skills[0]} ↔ {peer['teach'][0]}", "status": "Pending"})
+                    my_skill = st.session_state.teach_skills[0] if st.session_state.teach_skills else "Coding"
+                    st.session_state.skill_requests.insert(0, {"peer": peer["name"], "swap": f"{my_skill} ↔ {peer['teach'][0]}", "status": "Pending"})
+                    _evaluate_achievements()
                     st.success(f"Request sent to {peer['name']}!")
             with b_blk:
                 if st.button("Report / Block", key=f"blk_{peer['id']}"):
@@ -1174,6 +1223,18 @@ elif section == "Achievements":
         else:
             for tx in txs[:5]:
                 st.markdown(f"• {tx['reason']} — `+{tx['xp_amount']} XP`")
+
+    st.divider()
+    st.markdown("#### 🏆 Daily & Weekly Leaderboards & Community Participants")
+    lb_col, peer_col = st.columns([1, 1.3], gap="large")
+    with lb_col:
+        _render_leaderboards()
+    with peer_col:
+        st.markdown("**Other Participants & Their Achievements**")
+        for p in PARTICIPANTS:
+            with st.container(border=True):
+                st.markdown(f"**{p['name']}** · `{p['title']}` · `{p['weekly_xp']:,} XP`")
+                st.caption("🏅 " + " · ".join(p["achievements"]))
 
     st.divider()
     ach_filter = st.radio(
