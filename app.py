@@ -674,11 +674,21 @@ init_state()
 
 
 def _evaluate_achievements(source: str = "", reason: str = "", xp_gain: int = 0):
-    email = st.session_state.user_email
+    email = st.session_state.user_email.strip().lower()
     if xp_gain > 0:
         st.session_state.xp += xp_gain
         st.session_state.daily_xp += xp_gain
         ach.record_xp_tx(email, source, reason, xp_gain)
+    elif (
+        st.session_state.xp == 0
+        and st.session_state.streak == 0
+        and st.session_state.skill_coins == 0
+        and st.session_state.challenges_solved == 0
+        and not st.session_state.completed_lessons
+        and not st.session_state.quiz_history
+        and not st.session_state.bookmarked_notes
+    ):
+        ach.reset_user_progress(email)
     lb_stats = ach.get_or_sync_leaderboard_stats(email, xp_gain)
     st.session_state.daily_xp = lb_stats["daily_xp"]
 
