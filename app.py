@@ -1603,25 +1603,66 @@ elif section == "Achievements":
                 else:
                     st.caption("Complete activity to unlock")
 
-    # 5. Recent Achievements & XP Activity Journal
+    # 5. Open Storybook Journey: Chapter I (Achievements) & Chapter II (XP Activity Chronicle)
+    st.markdown(
+        f"""
+        <div class="edu-card" style="border-color:rgba(251,191,36,0.35);background:linear-gradient(135deg, rgba(16,22,41,0.92), rgba(22,18,45,0.88));">
+            <div style="text-align:center;margin-bottom:0.85rem;">
+                <span class="edu-badge" style="color:#FBBF24;border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.12);">📖 THE EDUVERSE CHRONICLE</span>
+                <h3 style="margin:0.45rem 0 0.15rem 0;">{st.session_state.user_name}'s Storybook Journey</h3>
+                <p style="font-size:0.9rem;color:#AAB6C8;margin:0;">Every lesson, quiz, and challenge writes a new page in your learning legend.</p>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     r_col, tx_col = st.columns(2, gap="large")
     with r_col:
-        st.markdown("#### ✨ Recent Achievements")
+        st.markdown('<div class="edu-card" style="border-right:2px solid rgba(155,123,255,0.35);">', unsafe_allow_html=True)
+        st.markdown("#### 📖 Chapter I · Badge Chronicles")
         if not unlocked_items:
-            st.caption("No achievements unlocked yet — complete a lesson or quiz to unlock your first badge!")
+            st.markdown(
+                "<p style='color:#CBD5E1;font-style:italic;'>“Once upon a time in Eduverse, a new scholar opened their chronicle... "
+                "Complete your first lesson or quiz to unlock your very first badge and begin Chapter I!”</p>",
+                unsafe_allow_html=True,
+            )
         else:
-            for a in unlocked_items[:4]:
-                st.markdown(f"✅ **{a['icon']} {a['name']}** ({a['rarity']}) — `+{a['xp_reward']} XP`")
+            for idx_a, a in enumerate(unlocked_items[:5], start=1):
+                st.markdown(
+                    f"<div style='border-left:2px solid #67E8F9;padding-left:0.75rem;margin-bottom:0.65rem;'>"
+                    f"<span style='color:#FBBF24;font-size:0.82rem;font-weight:700;'>Page {idx_a}</span> · "
+                    f"<strong style='color:#F8FAFC;'>{a['icon']} {a['name']}</strong> "
+                    f"<span style='color:#67E8F9;'>(+{a['xp_reward']} XP)</span><br>"
+                    f"<span style='color:#AAB6C8;font-size:0.88rem;'>{a['description']}</span>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+        st.markdown("</div>", unsafe_allow_html=True)
+
     with tx_col:
-        st.markdown("#### 📜 XP Activity Journal")
-        show_all_tx = st.toggle("View All Activity", value=False, key="view_all_xp_tx")
+        st.markdown('<div class="edu-card" style="border-left:2px solid rgba(103,232,249,0.35);">', unsafe_allow_html=True)
+        st.markdown("#### 🪶 Chapter II · Trail of Progress")
+        show_all_tx = st.toggle("View All Chronicle Pages", value=False, key="view_all_xp_tx")
         if not txs:
-            st.caption("Complete lessons, quizzes, or challenges to record XP activity.")
+            st.markdown(
+                "<p style='color:#CBD5E1;font-style:italic;'>“The ink is ready and the pages are blank. "
+                "Solve a challenge, watch a lesson, or ace a quiz to record your first milestone!”</p>",
+                unsafe_allow_html=True,
+            )
         else:
             shown_txs = txs if show_all_tx else txs[:5]
             for tx in shown_txs:
                 ts = str(tx["created_at"])[:16].replace("T", " ")
-                st.markdown(f"• **{tx['reason']}** (`+{tx['xp_amount']} XP`) · _{ts}_")
+                st.markdown(
+                    f"<div style='border-left:2px solid #A78BFA;padding-left:0.75rem;margin-bottom:0.6rem;'>"
+                    f"<strong style='color:#F8FAFC;'>{tx['reason']}</strong> "
+                    f"<span style='color:#67E8F9;font-weight:700;'>(+{tx['xp_amount']} XP)</span><br>"
+                    f"<span style='color:#AAB6C8;font-size:0.85rem;'>🕒 {ts}</span>"
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+        st.markdown("</div>", unsafe_allow_html=True)
 
     st.divider()
     st.markdown("#### 🏆 3D Gaming Leaderboards & DEFEAT THE CHAMPIONS")

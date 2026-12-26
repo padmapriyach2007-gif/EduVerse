@@ -265,64 +265,82 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({ user }) => {
         ))}
       </div>
 
-      {/* Recent Achievements & Recent XP Transactions */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <div className="xl:col-span-6 glass-card rounded-2xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-[#F4F6FF] flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#56D9EE]" />
-            Recent Achievements
+      {/* Open Storybook Journey: Chapter I & Chapter II */}
+      <div className="glass-card rounded-3xl p-6 space-y-5 border border-amber-400/30">
+        <div className="text-center space-y-1">
+          <span className="inline-block rounded-full border border-amber-400/40 bg-amber-400/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
+            📖 The Eduverse Chronicle
+          </span>
+          <h3 className="font-display text-xl font-bold text-[#F8FAFC]">
+            {user.name}&apos;s Storybook Journey
           </h3>
-          {recentUnlocked.length === 0 ? (
-            <p className="text-xs text-[#F4F6FF]/60">Complete lessons or quizzes to unlock your first achievement!</p>
-          ) : (
-            <div className="space-y-2.5">
-              {recentUnlocked.map((a) => (
-                <div key={a.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-[#080B16]/70 px-3.5 py-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="h-4 w-4 text-[#56D9EE]" />
-                    <div>
-                      <p className="text-xs font-bold text-[#F4F6FF]">{a.name}</p>
-                      <p className="text-[11px] text-[#F4F6FF]/55">{a.rarity} · {a.category}</p>
-                    </div>
-                  </div>
-                  <span className="font-mono text-xs font-semibold text-[#56D9EE]">+{a.xp_reward} XP</span>
-                </div>
-              ))}
-            </div>
-          )}
+          <p className="text-xs text-[#AAB6C8]">
+            Every lesson, quiz, and challenge writes a new page in your learning legend.
+          </p>
         </div>
 
-        <div className="xl:col-span-6 glass-card rounded-2xl p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-base font-bold text-[#F4F6FF] flex items-center gap-2">
-              <Zap className="h-4 w-4 text-[#9B7BFF]" />
-              XP Activity Journal
-            </h3>
-            {transactions.length > 5 && (
-              <button
-                type="button"
-                onClick={() => setShowAllTx((v) => !v)}
-                className="text-xs text-[#56D9EE] hover:underline"
-              >
-                {showAllTx ? 'Show Recent' : `View All (${transactions.length})`}
-              </button>
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <div className="xl:col-span-6 rounded-2xl border border-[#9B7BFF]/30 bg-[#080B16]/75 p-5 space-y-3">
+            <h4 className="font-display text-base font-bold text-[#F8FAFC] flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#56D9EE]" />
+              Chapter I · Badge Chronicles
+            </h4>
+            {recentUnlocked.length === 0 ? (
+              <p className="text-xs italic text-[#CBD5E1] leading-relaxed">
+                &ldquo;Once upon a time in Eduverse, a new scholar opened their chronicle... Complete your first lesson or quiz to unlock your very first badge and begin Chapter I!&rdquo;
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {recentUnlocked.map((a, idx) => (
+                  <div key={a.id} className="border-l-2 border-[#67E8F9] pl-3 space-y-0.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-[#F8FAFC]">
+                        <span className="text-amber-300 mr-1.5">Page {idx + 1}:</span>
+                        {a.name}
+                      </span>
+                      <span className="font-mono font-semibold text-[#56D9EE]">+{a.xp_reward} XP</span>
+                    </div>
+                    <p className="text-xs text-[#AAB6C8]">{a.description}</p>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
-          {transactions.length === 0 ? (
-            <p className="text-xs text-[#F4F6FF]/60">No XP transactions recorded yet.</p>
-          ) : (
-            <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
-              {(showAllTx ? transactions : transactions.slice(0, 5)).map((tx) => (
-                <div key={tx.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-[#080B16]/70 px-3.5 py-2 text-xs">
-                  <div className="min-w-0 pr-2">
-                    <p className="text-[#F4F6FF]/85 truncate">{tx.reason}</p>
-                    <p className="text-[10px] text-[#F4F6FF]/45">{tx.created_at.slice(0, 16).replace('T', ' ')}</p>
-                  </div>
-                  <span className="font-mono font-bold text-[#56D9EE] shrink-0">+{tx.xp_amount} XP</span>
-                </div>
-              ))}
+
+          <div className="xl:col-span-6 rounded-2xl border border-[#56D9EE]/30 bg-[#080B16]/75 p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="font-display text-base font-bold text-[#F8FAFC] flex items-center gap-2">
+                <Zap className="h-4 w-4 text-[#9B7BFF]" />
+                Chapter II · Trail of Progress
+              </h4>
+              {transactions.length > 5 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllTx((v) => !v)}
+                  className="text-xs text-[#56D9EE] hover:underline"
+                >
+                  {showAllTx ? 'Show Recent' : `View All (${transactions.length})`}
+                </button>
+              )}
             </div>
-          )}
+            {transactions.length === 0 ? (
+              <p className="text-xs italic text-[#CBD5E1] leading-relaxed">
+                &ldquo;The ink is ready and the pages are blank. Solve a challenge, watch a lesson, or ace a quiz to record your first milestone!&rdquo;
+              </p>
+            ) : (
+              <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1">
+                {(showAllTx ? transactions : transactions.slice(0, 5)).map((tx) => (
+                  <div key={tx.id} className="border-l-2 border-[#A78BFA] pl-3 flex items-center justify-between text-xs">
+                    <div className="min-w-0 pr-2">
+                      <p className="text-[#F8FAFC] font-medium truncate">{tx.reason}</p>
+                      <p className="text-xs text-[#AAB6C8]">{tx.created_at.slice(0, 16).replace('T', ' ')}</p>
+                    </div>
+                    <span className="font-mono font-bold text-[#56D9EE] shrink-0">+{tx.xp_amount} XP</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
