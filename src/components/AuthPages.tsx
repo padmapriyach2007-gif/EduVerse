@@ -13,6 +13,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { EduverseLogo } from './EduverseLogo';
+import { StudyBackground } from './StudyBackground';
 import { api, setStoredToken } from '../lib/api';
 import { UserProfile } from '../types';
 
@@ -123,6 +124,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-transparent flex items-center justify-center p-4 sm:p-6">
+      <StudyBackground />
       {/* Ambient futuristic glows */}
       <div className="pointer-events-none absolute -top-40 -left-32 h-96 w-96 rounded-full bg-[#9B7BFF]/20 blur-[130px]" />
       <div className="pointer-events-none absolute -bottom-40 -right-32 h-96 w-96 rounded-full bg-[#56D9EE]/20 blur-[130px]" />

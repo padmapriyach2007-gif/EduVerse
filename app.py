@@ -17,12 +17,40 @@ st.markdown(
         background-image:
             radial-gradient(circle at 12% 10%, rgba(155, 123, 255, 0.22), transparent 40%),
             radial-gradient(circle at 88% 85%, rgba(86, 217, 238, 0.18), transparent 42%),
-            radial-gradient(circle at 50% 45%, rgba(241, 123, 196, 0.08), transparent 50%),
-            radial-gradient(rgba(155, 123, 255, 0.18) 1.2px, transparent 1.2px),
-            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260' fill='none'%3E%3Cg stroke='%2356D9EE' stroke-opacity='0.15' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 40h28a7 7 0 0 1 7 7v30a5 5 0 0 0-5-5H28V40zm70 0H70a7 7 0 0 0-7 7v30a5 5 0 0 1 5-5h30V40z'/%3E%3Cpath d='M168 48l26-10 26 10-26 10-26-10zm7 5v13c0 5 8 8 19 8s19-3 19-8V53'/%3E%3Cpath d='M44 182l-12 12 12 12m22-24l12 12-12 12m-13 2l5-28'/%3E%3C/g%3E%3Cg stroke='%239B7BFF' stroke-opacity='0.16' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='194' cy='192' r='18'/%3E%3Cellipse cx='194' cy='192' rx='28' ry='10' transform='rotate(30 194 192)'/%3E%3Cellipse cx='194' cy='192' rx='28' ry='10' transform='rotate(-30 194 192)'/%3E%3Cpath d='M122 115h20l-12 14 12 14h-20'/%3E%3Cpath d='M224 118a10 10 0 1 0-12 15v5h8v-5a10 10 0 0 0 4-15z'/%3E%3C/g%3E%3C/svg%3E");
-        background-size: auto, auto, auto, 26px 26px, 260px 260px;
+            radial-gradient(circle at 50% 45%, rgba(241, 123, 196, 0.08), transparent 50%);
         background-attachment: fixed;
         color: #F4F6FF;
+    }
+    .study-bg-layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 0;
+    }
+    .study-float {
+        position: absolute;
+        font-size: 2rem;
+        user-select: none;
+        opacity: 0.22;
+        filter: drop-shadow(0 0 12px rgba(86, 217, 238, 0.35));
+    }
+    @keyframes st-drift-1 {
+        0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+        25% { transform: translate(42px, -30px) rotate(9deg); }
+        50% { transform: translate(-24px, -55px) rotate(-7deg); }
+        75% { transform: translate(-44px, 20px) rotate(5deg); }
+    }
+    @keyframes st-drift-2 {
+        0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+        30% { transform: translate(-46px, 32px) rotate(-10deg); }
+        60% { transform: translate(28px, 50px) rotate(8deg); }
+        85% { transform: translate(36px, -18px) rotate(-5deg); }
+    }
+    @keyframes st-drift-3 {
+        0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+        33% { transform: translate(-32px, -42px) rotate(11deg); }
+        66% { transform: translate(46px, -14px) rotate(-9deg); }
     }
     section[data-testid="stSidebar"] {
         background-color: #0B0F1F;
@@ -63,6 +91,17 @@ st.markdown(
         box-shadow: 0 0 16px rgba(86, 217, 238, 0.25);
     }
     </style>
+    <div class="study-bg-layer" aria-hidden="true">
+        <span class="study-float" style="top:8%;left:7%;animation:st-drift-1 18s ease-in-out infinite;">📖</span>
+        <span class="study-float" style="top:14%;left:84%;animation:st-drift-2 22s ease-in-out -4s infinite;">🎓</span>
+        <span class="study-float" style="top:28%;left:15%;color:#56D9EE;font-family:monospace;font-weight:700;animation:st-drift-3 20s ease-in-out -7s infinite;">&lt;/&gt;</span>
+        <span class="study-float" style="top:25%;left:74%;animation:st-drift-1 25s ease-in-out -2s infinite;">⚛️</span>
+        <span class="study-float" style="top:49%;left:9%;animation:st-drift-2 19s ease-in-out -9s infinite;">💡</span>
+        <span class="study-float" style="top:54%;left:87%;animation:st-drift-3 24s ease-in-out -5s infinite;">🧠</span>
+        <span class="study-float" style="top:72%;left:20%;color:#9B7BFF;font-weight:700;animation:st-drift-1 21s ease-in-out -11s infinite;">∑</span>
+        <span class="study-float" style="top:76%;left:77%;animation:st-drift-2 23s ease-in-out -3s infinite;">💻</span>
+        <span class="study-float" style="top:85%;left:48%;animation:st-drift-3 19s ease-in-out -6s infinite;">✏️</span>
+    </div>
     """,
     unsafe_allow_html=True,
 )

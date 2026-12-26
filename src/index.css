@@ -16,10 +16,7 @@
     background-image:
       radial-gradient(circle at 15% 15%, rgba(155, 123, 255, 0.22), transparent 40%),
       radial-gradient(circle at 85% 80%, rgba(86, 217, 238, 0.18), transparent 42%),
-      radial-gradient(circle at 50% 45%, rgba(241, 123, 196, 0.08), transparent 50%),
-      radial-gradient(rgba(155, 123, 255, 0.18) 1.2px, transparent 1.2px),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260' fill='none'%3E%3Cg stroke='%2356D9EE' stroke-opacity='0.15' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 40h28a7 7 0 0 1 7 7v30a5 5 0 0 0-5-5H28V40zm70 0H70a7 7 0 0 0-7 7v30a5 5 0 0 1 5-5h30V40z'/%3E%3Cpath d='M168 48l26-10 26 10-26 10-26-10zm7 5v13c0 5 8 8 19 8s19-3 19-8V53'/%3E%3Cpath d='M44 182l-12 12 12 12m22-24l12 12-12 12m-13 2l5-28'/%3E%3C/g%3E%3Cg stroke='%239B7BFF' stroke-opacity='0.16' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='194' cy='192' r='18'/%3E%3Cellipse cx='194' cy='192' rx='28' ry='10' transform='rotate(30 194 192)'/%3E%3Cellipse cx='194' cy='192' rx='28' ry='10' transform='rotate(-30 194 192)'/%3E%3Cpath d='M122 115h20l-12 14 12 14h-20'/%3E%3Cpath d='M224 118a10 10 0 1 0-12 15v5h8v-5a10 10 0 0 0 4-15z'/%3E%3C/g%3E%3C/svg%3E");
-    background-size: auto, auto, auto, 26px 26px, 260px 260px;
+      radial-gradient(circle at 50% 45%, rgba(241, 123, 196, 0.08), transparent 50%);
     background-attachment: fixed;
     color: #F4F6FF;
     overflow-x: hidden;
@@ -99,4 +96,31 @@
 
 .animate-float-slow {
   animation: floatSlow 6s ease-in-out infinite;
+}
+
+@keyframes edu-drift-1 {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+  25% { transform: translate(38px, -28px) rotate(8deg); }
+  50% { transform: translate(-22px, -52px) rotate(-6deg); }
+  75% { transform: translate(-40px, 18px) rotate(5deg); }
+}
+
+@keyframes edu-drift-2 {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+  30% { transform: translate(-42px, 30px) rotate(-10deg); }
+  60% { transform: translate(26px, 48px) rotate(7deg); }
+  85% { transform: translate(34px, -16px) rotate(-4deg); }
+}
+
+@keyframes edu-drift-3 {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+  20% { transform: translate(28px, 36px) rotate(12deg); }
+  55% { transform: translate(-36px, 14px) rotate(-8deg); }
+  80% { transform: translate(-18px, -38px) rotate(6deg); }
+}
+
+@keyframes edu-drift-4 {
+  0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+  33% { transform: translate(-30px, -40px) rotate(9deg); }
+  66% { transform: translate(44px, -14px) rotate(-11deg); }
 }

@@ -4,6 +4,7 @@ import { CommunityPost, NavSection, SkillRequest, UserProfile } from './types';
 import { api, getStoredToken, setStoredToken } from './lib/api';
 import { AuthPages } from './components/AuthPages';
 import { Sidebar } from './components/Sidebar';
+import { StudyBackground } from './components/StudyBackground';
 import { OverviewView } from './components/OverviewView';
 import { VideoLearningView } from './components/VideoLearningView';
 import { StudyNotesView } from './components/StudyNotesView';
@@ -87,7 +88,8 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-transparent text-[#F4F6FF] flex">
+    <div className="relative min-h-screen bg-transparent text-[#F4F6FF] flex">
+      <StudyBackground />
       <Sidebar
         active={active}
         onSelect={setActive}
