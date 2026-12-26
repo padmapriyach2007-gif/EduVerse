@@ -13,9 +13,14 @@ st.markdown(
     """
     <style>
     .stApp {
-        background: radial-gradient(circle at 12% 10%, rgba(155, 123, 255, 0.14), transparent 35%),
-                    radial-gradient(circle at 88% 85%, rgba(86, 217, 238, 0.12), transparent 35%),
-                    #080B16;
+        background-color: #080B16;
+        background-image:
+            radial-gradient(circle at 12% 10%, rgba(155, 123, 255, 0.14), transparent 35%),
+            radial-gradient(circle at 88% 85%, rgba(86, 217, 238, 0.12), transparent 35%),
+            radial-gradient(rgba(155, 123, 255, 0.12) 1px, transparent 1px),
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none'%3E%3Cg stroke='%2356D9EE' stroke-opacity='0.06' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 42h24a6 6 0 0 1 6 6v26a4 4 0 0 0-4-4H28V42zm56 0H60a6 6 0 0 0-6 6v26a4 4 0 0 1 4-4h26V42z'/%3E%3Cpath d='M145 48l22-9 22 9-22 9-22-9zm6 4v11c0 4 7 7 16 7s16-3 16-7V52'/%3E%3Cpath d='M42 155l-10 10 10 10m18-20l10 10-10 10m-11 2l4-24'/%3E%3Ccircle cx='168' cy='162' r='16'/%3E%3Cpath d='M168 146v32m-16-16h32'/%3E%3C/g%3E%3C/svg%3E");
+        background-size: auto, auto, 28px 28px, 220px 220px;
+        background-attachment: fixed;
         color: #F4F6FF;
     }
     section[data-testid="stSidebar"] {

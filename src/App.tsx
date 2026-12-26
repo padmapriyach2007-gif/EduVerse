@@ -87,7 +87,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#080B16] text-[#F4F6FF] flex">
+    <div className="min-h-screen bg-transparent text-[#F4F6FF] flex">
       <Sidebar
         active={active}
         onSelect={setActive}
