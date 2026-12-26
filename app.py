@@ -98,14 +98,30 @@ st.markdown(
         0%, 100% { background-position: 0% 50%; }
         50% { background-position: 100% 50%; }
     }
-    @keyframes st-spark-pulse {
-        0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
-        50% { transform: scale(1.22) rotate(12deg); opacity: 1; }
+    @keyframes st-spark-orbit-1 {
+        0%, 100% { transform: translate(0px, 0px) scale(1) rotate(0deg); opacity: 0.95; }
+        35% { transform: translate(26px, -16px) scale(1.25) rotate(25deg); opacity: 1; }
+        65% { transform: translate(-12px, 10px) scale(0.85) rotate(-15deg); opacity: 0.8; }
     }
-    .edu-spark {
-        display: inline-block;
-        animation: st-spark-pulse 2.8s ease-in-out infinite;
+    @keyframes st-spark-orbit-2 {
+        0%, 100% { transform: translate(0px, 0px) scale(1) rotate(0deg); opacity: 0.9; }
+        40% { transform: translate(-28px, -14px) scale(1.2) rotate(-20deg); opacity: 1; }
+        70% { transform: translate(18px, 12px) scale(0.9) rotate(18deg); opacity: 0.85; }
     }
+    @keyframes st-spark-orbit-3 {
+        0%, 100% { transform: translate(0px, 0px) scale(1) rotate(0deg); opacity: 0.95; }
+        35% { transform: translate(-24px, 14px) scale(1.25) rotate(-25deg); opacity: 1; }
+        70% { transform: translate(14px, -14px) scale(0.88) rotate(16deg); opacity: 0.82; }
+    }
+    @keyframes st-spark-orbit-4 {
+        0%, 100% { transform: translate(0px, 0px) scale(1) rotate(0deg); opacity: 0.9; }
+        45% { transform: translate(30px, -18px) scale(1.22) rotate(22deg); opacity: 1; }
+        75% { transform: translate(-14px, 8px) scale(0.85) rotate(-12deg); opacity: 0.8; }
+    }
+    .edu-spark-1 { display: inline-block; animation: st-spark-orbit-1 4.2s ease-in-out infinite; }
+    .edu-spark-2 { display: inline-block; animation: st-spark-orbit-2 4.8s ease-in-out infinite; }
+    .edu-spark-3 { display: inline-block; animation: st-spark-orbit-3 4.5s ease-in-out infinite; }
+    .edu-spark-4 { display: inline-block; animation: st-spark-orbit-4 5.1s ease-in-out infinite; }
     .edu-badge {
         display: inline-block;
         padding: 0.2rem 0.65rem;
@@ -395,13 +411,13 @@ def render_auth():
         """
         <div style="text-align: center; max-width: 780px; margin: 1.5rem auto 2.25rem auto; padding: 0 1rem; position: relative; z-index: 1;">
             <div style="position: relative; display: inline-block; margin: 0 auto;">
-                <h1 class="edu-gradient-text" style="font-size: 4.1rem; line-height: 1.06; margin: 0; letter-spacing: -0.02em; filter: drop-shadow(0 0 30px rgba(155, 123, 255, 0.55));">
+                <div role="heading" aria-level="1" class="edu-gradient-text" style="font-size: 4.1rem; line-height: 1.06; margin: 0; letter-spacing: -0.02em; filter: drop-shadow(0 0 30px rgba(155, 123, 255, 0.55));">
                     Eduverse
-                </h1>
-                <span class="edu-spark" style="position: absolute; top: -6px; left: -10px; font-size: 1.35rem; color: #FFFFFF; text-shadow: 0 0 12px #56D9EE, 0 0 22px #9B7BFF; pointer-events: none;">✦</span>
-                <span class="edu-spark" style="position: absolute; top: 4px; left: 46%; font-size: 1.1rem; color: #56D9EE; text-shadow: 0 0 12px #56D9EE; animation-delay: -1.1s; pointer-events: none;">✧</span>
-                <span class="edu-spark" style="position: absolute; top: 6px; right: -10px; font-size: 1.45rem; color: #F17BC4; text-shadow: 0 0 14px #F17BC4, 0 0 24px #9B7BFF; animation-delay: -0.6s; pointer-events: none;">✦</span>
-                <span class="edu-spark" style="position: absolute; bottom: 4px; left: 22%; font-size: 0.95rem; color: #F4F6FF; text-shadow: 0 0 10px #9B7BFF; animation-delay: -1.8s; pointer-events: none;">✦</span>
+                </div>
+                <span class="edu-spark-1" style="position: absolute; top: -6px; left: -10px; font-size: 1.35rem; color: #FFFFFF; text-shadow: 0 0 12px #56D9EE, 0 0 22px #9B7BFF; pointer-events: none;">✦</span>
+                <span class="edu-spark-2" style="position: absolute; top: 4px; left: 46%; font-size: 1.1rem; color: #56D9EE; text-shadow: 0 0 12px #56D9EE; pointer-events: none;">✧</span>
+                <span class="edu-spark-3" style="position: absolute; top: 6px; right: -10px; font-size: 1.45rem; color: #F17BC4; text-shadow: 0 0 14px #F17BC4, 0 0 24px #9B7BFF; pointer-events: none;">✦</span>
+                <span class="edu-spark-4" style="position: absolute; bottom: 4px; left: 22%; font-size: 0.95rem; color: #F4F6FF; text-shadow: 0 0 10px #9B7BFF; pointer-events: none;">✦</span>
             </div>
             <p style="background: linear-gradient(90deg, #56D9EE, #9B7BFF, #F17BC4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.28em; font-size: 0.9rem; font-weight: 700; margin-top: 0.8rem; margin-bottom: 0.95rem;">
                 LEARN. PLAY. PRACTICE. EVOLVE.

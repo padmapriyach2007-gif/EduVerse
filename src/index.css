@@ -80,14 +80,31 @@
   50% { background-position: 100% 50%; }
 }
 
-@keyframes edu-spark-pulse {
-  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
-  50% { transform: scale(1.22) rotate(12deg); opacity: 1; }
+@keyframes edu-spark-orbit-1 {
+  0%, 100% { transform: translate(0px, 0px) scale(1) rotate(0deg); opacity: 0.95; }
+  35% { transform: translate(26px, -16px) scale(1.25) rotate(25deg); opacity: 1; }
+  65% { transform: translate(-12px, 10px) scale(0.85) rotate(-15deg); opacity: 0.8; }
+}
+@keyframes edu-spark-orbit-2 {
+  0%, 100% { transform: translate(0px, 0px) scale(1) rotate(0deg); opacity: 0.9; }
+  40% { transform: translate(-28px, -14px) scale(1.2) rotate(-20deg); opacity: 1; }
+  70% { transform: translate(18px, 12px) scale(0.9) rotate(18deg); opacity: 0.85; }
+}
+@keyframes edu-spark-orbit-3 {
+  0%, 100% { transform: translate(0px, 0px) scale(1) rotate(0deg); opacity: 0.95; }
+  35% { transform: translate(-24px, 14px) scale(1.25) rotate(-25deg); opacity: 1; }
+  70% { transform: translate(14px, -14px) scale(0.88) rotate(16deg); opacity: 0.82; }
+}
+@keyframes edu-spark-orbit-4 {
+  0%, 100% { transform: translate(0px, 0px) scale(1) rotate(0deg); opacity: 0.9; }
+  45% { transform: translate(30px, -18px) scale(1.22) rotate(22deg); opacity: 1; }
+  75% { transform: translate(-14px, 8px) scale(0.85) rotate(-12deg); opacity: 0.8; }
 }
 
-.animate-spark-pulse {
-  animation: edu-spark-pulse 2.8s ease-in-out infinite;
-}
+.animate-spark-1 { animation: edu-spark-orbit-1 4.2s ease-in-out infinite; }
+.animate-spark-2 { animation: edu-spark-orbit-2 4.8s ease-in-out infinite; }
+.animate-spark-3 { animation: edu-spark-orbit-3 4.5s ease-in-out infinite; }
+.animate-spark-4 { animation: edu-spark-orbit-4 5.1s ease-in-out infinite; }
 
 .neon-btn {
   background: linear-gradient(135deg, #9B7BFF 0%, #56D9EE 100%);
