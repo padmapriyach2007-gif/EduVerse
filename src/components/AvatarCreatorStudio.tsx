@@ -161,61 +161,33 @@ export const AvatarCreatorStudio: React.FC<AvatarCreatorStudioProps> = ({
           </div>
 
           {studioTab === 'appearance' && (
-            <div className="space-y-3 text-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm text-[#CBD5E1] mb-1">Body Style</label>
-                  <select value={config.bodyStyle} onChange={(e) => applyAndAutoSave({ bodyStyle: e.target.value as AvatarConfig['bodyStyle'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
-                    {['Classic', 'Athletic', 'Chibi', 'Cyber'].map((v) => <option key={v}>{v}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm text-[#CBD5E1] mb-1">Face Shape</label>
-                  <select value={config.faceShape} onChange={(e) => applyAndAutoSave({ faceShape: e.target.value as AvatarConfig['faceShape'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
-                    {['Oval', 'Round', 'Square'].map((v) => <option key={v}>{v}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm text-[#CBD5E1] mb-1">Eye Style</label>
-                  <select value={config.eyeStyle} onChange={(e) => applyAndAutoSave({ eyeStyle: e.target.value as AvatarConfig['eyeStyle'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
-                    {['Bright', 'Happy', 'Focused', 'Starry'].map((v) => <option key={v}>{v}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm text-[#CBD5E1] mb-1">Mouth Style</label>
-                  <select value={config.mouthStyle} onChange={(e) => applyAndAutoSave({ mouthStyle: e.target.value as AvatarConfig['mouthStyle'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
-                    {['Smile', 'Grin', 'Cool', 'Cheerful'].map((v) => <option key={v}>{v}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm text-[#CBD5E1] mb-1">Hairstyle</label>
-                  <select value={config.hairStyle} onChange={(e) => applyAndAutoSave({ hairStyle: e.target.value as AvatarConfig['hairStyle'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
-                    {['ShortWave', 'Spiky', 'Bob', 'Curly', 'Ponytail', 'Buzz'].map((v) => <option key={v}>{v}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm text-[#CBD5E1] mb-1">Eyebrows</label>
-                  <select value={config.eyebrowStyle} onChange={(e) => applyAndAutoSave({ eyebrowStyle: e.target.value as AvatarConfig['eyebrowStyle'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
-                    {['Natural', 'Arched', 'Bold'].map((v) => <option key={v}>{v}</option>)}
-                  </select>
-                </div>
+            <div className="space-y-4 text-sm">
+              <div>
+                <label className="block text-sm text-[#CBD5E1] mb-1.5">Body Style</label>
+                <select
+                  value={config.bodyStyle}
+                  onChange={(e) => applyAndAutoSave({ bodyStyle: e.target.value as AvatarConfig['bodyStyle'] })}
+                  className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2.5 text-sm text-[#F8FAFC]"
+                >
+                  {['Classic', 'Athletic', 'Chibi', 'Cyber'].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
               </div>
-              <div className="flex flex-wrap gap-6 pt-1">
-                <div>
-                  <span className="text-sm text-[#CBD5E1] block mb-1.5">Skin Tone</span>
-                  <div className="flex gap-2">
-                    {SKIN_TONES.map((c) => (
-                      <button key={c} type="button" onClick={() => applyAndAutoSave({ skinTone: c })} className={`h-7 w-7 rounded-full border-2 transition ${config.skinTone === c ? 'border-[#67E8F9] scale-110' : 'border-white/20'}`} style={{ background: c }} />
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <span className="text-sm text-[#CBD5E1] block mb-1.5">Hair Colour</span>
-                  <div className="flex gap-2">
-                    {HAIR_COLORS.map((c) => (
-                      <button key={c} type="button" onClick={() => applyAndAutoSave({ hairColor: c })} className={`h-7 w-7 rounded-full border-2 transition ${config.hairColor === c ? 'border-[#67E8F9] scale-110' : 'border-white/20'}`} style={{ background: c }} />
-                    ))}
-                  </div>
+              <div>
+                <span className="text-sm text-[#CBD5E1] block mb-2">Visor Colour</span>
+                <div className="flex flex-wrap gap-2.5">
+                  {EYE_COLORS.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => applyAndAutoSave({ eyeColor: c })}
+                      className={`h-8 w-8 rounded-full border-2 transition ${
+                        config.eyeColor === c ? 'border-[#67E8F9] scale-110' : 'border-white/20'
+                      }`}
+                      style={{ background: c }}
+                    />
+                  ))}
                 </div>
               </div>
             </div>
