@@ -129,15 +129,18 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
       <div className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 h-72 w-72 rounded-full bg-[#F17BC4]/10 blur-[120px]" />
 
       <div className="relative z-10 flex w-full max-w-2xl flex-col items-center gap-8">
-        {/* Centered Hero Header (no card/flashcard box) */}
+        {/* Centered Attractive Hero Header */}
         <div className="text-center max-w-xl px-2">
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight neon-gradient-text">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#56D9EE]/35 bg-[#56D9EE]/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#56D9EE] shadow-[0_0_20px_rgba(86,217,238,0.2)] mb-4">
+            <span>✦</span> Next-Gen AI Learning Universe
+          </div>
+          <h1 className="font-display text-5xl sm:text-6xl font-extrabold tracking-tight neon-gradient-text drop-shadow-[0_0_28px_rgba(155,123,255,0.45)]">
             Eduverse
           </h1>
-          <p className="mt-2.5 text-xs sm:text-sm font-semibold uppercase tracking-[0.22em] text-[#56D9EE]">
+          <p className="mt-3 text-xs sm:text-sm font-semibold uppercase tracking-[0.26em] bg-gradient-to-r from-[#56D9EE] via-[#9B7BFF] to-[#F17BC4] bg-clip-text text-transparent">
             LEARN. PLAY. PRACTICE. EVOLVE.
           </p>
-          <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#F4F6FF]/75">
+          <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#F4F6FF]/80">
             An all-in-one gamified learning universe combining HD video courses,
             GeeksforGeeks-style study notes, timed QuizVerse battles, educational
             mini-games, peer Skill Exchange, and your 24/7 AI Tutor.

@@ -15,11 +15,12 @@ st.markdown(
     .stApp {
         background-color: #080B16;
         background-image:
-            radial-gradient(circle at 12% 10%, rgba(155, 123, 255, 0.14), transparent 35%),
-            radial-gradient(circle at 88% 85%, rgba(86, 217, 238, 0.12), transparent 35%),
-            radial-gradient(rgba(155, 123, 255, 0.12) 1px, transparent 1px),
-            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none'%3E%3Cg stroke='%2356D9EE' stroke-opacity='0.06' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 42h24a6 6 0 0 1 6 6v26a4 4 0 0 0-4-4H28V42zm56 0H60a6 6 0 0 0-6 6v26a4 4 0 0 1 4-4h26V42z'/%3E%3Cpath d='M145 48l22-9 22 9-22 9-22-9zm6 4v11c0 4 7 7 16 7s16-3 16-7V52'/%3E%3Cpath d='M42 155l-10 10 10 10m18-20l10 10-10 10m-11 2l4-24'/%3E%3Ccircle cx='168' cy='162' r='16'/%3E%3Cpath d='M168 146v32m-16-16h32'/%3E%3C/g%3E%3C/svg%3E");
-        background-size: auto, auto, 28px 28px, 220px 220px;
+            radial-gradient(circle at 12% 10%, rgba(155, 123, 255, 0.22), transparent 40%),
+            radial-gradient(circle at 88% 85%, rgba(86, 217, 238, 0.18), transparent 42%),
+            radial-gradient(circle at 50% 45%, rgba(241, 123, 196, 0.08), transparent 50%),
+            radial-gradient(rgba(155, 123, 255, 0.18) 1.2px, transparent 1.2px),
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260' fill='none'%3E%3Cg stroke='%2356D9EE' stroke-opacity='0.15' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 40h28a7 7 0 0 1 7 7v30a5 5 0 0 0-5-5H28V40zm70 0H70a7 7 0 0 0-7 7v30a5 5 0 0 1 5-5h30V40z'/%3E%3Cpath d='M168 48l26-10 26 10-26 10-26-10zm7 5v13c0 5 8 8 19 8s19-3 19-8V53'/%3E%3Cpath d='M44 182l-12 12 12 12m22-24l12 12-12 12m-13 2l5-28'/%3E%3C/g%3E%3Cg stroke='%239B7BFF' stroke-opacity='0.16' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='194' cy='192' r='18'/%3E%3Cellipse cx='194' cy='192' rx='28' ry='10' transform='rotate(30 194 192)'/%3E%3Cellipse cx='194' cy='192' rx='28' ry='10' transform='rotate(-30 194 192)'/%3E%3Cpath d='M122 115h20l-12 14 12 14h-20'/%3E%3Cpath d='M224 118a10 10 0 1 0-12 15v5h8v-5a10 10 0 0 0 4-15z'/%3E%3C/g%3E%3C/svg%3E");
+        background-size: auto, auto, auto, 26px 26px, 260px 260px;
         background-attachment: fixed;
         color: #F4F6FF;
     }
@@ -194,12 +195,17 @@ init_state()
 def render_auth():
     st.markdown(
         """
-        <div style="text-align: center; max-width: 720px; margin: 1.5rem auto 2.25rem auto; padding: 0 1rem;">
-            <h1 class="edu-gradient-text" style="font-size: 3.1rem; line-height: 1.1; margin: 0;">Eduverse</h1>
-            <p style="color: #56D9EE; letter-spacing: 0.22em; font-size: 0.82rem; font-weight: 600; margin-top: 0.65rem; margin-bottom: 1.1rem;">
+        <div style="text-align: center; max-width: 740px; margin: 1.5rem auto 2.25rem auto; padding: 0 1rem;">
+            <div style="display: inline-block; padding: 0.3rem 0.9rem; border-radius: 999px; border: 1px solid rgba(86, 217, 238, 0.38); background: rgba(86, 217, 238, 0.12); color: #56D9EE; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 0.9rem; box-shadow: 0 0 20px rgba(86, 217, 238, 0.2);">
+                ✦ Next-Gen AI Learning Universe
+            </div>
+            <h1 class="edu-gradient-text" style="font-size: 3.6rem; line-height: 1.08; margin: 0; filter: drop-shadow(0 0 24px rgba(155, 123, 255, 0.45));">
+                Eduverse
+            </h1>
+            <p style="background: linear-gradient(90deg, #56D9EE, #9B7BFF, #F17BC4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.25em; font-size: 0.88rem; font-weight: 700; margin-top: 0.7rem; margin-bottom: 1.15rem;">
                 LEARN. PLAY. PRACTICE. EVOLVE.
             </p>
-            <p style="color: rgba(244,246,255,0.74); font-size: 1.02rem; line-height: 1.7; margin: 0 auto;">
+            <p style="color: rgba(244,246,255,0.8); font-size: 1.02rem; line-height: 1.7; margin: 0 auto;">
                 An all-in-one gamified learning universe combining HD video courses,
                 GeeksforGeeks-style study notes, timed QuizVerse battles, educational mini-games,
                 peer Skill Exchange, and your 24/7 AI Tutor.
