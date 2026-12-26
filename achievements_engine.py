@@ -19,7 +19,7 @@ LEVELS = [
 
 ACHIEVEMENTS = [
     # Common (50-100 XP) - 8
-    ("first-spark", "First Spark", "Joined Eduverse and started your learning journey.", "Academic Excellence", "Common", 50, "joined", 1, "✨"),
+    ("first-spark", "First Spark", "Earned your first XP on Eduverse.", "Academic Excellence", "Common", 50, "total_xp", 1, "✨"),
     ("streak-3", "3-Day Igniter", "Maintained a 3-day learning streak.", "Streaks", "Common", 75, "streak", 3, "🔥"),
     ("lesson-1", "First Lesson", "Completed your first video lesson.", "Courses", "Common", 60, "lessons_completed", 1, "🎬"),
     ("quiz-first", "Quiz Rookie", "Completed your first QuizVerse assessment.", "Quizzes", "Common", 70, "quizzes_completed", 1, "🧠"),
@@ -451,7 +451,7 @@ def get_missions_status(user_email: str, metrics: dict) -> list[dict]:
     for m in MISSION_DEFS:
         pkey = daily_key if m["scope"] == "Daily" else weekly_key
         cur = min(m["target"], int(metrics.get(m["metric"], 0)))
-        claimed = (m["id"], pkey) in claims
+        claimed = cur >= m["target"] and (m["id"], pkey) in claims
         out.append({**m, "period_key": pkey, "current": cur, "completed": cur >= m["target"], "claimed": claimed})
     return out
 

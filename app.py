@@ -929,8 +929,11 @@ def render_auth():
                     if "@" not in email or not password:
                         st.error("Please enter a valid email and password.")
                     else:
+                        clean_email = email.strip().lower()
+                        if st.session_state.xp == 0 and not st.session_state.completed_lessons and not st.session_state.quiz_history:
+                            ach.reset_user_progress(clean_email)
                         st.session_state.authenticated = True
-                        st.session_state.user_email = email
+                        st.session_state.user_email = clean_email
                         st.rerun()
 
             o1, o2 = st.columns(2)
