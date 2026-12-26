@@ -25,13 +25,21 @@ const FLOATING_ITEMS = [
   { Icon: BrainCircuit, top: '18%', left: '48%', box: 46, iconSize: 20, theme: 'border-[#9B7BFF]/30 text-[#9B7BFF] shadow-[0_0_20px_rgba(155,123,255,0.18)]', anim: 'edu-drift-1', duration: '22s', delay: '-6s' },
 ];
 
-export const StudyBackground: React.FC = () => {
+interface StudyBackgroundProps {
+  subtle?: boolean;
+}
+
+export const StudyBackground: React.FC<StudyBackgroundProps> = ({ subtle = false }) => {
   return (
     <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
       {FLOATING_ITEMS.map(({ Icon, top, left, box, iconSize, theme, anim, duration, delay }, idx) => (
         <div
           key={idx}
-          className={`absolute flex items-center justify-center rounded-2xl border bg-gradient-to-br from-[#101629]/75 to-[#0B0F1D]/55 backdrop-blur-md opacity-55 ${theme}`}
+          className={`absolute flex items-center justify-center rounded-2xl ${
+            subtle
+              ? `bg-transparent border-transparent shadow-none opacity-20 ${theme.split(' ').find((c) => c.startsWith('text-')) || 'text-[#56D9EE]'}`
+              : `border bg-gradient-to-br from-[#101629]/75 to-[#0B0F1D]/55 backdrop-blur-md opacity-55 ${theme}`
+          }`}
           style={{
             top,
             left,

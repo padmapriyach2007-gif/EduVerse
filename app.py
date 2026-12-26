@@ -57,6 +57,14 @@ st.markdown(
         box-shadow: 0 0 24px rgba(241, 123, 196, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
         color: #F17BC4;
     }
+    .study-bg-inside .study-float {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        opacity: 0.16 !important;
+    }
     @keyframes st-drift-1 {
         0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
         25% { transform: translate(42px, -30px) rotate(9deg); }
@@ -403,6 +411,23 @@ def init_state():
 
 
 init_state()
+
+if st.session_state.authenticated:
+    st.markdown(
+        """
+        <style>
+        .study-bg-layer .study-float {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            opacity: 0.16 !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 # --- Authentication View ---

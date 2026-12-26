@@ -89,7 +89,7 @@ export function App() {
 
   return (
     <div className="relative min-h-screen bg-transparent text-[#F4F6FF] flex">
-      <StudyBackground />
+      <StudyBackground subtle />
       <Sidebar
         active={active}
         onSelect={setActive}
