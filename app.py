@@ -748,8 +748,6 @@ with st.sidebar:
             st.session_state.active_section = label
             st.rerun()
     section = st.session_state.active_section
-    st.divider()
-    st.caption(f"🔥 {st.session_state.streak}-day streak · ⚡ {st.session_state.xp:,} XP · 🪙 {st.session_state.skill_coins} Coins")
 
 if section == "Logout":
     st.session_state.authenticated = False
