@@ -559,8 +559,16 @@ NAV_ITEMS = [
 
 with st.sidebar:
     st.markdown(
-        '<h2 class="edu-gradient-text" style="margin-bottom:0;">✨ Eduverse</h2>'
-        '<p style="font-size:0.7rem;color:#56D9EE;letter-spacing:0.15em;">LEARN · PLAY · EVOLVE</p>',
+        """
+        <div style="text-align: center; padding: 0.4rem 0 0.25rem 0;">
+            <div class="edu-gradient-text" style="font-size: 2rem; line-height: 1.15; letter-spacing: -0.02em; margin: 0; filter: drop-shadow(0 0 18px rgba(155, 123, 255, 0.45));">
+                ✨ Eduverse
+            </div>
+            <p style="font-size: 0.72rem; color: #56D9EE; letter-spacing: 0.2em; font-weight: 700; margin: 0.35rem 0 0 0;">
+                LEARN · PLAY · EVOLVE
+            </p>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
     st.divider()
