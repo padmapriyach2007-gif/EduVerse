@@ -91,6 +91,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ user, onSave }) => {
   const [newPw, setNewPw] = useState('');
   const [confPw, setConfPw] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -170,17 +171,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ user, onSave }) => {
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="text-xs text-[#F4F6FF]/65">
+        <p className="text-sm text-[#AAB6C8]">
           Manage your profile, learning preferences, goals, notifications, and security.
         </p>
-        <button
-          type="button"
-          onClick={handleReset}
-          className="self-end sm:self-auto flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-semibold text-[#F4F6FF]/80 hover:border-[#F17BC4]/40 hover:text-[#F17BC4] transition"
-        >
-          <RotateCcw className="h-3.5 w-3.5" />
-          Reset to Defaults
-        </button>
+        {!confirmResetOpen ? (
+          <button
+            type="button"
+            onClick={() => setConfirmResetOpen(true)}
+            className="self-end sm:self-auto flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-sm font-semibold text-[#CBD5E1] hover:border-[#F17BC4]/40 hover:text-[#F17BC4] transition"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Reset to Defaults
+          </button>
+        ) : (
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            <button
+              type="button"
+              onClick={async () => {
+                await handleReset();
+                setConfirmResetOpen(false);
+              }}
+              className="rounded-xl bg-[#F17BC4] px-3.5 py-2 text-xs font-bold text-[#080B16]"
+            >
+              Confirm Reset
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmResetOpen(false)}
+              className="rounded-xl border border-white/15 px-3.5 py-2 text-xs text-[#CBD5E1]"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

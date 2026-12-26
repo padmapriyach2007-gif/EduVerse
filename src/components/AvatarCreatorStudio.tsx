@@ -1,16 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Undo2,
-  Redo2,
-  Shuffle,
-  RotateCcw,
-  Save,
-  ZoomIn,
-  ZoomOut,
-  Lock,
-  CheckCircle2,
-  Sparkles,
-} from 'lucide-react';
+import { Shuffle, Lock, CheckCircle2, Sparkles } from 'lucide-react';
 import { AvatarConfig, DEFAULT_AVATAR_CONFIG, UserProfile } from '../types';
 import { AvatarSvg } from './AvatarSvg';
 
@@ -41,9 +30,7 @@ export const AvatarCreatorStudio: React.FC<AvatarCreatorStudioProps> = ({
   onSaveAvatar,
 }) => {
   const [config, setConfig] = useState<AvatarConfig>({ ...DEFAULT_AVATAR_CONFIG, ...initialConfig });
-  const [history, setHistory] = useState<AvatarConfig[]>([{ ...DEFAULT_AVATAR_CONFIG, ...initialConfig }]);
-  const [histIdx, setHistIdx] = useState(0);
-  const [studioTab, setStudioTab] = useState<'appearance' | 'clothing' | 'accessories' | 'special'>('appearance');
+  const [studioTab, setStudioTab] = useState<'appearance' | 'clothing' | 'accessories'>('appearance');
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
@@ -64,30 +51,24 @@ export const AvatarCreatorStudio: React.FC<AvatarCreatorStudioProps> = ({
     return { ok: unlockedSet.has(rule.req), reason: rule.label };
   };
 
-  const updateConfig = (patch: Partial<AvatarConfig>) => {
+  const applyAndAutoSave = async (patch: Partial<AvatarConfig>) => {
     const next = { ...config, ...patch };
-    const nextHist = [...history.slice(0, histIdx + 1), next].slice(-25);
     setConfig(next);
-    setHistory(nextHist);
-    setHistIdx(nextHist.length - 1);
+    setSaving(true);
+    try {
+      await onSaveAvatar(next);
+      setSavedMsg('Avatar updated & saved automatically.');
+      setTimeout(() => setSavedMsg(null), 2200);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const undo = () => {
-    if (histIdx <= 0) return;
-    const prevIdx = histIdx - 1;
-    setHistIdx(prevIdx);
-    setConfig(history[prevIdx]);
-  };
-
-  const redo = () => {
-    if (histIdx >= history.length - 1) return;
-    const nextIdx = histIdx + 1;
-    setHistIdx(nextIdx);
-    setConfig(history[nextIdx]);
-  };
-
-  const randomize = () => {
-    const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+  const randomize = async () => {
+    const pickDifferent = <T,>(arr: T[], current?: T): T => {
+      const pool = arr.length > 1 && current !== undefined ? arr.filter((x) => x !== current) : arr;
+      return pool[Math.floor(Math.random() * pool.length)];
+    };
     const clothOpts = (['T-Shirt', 'Hoodie', 'Jacket', 'StudentUniform', 'GamingJersey', 'CodeNinjaHoodie'] as const).filter(
       (k) => isUnlocked(k).ok
     );
@@ -97,92 +78,81 @@ export const AvatarCreatorStudio: React.FC<AvatarCreatorStudioProps> = ({
     const spOpts = (['None', 'SilverCrown', 'GamingWings', 'MagicalSparkles', 'FireAura', 'AchievementMedal', 'GoldenCrown', 'PlatinumCrown', 'PlatinumFireAura'] as const).filter(
       (k) => isUnlocked(k).ok
     );
-    updateConfig({
-      bodyStyle: pick(['Classic', 'Athletic', 'Chibi', 'Cyber']),
-      skinTone: pick(SKIN_TONES),
-      faceShape: pick(['Round', 'Oval', 'Square']),
-      eyeStyle: pick(['Bright', 'Happy', 'Focused', 'Starry']),
-      eyeColor: pick(EYE_COLORS),
-      eyebrowStyle: pick(['Natural', 'Arched', 'Bold']),
-      mouthStyle: pick(['Smile', 'Grin', 'Cool', 'Cheerful']),
-      hairStyle: pick(['ShortWave', 'Spiky', 'Bob', 'Curly', 'Ponytail', 'Buzz']),
-      hairColor: pick(HAIR_COLORS),
-      clothing: pick(clothOpts),
-      clothingColor: pick(CLOTH_COLORS),
-      accessory: pick(accOpts),
-      special: pick(spOpts),
+    await applyAndAutoSave({
+      bodyStyle: pickDifferent(['Classic', 'Athletic', 'Chibi', 'Cyber'], config.bodyStyle),
+      skinTone: pickDifferent(SKIN_TONES, config.skinTone),
+      faceShape: pickDifferent(['Round', 'Oval', 'Square'], config.faceShape),
+      eyeStyle: pickDifferent(['Bright', 'Happy', 'Focused', 'Starry'], config.eyeStyle),
+      eyeColor: pickDifferent(EYE_COLORS, config.eyeColor),
+      eyebrowStyle: pickDifferent(['Natural', 'Arched', 'Bold'], config.eyebrowStyle),
+      mouthStyle: pickDifferent(['Smile', 'Grin', 'Cool', 'Cheerful'], config.mouthStyle),
+      hairStyle: pickDifferent(['ShortWave', 'Spiky', 'Bob', 'Curly', 'Ponytail', 'Buzz'], config.hairStyle),
+      hairColor: pickDifferent(HAIR_COLORS, config.hairColor),
+      clothing: pickDifferent(clothOpts, config.clothing),
+      clothingColor: pickDifferent(CLOTH_COLORS, config.clothingColor),
+      accessory: pickDifferent(accOpts, config.accessory),
+      special: pickDifferent(spOpts, config.special),
     });
   };
 
-  const reset = () => {
-    updateConfig(DEFAULT_AVATAR_CONFIG);
-  };
-
-  const handleSave = async () => {
-    setSaving(true);
-    setSavedMsg(null);
-    try {
-      await onSaveAvatar(config);
-      setSavedMsg('Avatar saved and synced across Eduverse!');
-      setTimeout(() => setSavedMsg(null), 3000);
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
-    <div className="rounded-2xl border border-[#9B7BFF]/30 bg-[#080B16]/65 p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="rounded-2xl border border-[#A78BFA]/30 bg-[#111827]/85 p-5 sm:p-6 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-base font-bold text-[#F4F6FF] flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#56D9EE]" />
+          <h3 className="font-display text-lg font-bold text-[#F8FAFC] flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-[#67E8F9]" />
             Avatar Creator Studio
           </h3>
-          <p className="text-[11px] text-[#F4F6FF]/60">
-            Customize your character layers. Unlock exclusive gear through achievements!
+          <p className="text-sm text-[#AAB6C8]">
+            Customize your character — every change saves automatically to your profile.
           </p>
         </div>
-        <div className="flex items-center gap-1.5">
-          <button type="button" onClick={undo} disabled={histIdx <= 0} title="Undo" className="rounded-lg border border-white/10 p-1.5 text-xs text-[#F4F6FF]/80 disabled:opacity-35 hover:border-[#56D9EE]">
-            <Undo2 className="h-3.5 w-3.5" />
-          </button>
-          <button type="button" onClick={redo} disabled={histIdx >= history.length - 1} title="Redo" className="rounded-lg border border-white/10 p-1.5 text-xs text-[#F4F6FF]/80 disabled:opacity-35 hover:border-[#56D9EE]">
-            <Redo2 className="h-3.5 w-3.5" />
-          </button>
-          <button type="button" onClick={randomize} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#56D9EE] hover:border-[#56D9EE] flex items-center gap-1">
-            <Shuffle className="h-3.5 w-3.5" /> Randomize
-          </button>
-          <button type="button" onClick={reset} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#F4F6FF]/75 hover:border-[#F17BC4] flex items-center gap-1">
-            <RotateCcw className="h-3.5 w-3.5" /> Reset
-          </button>
-        </div>
+
+        <button
+          type="button"
+          onClick={randomize}
+          disabled={saving}
+          className="neon-btn rounded-xl px-5 py-2.5 text-sm font-bold text-[#080B16] flex items-center justify-center gap-2 shrink-0 disabled:opacity-60"
+        >
+          <Shuffle className="h-4 w-4" />
+          {saving ? 'Updating...' : 'Randomize Avatar'}
+        </button>
       </div>
 
       {savedMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#56D9EE]/40 bg-[#56D9EE]/10 px-3.5 py-2 text-xs text-[#56D9EE]">
-          <CheckCircle2 className="h-4 w-4" />
+        <div className="flex items-center gap-2 rounded-xl border border-[#4ADE80]/40 bg-[#4ADE80]/10 px-4 py-2.5 text-sm text-[#4ADE80]">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{savedMsg}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        {/* Left: Categories & Options */}
-        <div className="xl:col-span-5 space-y-3">
-          <div className="flex flex-wrap gap-1.5">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-center">
+        {/* Centered Large Live Avatar Preview */}
+        <div className="xl:col-span-5 flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-b from-[#101729] to-[#080B16] p-6">
+          <div className="transition-transform duration-300 hover:scale-105">
+            <AvatarSvg config={config} size={190} />
+          </div>
+          <p className="mt-3 text-sm text-[#CBD5E1] font-medium">
+            {config.bodyStyle} · {config.clothing} · {config.accessory}
+          </p>
+        </div>
+
+        {/* 3 Organized Customization Tabs */}
+        <div className="xl:col-span-7 space-y-4">
+          <div className="flex flex-wrap gap-2">
             {[
               { id: 'appearance', label: 'Appearance' },
               { id: 'clothing', label: 'Clothing' },
               { id: 'accessories', label: 'Accessories' },
-              { id: 'special', label: 'Special' },
             ].map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setStudioTab(t.id as typeof studioTab)}
-                className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
                   studioTab === t.id
-                    ? 'bg-gradient-to-r from-[#9B7BFF] to-[#56D9EE] text-[#080B16]'
-                    : 'border border-white/10 bg-white/[0.03] text-[#F4F6FF]/70'
+                    ? 'bg-gradient-to-r from-[#A78BFA] to-[#67E8F9] text-[#080B16]'
+                    : 'border border-white/10 bg-[#101729] text-[#CBD5E1] hover:text-[#F8FAFC]'
                 }`}
               >
                 {t.label}
@@ -191,68 +161,69 @@ export const AvatarCreatorStudio: React.FC<AvatarCreatorStudioProps> = ({
           </div>
 
           {studioTab === 'appearance' && (
-            <div className="space-y-2.5 text-xs">
-              <div>
-                <span className="text-[#F4F6FF]/65 block mb-1">Body &amp; Face</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <select value={config.bodyStyle} onChange={(e) => updateConfig({ bodyStyle: e.target.value as AvatarConfig['bodyStyle'] })} className="rounded-lg border border-white/10 bg-[#080B16] px-2.5 py-1.5 text-xs text-[#F4F6FF]">
+            <div className="space-y-3 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm text-[#CBD5E1] mb-1">Body Style</label>
+                  <select value={config.bodyStyle} onChange={(e) => applyAndAutoSave({ bodyStyle: e.target.value as AvatarConfig['bodyStyle'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
                     {['Classic', 'Athletic', 'Chibi', 'Cyber'].map((v) => <option key={v}>{v}</option>)}
                   </select>
-                  <select value={config.faceShape} onChange={(e) => updateConfig({ faceShape: e.target.value as AvatarConfig['faceShape'] })} className="rounded-lg border border-white/10 bg-[#080B16] px-2.5 py-1.5 text-xs text-[#F4F6FF]">
+                </div>
+                <div>
+                  <label className="block text-sm text-[#CBD5E1] mb-1">Face Shape</label>
+                  <select value={config.faceShape} onChange={(e) => applyAndAutoSave({ faceShape: e.target.value as AvatarConfig['faceShape'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
                     {['Oval', 'Round', 'Square'].map((v) => <option key={v}>{v}</option>)}
                   </select>
                 </div>
-              </div>
-              <div>
-                <span className="text-[#F4F6FF]/65 block mb-1">Skin Tone</span>
-                <div className="flex gap-1.5">
-                  {SKIN_TONES.map((c) => (
-                    <button key={c} type="button" onClick={() => updateConfig({ skinTone: c })} className={`h-6 w-6 rounded-full border-2 ${config.skinTone === c ? 'border-[#56D9EE] scale-110' : 'border-white/20'}`} style={{ background: c }} />
-                  ))}
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <span className="text-[#F4F6FF]/65 block mb-1">Eyes</span>
-                  <select value={config.eyeStyle} onChange={(e) => updateConfig({ eyeStyle: e.target.value as AvatarConfig['eyeStyle'] })} className="w-full rounded-lg border border-white/10 bg-[#080B16] px-2.5 py-1.5 text-xs text-[#F4F6FF]">
+                  <label className="block text-sm text-[#CBD5E1] mb-1">Eye Style</label>
+                  <select value={config.eyeStyle} onChange={(e) => applyAndAutoSave({ eyeStyle: e.target.value as AvatarConfig['eyeStyle'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
                     {['Bright', 'Happy', 'Focused', 'Starry'].map((v) => <option key={v}>{v}</option>)}
                   </select>
                 </div>
                 <div>
-                  <span className="text-[#F4F6FF]/65 block mb-1">Mouth</span>
-                  <select value={config.mouthStyle} onChange={(e) => updateConfig({ mouthStyle: e.target.value as AvatarConfig['mouthStyle'] })} className="w-full rounded-lg border border-white/10 bg-[#080B16] px-2.5 py-1.5 text-xs text-[#F4F6FF]">
+                  <label className="block text-sm text-[#CBD5E1] mb-1">Mouth Style</label>
+                  <select value={config.mouthStyle} onChange={(e) => applyAndAutoSave({ mouthStyle: e.target.value as AvatarConfig['mouthStyle'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
                     {['Smile', 'Grin', 'Cool', 'Cheerful'].map((v) => <option key={v}>{v}</option>)}
                   </select>
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <span className="text-[#F4F6FF]/65 block mb-1">Hairstyle</span>
-                  <select value={config.hairStyle} onChange={(e) => updateConfig({ hairStyle: e.target.value as AvatarConfig['hairStyle'] })} className="w-full rounded-lg border border-white/10 bg-[#080B16] px-2.5 py-1.5 text-xs text-[#F4F6FF]">
+                  <label className="block text-sm text-[#CBD5E1] mb-1">Hairstyle</label>
+                  <select value={config.hairStyle} onChange={(e) => applyAndAutoSave({ hairStyle: e.target.value as AvatarConfig['hairStyle'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
                     {['ShortWave', 'Spiky', 'Bob', 'Curly', 'Ponytail', 'Buzz'].map((v) => <option key={v}>{v}</option>)}
                   </select>
                 </div>
                 <div>
-                  <span className="text-[#F4F6FF]/65 block mb-1">Eyebrows</span>
-                  <select value={config.eyebrowStyle} onChange={(e) => updateConfig({ eyebrowStyle: e.target.value as AvatarConfig['eyebrowStyle'] })} className="w-full rounded-lg border border-white/10 bg-[#080B16] px-2.5 py-1.5 text-xs text-[#F4F6FF]">
+                  <label className="block text-sm text-[#CBD5E1] mb-1">Eyebrows</label>
+                  <select value={config.eyebrowStyle} onChange={(e) => applyAndAutoSave({ eyebrowStyle: e.target.value as AvatarConfig['eyebrowStyle'] })} className="w-full rounded-xl border border-white/10 bg-[#101729] px-3 py-2 text-sm text-[#F8FAFC]">
                     {['Natural', 'Arched', 'Bold'].map((v) => <option key={v}>{v}</option>)}
                   </select>
                 </div>
               </div>
-              <div>
-                <span className="text-[#F4F6FF]/65 block mb-1">Hair Color</span>
-                <div className="flex gap-1.5">
-                  {HAIR_COLORS.map((c) => (
-                    <button key={c} type="button" onClick={() => updateConfig({ hairColor: c })} className={`h-5 w-5 rounded-full border-2 ${config.hairColor === c ? 'border-[#56D9EE] scale-110' : 'border-white/20'}`} style={{ background: c }} />
-                  ))}
+              <div className="flex flex-wrap gap-6 pt-1">
+                <div>
+                  <span className="text-sm text-[#CBD5E1] block mb-1.5">Skin Tone</span>
+                  <div className="flex gap-2">
+                    {SKIN_TONES.map((c) => (
+                      <button key={c} type="button" onClick={() => applyAndAutoSave({ skinTone: c })} className={`h-7 w-7 rounded-full border-2 transition ${config.skinTone === c ? 'border-[#67E8F9] scale-110' : 'border-white/20'}`} style={{ background: c }} />
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-sm text-[#CBD5E1] block mb-1.5">Hair Colour</span>
+                  <div className="flex gap-2">
+                    {HAIR_COLORS.map((c) => (
+                      <button key={c} type="button" onClick={() => applyAndAutoSave({ hairColor: c })} className={`h-7 w-7 rounded-full border-2 transition ${config.hairColor === c ? 'border-[#67E8F9] scale-110' : 'border-white/20'}`} style={{ background: c }} />
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
           )}
 
           {studioTab === 'clothing' && (
-            <div className="space-y-2.5 text-xs">
-              <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-3 text-sm">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {(['T-Shirt', 'Hoodie', 'Jacket', 'StudentUniform', 'GamingJersey', 'CodeNinjaHoodie'] as const).map((item) => {
                   const status = isUnlocked(item);
                   return (
@@ -260,30 +231,30 @@ export const AvatarCreatorStudio: React.FC<AvatarCreatorStudioProps> = ({
                       key={item}
                       type="button"
                       disabled={!status.ok}
-                      onClick={() => updateConfig({ clothing: item })}
+                      onClick={() => applyAndAutoSave({ clothing: item })}
                       title={status.reason || item}
-                      className={`rounded-xl border p-2 text-left text-[11px] transition ${
+                      className={`rounded-xl border p-3 text-left text-sm transition ${
                         config.clothing === item
-                          ? 'border-[#56D9EE] bg-[#56D9EE]/15 text-[#56D9EE]'
+                          ? 'border-[#67E8F9] bg-[#67E8F9]/15 text-[#67E8F9]'
                           : status.ok
-                          ? 'border-white/10 bg-white/[0.03] text-[#F4F6FF]/85'
-                          : 'border-white/5 bg-white/[0.01] text-[#F4F6FF]/40 cursor-not-allowed'
+                          ? 'border-white/10 bg-[#101729] text-[#F8FAFC]'
+                          : 'border-white/5 bg-[#101729]/40 text-[#AAB6C8]/50 cursor-not-allowed'
                       }`}
                     >
                       <div className="flex items-center justify-between font-semibold">
                         <span>{item}</span>
-                        {!status.ok && <Lock className="h-3 w-3 text-[#F17BC4]" />}
+                        {!status.ok && <Lock className="h-3.5 w-3.5 text-[#F17BC4]" />}
                       </div>
-                      {!status.ok && <span className="text-[9px] text-[#F17BC4] block mt-0.5">{status.reason}</span>}
+                      {!status.ok && <span className="text-xs text-[#F17BC4] block mt-1">{status.reason}</span>}
                     </button>
                   );
                 })}
               </div>
               <div>
-                <span className="text-[#F4F6FF]/65 block mb-1">Outfit Color</span>
-                <div className="flex gap-1.5">
+                <span className="text-sm text-[#CBD5E1] block mb-1.5">Outfit Colour</span>
+                <div className="flex gap-2">
                   {CLOTH_COLORS.map((c) => (
-                    <button key={c} type="button" onClick={() => updateConfig({ clothingColor: c })} className={`h-5 w-5 rounded-full border-2 ${config.clothingColor === c ? 'border-[#56D9EE] scale-110' : 'border-white/20'}`} style={{ background: c }} />
+                    <button key={c} type="button" onClick={() => applyAndAutoSave({ clothingColor: c })} className={`h-7 w-7 rounded-full border-2 ${config.clothingColor === c ? 'border-[#67E8F9] scale-110' : 'border-white/20'}`} style={{ background: c }} />
                   ))}
                 </div>
               </div>
@@ -291,110 +262,70 @@ export const AvatarCreatorStudio: React.FC<AvatarCreatorStudioProps> = ({
           )}
 
           {studioTab === 'accessories' && (
-            <div className="grid grid-cols-2 gap-2">
-              {(['None', 'Glasses', 'Sunglasses', 'Headphones', 'Cap', 'Backpack', 'ScholarGlasses', 'LightningHeadphones'] as const).map((item) => {
-                const status = isUnlocked(item);
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    disabled={!status.ok}
-                    onClick={() => updateConfig({ accessory: item })}
-                    title={status.reason || item}
-                    className={`rounded-xl border p-2 text-left text-[11px] transition ${
-                      config.accessory === item
-                        ? 'border-[#56D9EE] bg-[#56D9EE]/15 text-[#56D9EE]'
-                        : status.ok
-                        ? 'border-white/10 bg-white/[0.03] text-[#F4F6FF]/85'
-                        : 'border-white/5 bg-white/[0.01] text-[#F4F6FF]/40 cursor-not-allowed'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-semibold">
-                      <span>{item}</span>
-                      {!status.ok && <Lock className="h-3 w-3 text-[#F17BC4]" />}
-                    </div>
-                    {!status.ok && <span className="text-[9px] text-[#F17BC4] block mt-0.5">{status.reason}</span>}
-                  </button>
-                );
-              })}
+            <div className="space-y-4">
+              <div>
+                <span className="text-sm text-[#CBD5E1] block mb-2">Gear &amp; Eyewear</span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {(['None', 'Glasses', 'Sunglasses', 'Headphones', 'Cap', 'Backpack', 'ScholarGlasses', 'LightningHeadphones'] as const).map((item) => {
+                    const status = isUnlocked(item);
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        disabled={!status.ok}
+                        onClick={() => applyAndAutoSave({ accessory: item })}
+                        title={status.reason || item}
+                        className={`rounded-xl border p-2.5 text-left text-sm transition ${
+                          config.accessory === item
+                            ? 'border-[#67E8F9] bg-[#67E8F9]/15 text-[#67E8F9]'
+                            : status.ok
+                            ? 'border-white/10 bg-[#101729] text-[#F8FAFC]'
+                            : 'border-white/5 bg-[#101729]/40 text-[#AAB6C8]/50 cursor-not-allowed'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between font-semibold">
+                          <span className="truncate">{item}</span>
+                          {!status.ok && <Lock className="h-3.5 w-3.5 text-[#F17BC4] shrink-0" />}
+                        </div>
+                        {!status.ok && <span className="text-xs text-[#F17BC4] block mt-0.5">{status.reason}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <span className="text-sm text-[#CBD5E1] block mb-2">Special Rewards &amp; Auras</span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {(['None', 'SilverCrown', 'GamingWings', 'MagicalSparkles', 'FireAura', 'AchievementMedal', 'GoldenCrown', 'PlatinumCrown', 'PlatinumFireAura'] as const).map((item) => {
+                    const status = isUnlocked(item);
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        disabled={!status.ok}
+                        onClick={() => applyAndAutoSave({ special: item })}
+                        title={status.reason || item}
+                        className={`rounded-xl border p-2.5 text-left text-sm transition ${
+                          config.special === item
+                            ? 'border-[#A78BFA] bg-[#A78BFA]/20 text-[#A78BFA]'
+                            : status.ok
+                            ? 'border-white/10 bg-[#101729] text-[#F8FAFC]'
+                            : 'border-white/5 bg-[#101729]/40 text-[#AAB6C8]/50 cursor-not-allowed'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between font-semibold">
+                          <span className="truncate">{item}</span>
+                          {!status.ok && <Lock className="h-3.5 w-3.5 text-[#F17BC4] shrink-0" />}
+                        </div>
+                        {!status.ok && <span className="text-xs text-[#F17BC4] block mt-0.5">{status.reason}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
-
-          {studioTab === 'special' && (
-            <div className="grid grid-cols-2 gap-2">
-              {(['None', 'SilverCrown', 'GamingWings', 'MagicalSparkles', 'FireAura', 'AchievementMedal', 'GoldenCrown', 'PlatinumCrown', 'PlatinumFireAura'] as const).map((item) => {
-                const status = isUnlocked(item);
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    disabled={!status.ok}
-                    onClick={() => updateConfig({ special: item })}
-                    title={status.reason || item}
-                    className={`rounded-xl border p-2 text-left text-[11px] transition ${
-                      config.special === item
-                        ? 'border-[#56D9EE] bg-[#56D9EE]/15 text-[#56D9EE]'
-                        : status.ok
-                        ? 'border-white/10 bg-white/[0.03] text-[#F4F6FF]/85'
-                        : 'border-white/5 bg-white/[0.01] text-[#F4F6FF]/40 cursor-not-allowed'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-semibold">
-                      <span>{item}</span>
-                      {!status.ok && <Lock className="h-3 w-3 text-[#F17BC4]" />}
-                    </div>
-                    {!status.ok && <span className="text-[9px] text-[#F17BC4] block mt-0.5">{status.reason}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Center: Live Layered Preview */}
-        <div className="xl:col-span-4 flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-b from-[#101629] to-[#080B16] p-4">
-          <AvatarSvg config={config} size={175} />
-          <div className="mt-3 flex items-center gap-2">
-            {(['Front', 'Wave', 'Victory'] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => updateConfig({ pose: p })}
-                className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold border ${
-                  config.pose === p ? 'border-[#56D9EE] text-[#56D9EE] bg-[#56D9EE]/10' : 'border-white/10 text-[#F4F6FF]/60'
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-            <button type="button" onClick={() => updateConfig({ zoom: Math.max(0.85, Number((config.zoom - 0.1).toFixed(2))) })} className="rounded-lg border border-white/10 p-1 text-[#F4F6FF]/70 hover:text-[#56D9EE]" title="Zoom out">
-              <ZoomOut className="h-3.5 w-3.5" />
-            </button>
-            <button type="button" onClick={() => updateConfig({ zoom: Math.min(1.25, Number((config.zoom + 0.1).toFixed(2))) })} className="rounded-lg border border-white/10 p-1 text-[#F4F6FF]/70 hover:text-[#56D9EE]" title="Zoom in">
-              <ZoomIn className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Right: Outfit Summary & Save Avatar */}
-        <div className="xl:col-span-3 rounded-2xl border border-white/10 bg-[#080B16]/75 p-4 space-y-3 text-xs">
-          <p className="font-display font-bold text-[#F4F6FF]">Character Summary</p>
-          <div className="space-y-1.5 text-[11px] text-[#F4F6FF]/75">
-            <div>Body: <span className="text-[#56D9EE]">{config.bodyStyle}</span></div>
-            <div>Hair: <span className="text-[#56D9EE]">{config.hairStyle}</span></div>
-            <div>Outfit: <span className="text-[#56D9EE]">{config.clothing}</span></div>
-            <div>Accessory: <span className="text-[#56D9EE]">{config.accessory}</span></div>
-            <div>Special: <span className="text-[#9B7BFF]">{config.special}</span></div>
-          </div>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleSave}
-            className="neon-btn w-full rounded-xl py-2 text-xs font-semibold text-[#080B16] flex items-center justify-center gap-1.5"
-          >
-            <Save className="h-3.5 w-3.5" />
-            {saving ? 'Saving...' : 'Save Avatar'}
-          </button>
         </div>
       </div>
     </div>
