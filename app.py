@@ -91,8 +91,14 @@ st.markdown(
         66% { transform: translate(46px, -14px) rotate(-9deg); }
     }
     section[data-testid="stSidebar"] {
-        background-color: #080B16;
-        border-right: 1px solid rgba(155, 123, 255, 0.16);
+        background: linear-gradient(180deg, rgba(11, 15, 31, 0.62) 0%, rgba(8, 11, 22, 0.52) 100%) !important;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-right: 1px solid rgba(155, 123, 255, 0.18);
+    }
+    section[data-testid="stSidebar"] > div,
+    section[data-testid="stSidebarContent"] {
+        background: transparent !important;
     }
     section[data-testid="stSidebar"] button[kind="secondary"] {
         background: transparent !important;

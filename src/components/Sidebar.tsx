@@ -52,7 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const content = (
-    <div className="flex h-full flex-col justify-between bg-[#0B0F1F]/95 border-r border-white/10 px-4 py-5 backdrop-blur-xl">
+    <div className="flex h-full flex-col justify-between bg-[#0B0F1F]/55 border-r border-white/10 px-4 py-5 backdrop-blur-xl">
       <div>
         <div className="flex items-center justify-between px-2 mb-6">
           <EduverseLogo />
