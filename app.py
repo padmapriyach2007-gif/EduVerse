@@ -187,27 +187,25 @@ init_state()
 
 # --- Authentication View ---
 def render_auth():
-    col_left, col_right = st.columns([1.05, 1.15], gap="large")
-    with col_left:
-        st.markdown(
-            """
-            <div class="edu-card" style="padding: 2rem;">
-                <span class="edu-badge">✨ EDUVERSE v2.6</span>
-                <h1 class="edu-gradient-text" style="font-size: 2.5rem; margin-top: 0.75rem;">Eduverse</h1>
-                <p style="color: #56D9EE; letter-spacing: 0.14em; font-size: 0.8rem; font-weight: 600;">
-                    LEARN. PLAY. PRACTICE. EVOLVE.
-                </p>
-                <p style="color: rgba(244,246,255,0.75); margin-top: 1rem; line-height: 1.6;">
-                    An all-in-one gamified learning universe combining HD video courses,
-                    GeeksforGeeks-style study notes, timed QuizVerse battles, educational mini-games,
-                    peer Skill Exchange, and your 24/7 AI Tutor.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    st.markdown(
+        """
+        <div style="text-align: center; max-width: 720px; margin: 1.5rem auto 2.25rem auto; padding: 0 1rem;">
+            <h1 class="edu-gradient-text" style="font-size: 3.1rem; line-height: 1.1; margin: 0;">Eduverse</h1>
+            <p style="color: #56D9EE; letter-spacing: 0.22em; font-size: 0.82rem; font-weight: 600; margin-top: 0.65rem; margin-bottom: 1.1rem;">
+                LEARN. PLAY. PRACTICE. EVOLVE.
+            </p>
+            <p style="color: rgba(244,246,255,0.74); font-size: 1.02rem; line-height: 1.7; margin: 0 auto;">
+                An all-in-one gamified learning universe combining HD video courses,
+                GeeksforGeeks-style study notes, timed QuizVerse battles, educational mini-games,
+                peer Skill Exchange, and your 24/7 AI Tutor.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    with col_right:
+    _, col_center, _ = st.columns([1, 1.35, 1])
+    with col_center:
         tab_login, tab_signup = st.tabs(["Login", "Sign Up"])
         with tab_login:
             with st.form("login_form"):

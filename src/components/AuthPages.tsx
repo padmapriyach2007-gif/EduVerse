@@ -11,9 +11,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Zap,
-  ShieldCheck,
-  Gamepad2,
-  Bot,
 } from 'lucide-react';
 import { EduverseLogo } from './EduverseLogo';
 import { api, setStoredToken } from '../lib/api';
@@ -131,51 +128,24 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
       <div className="pointer-events-none absolute -bottom-40 -right-32 h-96 w-96 rounded-full bg-[#56D9EE]/20 blur-[130px]" />
       <div className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 h-72 w-72 rounded-full bg-[#F17BC4]/10 blur-[120px]" />
 
-      <div className="relative z-10 grid w-full max-w-5xl grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left Hero Panel */}
-        <div className="hidden lg:flex lg:col-span-5 flex-col justify-between glass-card rounded-3xl p-8 relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-[#9B7BFF]/10 via-transparent to-[#56D9EE]/10 pointer-events-none" />
-          <div className="relative z-10">
-            <EduverseLogo />
-            <h1 className="mt-8 font-display text-3xl font-bold leading-tight text-[#F4F6FF]">
-              Master skills in a{' '}
-              <span className="neon-gradient-text">gamified universe</span>.
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#F4F6FF]/70">
-              Combine HD video courses, structured study notes, timed QuizVerse battles,
-              educational mini-games, peer skill swaps, and your personal AI Tutor.
-            </p>
-          </div>
-
-          <div className="relative z-10 space-y-3 my-6">
-            {[
-              { icon: Gamepad2, title: 'Play-to-Learn Arena', desc: 'Earn XP, streaks & badges from coding puzzles', color: 'text-[#56D9EE]' },
-              { icon: Bot, title: '24/7 AI Tutor', desc: 'Instant explanations, code reviews & quizzes', color: 'text-[#9B7BFF]' },
-              { icon: ShieldCheck, title: 'Peer Skill Exchange', desc: 'Match with learners & swap real-world skills', color: 'text-[#F17BC4]' },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="flex items-start gap-3 rounded-2xl border border-white/5 bg-white/[0.03] p-3.5"
-              >
-                <item.icon className={`h-5 w-5 shrink-0 mt-0.5 ${item.color}`} />
-                <div>
-                  <p className="text-sm font-semibold text-[#F4F6FF]">{item.title}</p>
-                  <p className="text-xs text-[#F4F6FF]/60">{item.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-[#F4F6FF]/60">
-            <span>Tagline: Learn. Play. Practice. Evolve.</span>
-            <span className="rounded-full bg-[#56D9EE]/15 px-2.5 py-1 text-[#56D9EE] font-medium">
-              v2.6 Live
-            </span>
-          </div>
+      <div className="relative z-10 flex w-full max-w-2xl flex-col items-center gap-8">
+        {/* Centered Hero Header (no card/flashcard box) */}
+        <div className="text-center max-w-xl px-2">
+          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight neon-gradient-text">
+            Eduverse
+          </h1>
+          <p className="mt-2.5 text-xs sm:text-sm font-semibold uppercase tracking-[0.22em] text-[#56D9EE]">
+            LEARN. PLAY. PRACTICE. EVOLVE.
+          </p>
+          <p className="mt-4 text-sm sm:text-base leading-relaxed text-[#F4F6FF]/75">
+            An all-in-one gamified learning universe combining HD video courses,
+            GeeksforGeeks-style study notes, timed QuizVerse battles, educational
+            mini-games, peer Skill Exchange, and your 24/7 AI Tutor.
+          </p>
         </div>
 
-        {/* Right Auth Form Panel */}
-        <div className="lg:col-span-7 glass-card rounded-3xl p-6 sm:p-10 flex flex-col justify-center">
+        {/* Auth Form Panel */}
+        <div className="w-full max-w-lg glass-card rounded-3xl p-6 sm:p-10 flex flex-col justify-center">
           <div className="flex items-center justify-between mb-6">
             <div className="lg:hidden">
               <EduverseLogo />
