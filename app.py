@@ -1032,6 +1032,7 @@ def _render_leaderboards():
         ["daily", "weekly"],
         default="daily",
         format_func=lambda m: "⚡ Daily Champions · 24h Sprint" if m == "daily" else "🏆 Weekly Champions · 7d Grand Prix",
+        label_visibility="collapsed",
     ) or "daily"
 
     if mode:
