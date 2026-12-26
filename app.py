@@ -30,10 +30,32 @@ st.markdown(
     }
     .study-float {
         position: absolute;
-        font-size: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 54px;
+        height: 54px;
+        border-radius: 16px;
+        background: linear-gradient(145deg, rgba(16, 22, 41, 0.72), rgba(11, 15, 29, 0.55));
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
         user-select: none;
-        opacity: 0.22;
-        filter: drop-shadow(0 0 12px rgba(86, 217, 238, 0.35));
+        opacity: 0.55;
+    }
+    .study-float-cyan {
+        border: 1px solid rgba(86, 217, 238, 0.35);
+        box-shadow: 0 0 24px rgba(86, 217, 238, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        color: #56D9EE;
+    }
+    .study-float-purple {
+        border: 1px solid rgba(155, 123, 255, 0.38);
+        box-shadow: 0 0 24px rgba(155, 123, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        color: #9B7BFF;
+    }
+    .study-float-pink {
+        border: 1px solid rgba(241, 123, 196, 0.35);
+        box-shadow: 0 0 24px rgba(241, 123, 196, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        color: #F17BC4;
     }
     @keyframes st-drift-1 {
         0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
@@ -92,15 +114,38 @@ st.markdown(
     }
     </style>
     <div class="study-bg-layer" aria-hidden="true">
-        <span class="study-float" style="top:8%;left:7%;animation:st-drift-1 18s ease-in-out infinite;">📖</span>
-        <span class="study-float" style="top:14%;left:84%;animation:st-drift-2 22s ease-in-out -4s infinite;">🎓</span>
-        <span class="study-float" style="top:28%;left:15%;color:#56D9EE;font-family:monospace;font-weight:700;animation:st-drift-3 20s ease-in-out -7s infinite;">&lt;/&gt;</span>
-        <span class="study-float" style="top:25%;left:74%;animation:st-drift-1 25s ease-in-out -2s infinite;">⚛️</span>
-        <span class="study-float" style="top:49%;left:9%;animation:st-drift-2 19s ease-in-out -9s infinite;">💡</span>
-        <span class="study-float" style="top:54%;left:87%;animation:st-drift-3 24s ease-in-out -5s infinite;">🧠</span>
-        <span class="study-float" style="top:72%;left:20%;color:#9B7BFF;font-weight:700;animation:st-drift-1 21s ease-in-out -11s infinite;">∑</span>
-        <span class="study-float" style="top:76%;left:77%;animation:st-drift-2 23s ease-in-out -3s infinite;">💻</span>
-        <span class="study-float" style="top:85%;left:48%;animation:st-drift-3 19s ease-in-out -6s infinite;">✏️</span>
+        <!-- Open Book -->
+        <div class="study-float study-float-cyan" style="top:10%;left:7%;animation:st-drift-1 18s ease-in-out infinite;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+        <!-- Graduation Cap -->
+        <div class="study-float study-float-purple" style="top:12%;left:85%;width:58px;height:58px;animation:st-drift-2 22s ease-in-out -4s infinite;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        </div>
+        <!-- Code Brackets -->
+        <div class="study-float study-float-pink" style="top:32%;left:14%;width:48px;height:48px;animation:st-drift-3 20s ease-in-out -7s infinite;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </div>
+        <!-- Atom / Science -->
+        <div class="study-float study-float-cyan" style="top:30%;left:78%;width:52px;height:52px;animation:st-drift-1 25s ease-in-out -2s infinite;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/></svg>
+        </div>
+        <!-- Lightbulb -->
+        <div class="study-float study-float-purple" style="top:56%;left:8%;width:50px;height:50px;animation:st-drift-2 19s ease-in-out -9s infinite;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+        </div>
+        <!-- Trophy / Gamification -->
+        <div class="study-float study-float-pink" style="top:58%;left:86%;width:54px;height:54px;animation:st-drift-3 24s ease-in-out -5s infinite;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        </div>
+        <!-- Terminal / Practice -->
+        <div class="study-float study-float-cyan" style="top:78%;left:18%;width:48px;height:48px;animation:st-drift-1 21s ease-in-out -11s infinite;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg>
+        </div>
+        <!-- Sparkles / AI -->
+        <div class="study-float study-float-purple" style="top:80%;left:76%;width:50px;height:50px;animation:st-drift-2 23s ease-in-out -3s infinite;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        </div>
     </div>
     """,
     unsafe_allow_html=True,
