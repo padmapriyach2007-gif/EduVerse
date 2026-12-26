@@ -1828,110 +1828,13 @@ elif section == "Settings":
                         _auto_save_avatar(rand_cfg)
                         st.rerun()
 
-                av_prev, av_ctrl = st.columns([1, 1.6], gap="large")
-                with av_prev:
-                    st.markdown(
-                        f'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.25rem;border-radius:18px;background:linear-gradient(180deg, rgba(16,23,41,0.9), rgba(8,11,22,0.9));border:1px solid rgba(167,139,250,0.28);">'
-                        f'{av.render_avatar_svg(draft, 190)}'
-                        f'<p style="margin:0.65rem 0 0 0;font-size:0.9rem;color:#CBD5E1;">{draft["body_style"]} · {draft["clothing"]} · {draft["accessory"]}</p>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
-
-                with av_ctrl:
-                    av_tab = st.pills(
-                        "Avatar Category",
-                        ["Appearance", "Clothing", "Accessories"],
-                        default="Appearance",
-                        label_visibility="collapsed",
-                    ) or "Appearance"
-
-                    if av_tab == "Appearance":
-                        VISOR_NAMES = {
-                            "#93C5FD": "Arctic Ice",
-                            "#38BDF8": "Sky Cyan",
-                            "#34D399": "Neon Mint",
-                            "#A78BFA": "Cosmic Violet",
-                            "#F472B6": "Cyber Pink",
-                            "#FBBF24": "Solar Gold",
-                        }
-                        visor_keys = list(VISOR_NAMES.keys())
-                        c_b, c_v = st.columns(2)
-                        with c_b:
-                            b_style = st.selectbox(
-                                "Body Style",
-                                ["Classic", "Athletic", "Chibi", "Cyber"],
-                                index=["Classic", "Athletic", "Chibi", "Cyber"].index(draft["body_style"]) if draft["body_style"] in ["Classic", "Athletic", "Chibi", "Cyber"] else 0,
-                            )
-                        with c_v:
-                            v_color = st.selectbox(
-                                "Visor Colour",
-                                visor_keys,
-                                index=visor_keys.index(draft["eye_color"]) if draft.get("eye_color") in visor_keys else 0,
-                                format_func=lambda k: VISOR_NAMES[k],
-                            )
-                        updated = {**draft, "body_style": b_style, "eye_color": v_color}
-                        if updated != draft:
-                            _auto_save_avatar(updated)
-                            st.rerun()
-
-                    elif av_tab == "Clothing":
-                        SUIT_NAMES = {
-                            "#7C3AED": "Cosmic Purple",
-                            "#2563EB": "Electric Blue",
-                            "#0EA5E9": "Cyber Cyan",
-                            "#EC4899": "Neon Pink",
-                            "#10B981": "Emerald Green",
-                            "#1E293B": "Titanium White",
-                            "#EF4444": "Crimson Red",
-                            "#F97316": "Solar Orange",
-                            "#22C55E": "Lime Green",
-                        }
-                        suit_keys = list(SUIT_NAMES.keys())
-                        cloth_opts = ["T-Shirt", "Hoodie", "Jacket", "StudentUniform", "GamingJersey", "CodeNinjaHoodie"]
-                        sel_cloth = st.selectbox(
-                            "Suit Style",
-                            cloth_opts,
-                            index=cloth_opts.index(draft["clothing"]) if draft["clothing"] in cloth_opts else 0,
-                            format_func=lambda k: k if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0] else f"🔒 {k} ({av.is_item_unlocked(k, unlocked_ids, user_lvl)[1]})",
-                        )
-                        c_col = st.selectbox(
-                            "Suit Colour",
-                            suit_keys,
-                            index=suit_keys.index(draft["clothing_color"]) if draft["clothing_color"] in suit_keys else 0,
-                            format_func=lambda k: SUIT_NAMES[k],
-                        )
-                        ok, reason = av.is_item_unlocked(sel_cloth, unlocked_ids, user_lvl)
-                        if not ok:
-                            st.warning(f"🔒 Locked: {reason}")
-                        elif sel_cloth != draft["clothing"] or c_col != draft["clothing_color"]:
-                            _auto_save_avatar({**draft, "clothing": sel_cloth, "clothing_color": c_col})
-                            st.rerun()
-
-                    elif av_tab == "Accessories":
-                        acc_opts = ["None", "Glasses", "Sunglasses", "Headphones", "Cap", "Backpack", "ScholarGlasses", "LightningHeadphones"]
-                        sel_acc = st.selectbox(
-                            "Gear & Eyewear",
-                            acc_opts,
-                            index=acc_opts.index(draft["accessory"]),
-                            format_func=lambda k: k if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0] else f"🔒 {k} ({av.is_item_unlocked(k, unlocked_ids, user_lvl)[1]})",
-                        )
-                        sp_opts = ["None", "SilverCrown", "GamingWings", "MagicalSparkles", "FireAura", "AchievementMedal", "GoldenCrown", "PlatinumCrown", "PlatinumFireAura"]
-                        sel_sp = st.selectbox(
-                            "Special Rewards & Auras",
-                            sp_opts,
-                            index=sp_opts.index(draft["special"]),
-                            format_func=lambda k: k if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0] else f"🔒 {k} ({av.is_item_unlocked(k, unlocked_ids, user_lvl)[1]})",
-                        )
-                        ok_a, r_a = av.is_item_unlocked(sel_acc, unlocked_ids, user_lvl)
-                        ok_s, r_s = av.is_item_unlocked(sel_sp, unlocked_ids, user_lvl)
-                        if not ok_a:
-                            st.warning(f"🔒 Locked: {r_a}")
-                        elif not ok_s:
-                            st.warning(f"🔒 Locked: {r_s}")
-                        elif sel_acc != draft["accessory"] or sel_sp != draft["special"]:
-                            _auto_save_avatar({**draft, "accessory": sel_acc, "special": sel_sp})
-                            st.rerun()
+                st.markdown(
+                    f'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.25rem;border-radius:18px;background:linear-gradient(180deg, rgba(16,23,41,0.9), rgba(8,11,22,0.9));border:1px solid rgba(167,139,250,0.28);">'
+                    f'{av.render_avatar_svg(draft, 190)}'
+                    f'<p style="margin:0.65rem 0 0 0;font-size:0.9rem;color:#CBD5E1;">{draft["body_style"]} · {draft["clothing"]} · {draft["accessory"]}</p>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
 
             with st.form("settings_profile_form"):
                 name = st.text_input("Display Name", value=st.session_state.user_name)
