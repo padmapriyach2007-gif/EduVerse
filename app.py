@@ -1849,37 +1849,58 @@ elif section == "Settings":
                     ) or "Appearance"
 
                     if av_tab == "Appearance":
+                        SKIN_NAMES = {"#38BDF8": "Sky Cyan", "#FDE2C8": "Porcelain", "#F6C6A5": "Warm Peach", "#E0A882": "Sandstone", "#C6865C": "Caramel", "#8D5524": "Chestnut", "#5C381C": "Espresso"}
+                        HAIR_NAMES = {"#1E1B4B": "Midnight Indigo", "#3B2F2F": "Dark Espresso", "#92400E": "Amber Brown", "#D97706": "Golden Honey", "#9B7BFF": "Neon Purple", "#56D9EE": "Electric Cyan", "#F17BC4": "Cyber Pink"}
+                        skin_keys = list(SKIN_NAMES.keys())
+                        hair_keys = list(HAIR_NAMES.keys())
                         c_b, c_f = st.columns(2)
                         with c_b:
-                            b_style = st.selectbox("Body Style", ["Classic", "Athletic", "Chibi", "Cyber"], index=["Classic", "Athletic", "Chibi", "Cyber"].index(draft["body_style"]))
+                            b_style = st.selectbox("Body Style", ["Classic", "Athletic", "Chibi", "Cyber"], index=["Classic", "Athletic", "Chibi", "Cyber"].index(draft["body_style"]) if draft["body_style"] in ["Classic", "Athletic", "Chibi", "Cyber"] else 0)
                         with c_f:
-                            f_shape = st.selectbox("Face Shape", ["Oval", "Round", "Square"], index=["Oval", "Round", "Square"].index(draft["face_shape"]))
-                        s_tone = st.selectbox("Skin Tone", ["#FDE2C8", "#F6C6A5", "#E0A882", "#C6865C", "#8D5524", "#5C381C"], index=["#FDE2C8", "#F6C6A5", "#E0A882", "#C6865C", "#8D5524", "#5C381C"].index(draft["skin_tone"]))
+                            f_shape = st.selectbox("Face Shape", ["Oval", "Round", "Square"], index=["Oval", "Round", "Square"].index(draft["face_shape"]) if draft["face_shape"] in ["Oval", "Round", "Square"] else 0)
+                        s_tone = st.selectbox("Visor & Accent Tint", skin_keys, index=skin_keys.index(draft["skin_tone"]) if draft["skin_tone"] in skin_keys else 0, format_func=lambda k: SKIN_NAMES[k])
                         c_e, c_m = st.columns(2)
                         with c_e:
-                            e_style = st.selectbox("Eye Style", ["Bright", "Happy", "Focused", "Starry"], index=["Bright", "Happy", "Focused", "Starry"].index(draft["eye_style"]))
+                            e_style = st.selectbox("Visor Style", ["Bright", "Happy", "Focused", "Starry"], index=["Bright", "Happy", "Focused", "Starry"].index(draft["eye_style"]) if draft["eye_style"] in ["Bright", "Happy", "Focused", "Starry"] else 0)
                         with c_m:
-                            m_style = st.selectbox("Mouth Style", ["Smile", "Grin", "Cool", "Cheerful"], index=["Smile", "Grin", "Cool", "Cheerful"].index(draft["mouth_style"]))
+                            m_style = st.selectbox("Expression", ["Smile", "Grin", "Cool", "Cheerful"], index=["Smile", "Grin", "Cool", "Cheerful"].index(draft["mouth_style"]) if draft["mouth_style"] in ["Smile", "Grin", "Cool", "Cheerful"] else 0)
                         c_h, c_hc = st.columns(2)
                         with c_h:
-                            h_style = st.selectbox("Hairstyle", ["ShortWave", "Spiky", "Bob", "Curly", "Ponytail", "Buzz"], index=["ShortWave", "Spiky", "Bob", "Curly", "Ponytail", "Buzz"].index(draft["hair_style"]))
+                            h_style = st.selectbox("Crest Style", ["ShortWave", "Spiky", "Bob", "Curly", "Ponytail", "Buzz"], index=["ShortWave", "Spiky", "Bob", "Curly", "Ponytail", "Buzz"].index(draft["hair_style"]) if draft["hair_style"] in ["ShortWave", "Spiky", "Bob", "Curly", "Ponytail", "Buzz"] else 0)
                         with c_hc:
-                            h_color = st.selectbox("Hair Colour", ["#1E1B4B", "#3B2F2F", "#92400E", "#D97706", "#9B7BFF", "#56D9EE", "#F17BC4"], index=["#1E1B4B", "#3B2F2F", "#92400E", "#D97706", "#9B7BFF", "#56D9EE", "#F17BC4"].index(draft["hair_color"]))
-                        eb_style = st.selectbox("Eyebrows", ["Natural", "Arched", "Bold"], index=["Natural", "Arched", "Bold"].index(draft["eyebrow_style"]))
+                            h_color = st.selectbox("Accent Colour", hair_keys, index=hair_keys.index(draft["hair_color"]) if draft["hair_color"] in hair_keys else 0, format_func=lambda k: HAIR_NAMES[k])
+                        eb_style = st.selectbox("Visor Trim", ["Natural", "Arched", "Bold"], index=["Natural", "Arched", "Bold"].index(draft["eyebrow_style"]) if draft["eyebrow_style"] in ["Natural", "Arched", "Bold"] else 0)
                         updated = {**draft, "body_style": b_style, "face_shape": f_shape, "skin_tone": s_tone, "eye_style": e_style, "mouth_style": m_style, "hair_style": h_style, "hair_color": h_color, "eyebrow_style": eb_style}
                         if updated != draft:
                             _auto_save_avatar(updated)
                             st.rerun()
 
                     elif av_tab == "Clothing":
+                        SUIT_NAMES = {
+                            "#7C3AED": "Cosmic Purple",
+                            "#2563EB": "Electric Blue",
+                            "#0EA5E9": "Cyber Cyan",
+                            "#EC4899": "Neon Pink",
+                            "#10B981": "Emerald Green",
+                            "#1E293B": "Titanium White",
+                            "#EF4444": "Crimson Red",
+                            "#F97316": "Solar Orange",
+                            "#22C55E": "Lime Green",
+                        }
+                        suit_keys = list(SUIT_NAMES.keys())
                         cloth_opts = ["T-Shirt", "Hoodie", "Jacket", "StudentUniform", "GamingJersey", "CodeNinjaHoodie"]
                         sel_cloth = st.selectbox(
-                            "Outfit",
+                            "Suit Style",
                             cloth_opts,
-                            index=cloth_opts.index(draft["clothing"]),
+                            index=cloth_opts.index(draft["clothing"]) if draft["clothing"] in cloth_opts else 0,
                             format_func=lambda k: k if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0] else f"🔒 {k} ({av.is_item_unlocked(k, unlocked_ids, user_lvl)[1]})",
                         )
-                        c_col = st.selectbox("Outfit Colour", ["#7C3AED", "#2563EB", "#0EA5E9", "#EC4899", "#10B981", "#1E293B"], index=["#7C3AED", "#2563EB", "#0EA5E9", "#EC4899", "#10B981", "#1E293B"].index(draft["clothing_color"]))
+                        c_col = st.selectbox(
+                            "Suit Colour",
+                            suit_keys,
+                            index=suit_keys.index(draft["clothing_color"]) if draft["clothing_color"] in suit_keys else 0,
+                            format_func=lambda k: SUIT_NAMES[k],
+                        )
                         ok, reason = av.is_item_unlocked(sel_cloth, unlocked_ids, user_lvl)
                         if not ok:
                             st.warning(f"🔒 Locked: {reason}")
