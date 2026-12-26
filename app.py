@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 import requests
 import streamlit as st
 import achievements_engine as ach
+import avatar_studio as av
 
 st.set_page_config(
     page_title="Eduverse — Learn. Play. Practice. Evolve.",
@@ -505,6 +506,7 @@ def init_state():
         ],
         "edu_settings": {
             "avatar": "⚡",
+            "avatar_config": dict(av.DEFAULT_AVATAR),
             "learning_level": "Intermediate",
             "language": "English",
             "learning_style": "Hands-on",
@@ -1110,11 +1112,16 @@ def _render_leaderboards():
             border_col = "#FB923C" if is_fire_card else color
             bot_tag = '<span style="font-size:0.65rem;padding:2px 6px;border-radius:999px;background:rgba(155,123,255,0.2);color:#9B7BFF;">BOT</span>' if ent["is_bot"] else '<span style="font-size:0.65rem;padding:2px 6px;border-radius:999px;background:rgba(86,217,238,0.2);color:#56D9EE;">YOU</span>'
             with col:
+                avatar_html = (
+                    av.render_avatar_svg(st.session_state.edu_settings.get("avatar_config"), size=74)
+                    if not ent["is_bot"]
+                    else _cartoon_avatar_svg(ent['palette'][0], ent['palette'][1], is_fire_card)
+                )
                 st.markdown(
                     f"""
                     <div style="text-align:center;margin-top:{'0px' if ent['rank']==1 else '24px'};">
                         <div style="font-size:1.35rem;margin-bottom:4px;">{'🔥 ' if is_fire_card else ''}{medal}</div>
-                        {_cartoon_avatar_svg(ent['palette'][0], ent['palette'][1], is_fire_card)}
+                        {avatar_html}
                         <div style="margin-top:6px;font-weight:700;font-size:0.92rem;color:#F4F6FF;">{ent['name']} {bot_tag}</div>
                         <div style="font-size:0.75rem;color:#56D9EE;">Lv.{ent['level']} · {ent['xp']:,} XP</div>
                         <div style="height:{height};margin-top:8px;border-radius:16px 16px 8px 8px;background:{bg};border:1.5px solid {border_col};display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:800;color:{border_col};box-shadow:0 12px 28px -8px {border_col}44;">
@@ -1422,7 +1429,7 @@ elif section == "Achievements":
         <div class="edu-card">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
                 <div style="display:flex;align-items:center;gap:1rem;">
-                    {_cartoon_avatar_svg("#9B7BFF", "#56D9EE", False)}
+                    {av.render_avatar_svg(st.session_state.edu_settings.get("avatar_config"), size=78)}
                     <div>
                         <span class="edu-badge">Level {lvl['level']} of 10 · {lvl['title']}</span>
                         <h2 style="margin:0.35rem 0 0 0;">Student Learning Journey</h2>
@@ -1611,13 +1618,157 @@ elif section == "Settings":
         active_cat = st.session_state.settings_category
 
         if active_cat == "Profile & Account":
+            st.markdown("#### 👤 Profile & Account")
+            if "avatar_draft" not in st.session_state:
+                st.session_state.avatar_draft = dict(cfg.get("avatar_config") or av.DEFAULT_AVATAR)
+            if "avatar_hist" not in st.session_state:
+                st.session_state.avatar_hist = [dict(st.session_state.avatar_draft)]
+                st.session_state.avatar_hist_idx = 0
+
+            draft = st.session_state.avatar_draft
+            unlocked_ids = set(st.session_state.unlocked_badges)
+            user_lvl = ach.get_level_info(st.session_state.xp)["level"]
+
+            def _push_avatar_hist(new_cfg: dict):
+                idx = st.session_state.avatar_hist_idx
+                st.session_state.avatar_hist = st.session_state.avatar_hist[: idx + 1] + [dict(new_cfg)]
+                st.session_state.avatar_hist_idx = len(st.session_state.avatar_hist) - 1
+                st.session_state.avatar_draft = dict(new_cfg)
+
+            with st.container(border=True):
+                st.markdown("##### ✨ Avatar Creator Studio")
+                av_left, av_mid, av_right = st.columns([1.4, 1.1, 0.9], gap="medium")
+
+                with av_left:
+                    av_tab = st.pills(
+                        "Avatar Category",
+                        ["Appearance", "Clothing", "Accessories", "Special"],
+                        default="Appearance",
+                        label_visibility="collapsed",
+                    ) or "Appearance"
+
+                    if av_tab == "Appearance":
+                        c_b, c_f = st.columns(2)
+                        with c_b:
+                            b_style = st.selectbox("Body Style", ["Classic", "Athletic", "Chibi", "Cyber"], index=["Classic", "Athletic", "Chibi", "Cyber"].index(draft["body_style"]))
+                        with c_f:
+                            f_shape = st.selectbox("Face Shape", ["Oval", "Round", "Square"], index=["Oval", "Round", "Square"].index(draft["face_shape"]))
+                        s_tone = st.selectbox("Skin Tone", ["#FDE2C8", "#F6C6A5", "#E0A882", "#C6865C", "#8D5524", "#5C381C"], index=["#FDE2C8", "#F6C6A5", "#E0A882", "#C6865C", "#8D5524", "#5C381C"].index(draft["skin_tone"]))
+                        c_e, c_m = st.columns(2)
+                        with c_e:
+                            e_style = st.selectbox("Eye Style", ["Bright", "Happy", "Focused", "Starry"], index=["Bright", "Happy", "Focused", "Starry"].index(draft["eye_style"]))
+                        with c_m:
+                            m_style = st.selectbox("Mouth Style", ["Smile", "Grin", "Cool", "Cheerful"], index=["Smile", "Grin", "Cool", "Cheerful"].index(draft["mouth_style"]))
+                        c_h, c_hc = st.columns(2)
+                        with c_h:
+                            h_style = st.selectbox("Hairstyle", ["ShortWave", "Spiky", "Bob", "Curly", "Ponytail", "Buzz"], index=["ShortWave", "Spiky", "Bob", "Curly", "Ponytail", "Buzz"].index(draft["hair_style"]))
+                        with c_hc:
+                            h_color = st.selectbox("Hair Color", ["#1E1B4B", "#3B2F2F", "#92400E", "#D97706", "#9B7BFF", "#56D9EE", "#F17BC4"], index=["#1E1B4B", "#3B2F2F", "#92400E", "#D97706", "#9B7BFF", "#56D9EE", "#F17BC4"].index(draft["hair_color"]))
+                        eb_style = st.selectbox("Eyebrows", ["Natural", "Arched", "Bold"], index=["Natural", "Arched", "Bold"].index(draft["eyebrow_style"]))
+                        updated = {**draft, "body_style": b_style, "face_shape": f_shape, "skin_tone": s_tone, "eye_style": e_style, "mouth_style": m_style, "hair_style": h_style, "hair_color": h_color, "eyebrow_style": eb_style}
+                        if updated != draft:
+                            _push_avatar_hist(updated)
+                            st.rerun()
+
+                    elif av_tab == "Clothing":
+                        cloth_opts = ["T-Shirt", "Hoodie", "Jacket", "StudentUniform", "GamingJersey", "CodeNinjaHoodie"]
+                        sel_cloth = st.selectbox(
+                            "Outfit",
+                            cloth_opts,
+                            index=cloth_opts.index(draft["clothing"]),
+                            format_func=lambda k: k if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0] else f"🔒 {k} ({av.is_item_unlocked(k, unlocked_ids, user_lvl)[1]})",
+                        )
+                        c_col = st.selectbox("Outfit Color", ["#7C3AED", "#2563EB", "#0EA5E9", "#EC4899", "#10B981", "#1E293B"], index=["#7C3AED", "#2563EB", "#0EA5E9", "#EC4899", "#10B981", "#1E293B"].index(draft["clothing_color"]))
+                        ok, reason = av.is_item_unlocked(sel_cloth, unlocked_ids, user_lvl)
+                        if not ok:
+                            st.warning(f"🔒 Locked: {reason}")
+                        elif sel_cloth != draft["clothing"] or c_col != draft["clothing_color"]:
+                            _push_avatar_hist({**draft, "clothing": sel_cloth, "clothing_color": c_col})
+                            st.rerun()
+
+                    elif av_tab == "Accessories":
+                        acc_opts = ["None", "Glasses", "Sunglasses", "Headphones", "Cap", "Backpack", "ScholarGlasses", "LightningHeadphones"]
+                        sel_acc = st.selectbox(
+                            "Accessory",
+                            acc_opts,
+                            index=acc_opts.index(draft["accessory"]),
+                            format_func=lambda k: k if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0] else f"🔒 {k} ({av.is_item_unlocked(k, unlocked_ids, user_lvl)[1]})",
+                        )
+                        ok, reason = av.is_item_unlocked(sel_acc, unlocked_ids, user_lvl)
+                        if not ok:
+                            st.warning(f"🔒 Locked: {reason}")
+                        elif sel_acc != draft["accessory"]:
+                            _push_avatar_hist({**draft, "accessory": sel_acc})
+                            st.rerun()
+
+                    elif av_tab == "Special":
+                        sp_opts = ["None", "SilverCrown", "GamingWings", "MagicalSparkles", "FireAura", "AchievementMedal", "GoldenCrown", "PlatinumCrown", "PlatinumFireAura"]
+                        sel_sp = st.selectbox(
+                            "Special Effect",
+                            sp_opts,
+                            index=sp_opts.index(draft["special"]),
+                            format_func=lambda k: k if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0] else f"🔒 {k} ({av.is_item_unlocked(k, unlocked_ids, user_lvl)[1]})",
+                        )
+                        ok, reason = av.is_item_unlocked(sel_sp, unlocked_ids, user_lvl)
+                        if not ok:
+                            st.warning(f"🔒 Locked: {reason}")
+                        elif sel_sp != draft["special"]:
+                            _push_avatar_hist({**draft, "special": sel_sp})
+                            st.rerun()
+
+                with av_mid:
+                    st.markdown(
+                        f'<div style="display:flex;justify-content:center;padding:0.75rem;border-radius:16px;background:rgba(8,11,22,0.75);border:1px solid rgba(155,123,255,0.22);">{av.render_avatar_svg(draft, 175)}</div>',
+                        unsafe_allow_html=True,
+                    )
+                    pose_val = st.segmented_control("Pose", ["Front", "Wave", "Victory"], default=draft["pose"], label_visibility="collapsed") or draft["pose"]
+                    zoom_val = st.slider("Zoom", 0.85, 1.25, float(draft.get("zoom", 1.0)), 0.05)
+                    if pose_val != draft["pose"] or zoom_val != float(draft.get("zoom", 1.0)):
+                        _push_avatar_hist({**draft, "pose": pose_val, "zoom": zoom_val})
+                        st.rerun()
+
+                with av_right:
+                    st.markdown("**Summary**")
+                    st.caption(f"Body: `{draft['body_style']}`\nHair: `{draft['hair_style']}`\nOutfit: `{draft['clothing']}`\nAccessory: `{draft['accessory']}`\nSpecial: `{draft['special']}`")
+                    u1, u2 = st.columns(2)
+                    with u1:
+                        if st.button("↩ Undo", disabled=st.session_state.avatar_hist_idx <= 0, use_container_width=True):
+                            st.session_state.avatar_hist_idx -= 1
+                            st.session_state.avatar_draft = dict(st.session_state.avatar_hist[st.session_state.avatar_hist_idx])
+                            st.rerun()
+                    with u2:
+                        if st.button("↪ Redo", disabled=st.session_state.avatar_hist_idx >= len(st.session_state.avatar_hist) - 1, use_container_width=True):
+                            st.session_state.avatar_hist_idx += 1
+                            st.session_state.avatar_draft = dict(st.session_state.avatar_hist[st.session_state.avatar_hist_idx])
+                            st.rerun()
+                    if st.button("🎲 Randomize", use_container_width=True):
+                        import random
+                        rand_cfg = {
+                            **draft,
+                            "body_style": random.choice(["Classic", "Athletic", "Chibi", "Cyber"]),
+                            "skin_tone": random.choice(["#FDE2C8", "#F6C6A5", "#E0A882", "#C6865C", "#8D5524", "#5C381C"]),
+                            "face_shape": random.choice(["Oval", "Round", "Square"]),
+                            "eye_style": random.choice(["Bright", "Happy", "Focused", "Starry"]),
+                            "mouth_style": random.choice(["Smile", "Grin", "Cool", "Cheerful"]),
+                            "hair_style": random.choice(["ShortWave", "Spiky", "Bob", "Curly", "Ponytail", "Buzz"]),
+                            "hair_color": random.choice(["#1E1B4B", "#3B2F2F", "#92400E", "#D97706", "#9B7BFF", "#56D9EE", "#F17BC4"]),
+                            "clothing": random.choice([k for k in ["T-Shirt", "Hoodie", "Jacket", "StudentUniform", "GamingJersey", "CodeNinjaHoodie"] if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0]]),
+                            "clothing_color": random.choice(["#7C3AED", "#2563EB", "#0EA5E9", "#EC4899", "#10B981", "#1E293B"]),
+                            "accessory": random.choice([k for k in ["None", "Glasses", "Sunglasses", "Headphones", "Cap", "Backpack", "ScholarGlasses", "LightningHeadphones"] if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0]]),
+                            "special": random.choice([k for k in ["None", "SilverCrown", "GamingWings", "MagicalSparkles", "FireAura", "AchievementMedal", "GoldenCrown", "PlatinumCrown", "PlatinumFireAura"] if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0]]),
+                        }
+                        _push_avatar_hist(rand_cfg)
+                        st.rerun()
+                    if st.button("↺ Reset Avatar", use_container_width=True):
+                        _push_avatar_hist(dict(av.DEFAULT_AVATAR))
+                        st.rerun()
+                    if st.button("💾 Save Avatar", type="primary", use_container_width=True):
+                        cfg["avatar_config"] = dict(draft)
+                        _save_persisted_settings()
+                        st.success("Avatar saved and synced across Eduverse!")
+
             with st.form("settings_profile_form"):
-                st.markdown("#### 👤 Profile & Account")
-                c1, c2 = st.columns([1, 3])
-                with c1:
-                    avatar = st.selectbox("Avatar", ["⚡", "🚀", "🧠", "🎓", "💻", "✨"], index=["⚡", "🚀", "🧠", "🎓", "💻", "✨"].index(cfg["avatar"]))
-                with c2:
-                    name = st.text_input("Display Name", value=st.session_state.user_name)
+                name = st.text_input("Display Name", value=st.session_state.user_name)
                 email = st.text_input("Email Address", value=st.session_state.user_email)
                 role = st.text_input("Learning Title", value=st.session_state.user_role)
                 l1, l2 = st.columns(2)
@@ -1633,7 +1784,6 @@ elif section == "Settings":
                             st.session_state.user_name = name.strip()
                             st.session_state.user_email = email.strip()
                             st.session_state.user_role = role.strip() or "Learner"
-                            cfg["avatar"] = avatar
                             cfg["learning_level"] = level
                             cfg["language"] = lang
                             _save_persisted_settings()

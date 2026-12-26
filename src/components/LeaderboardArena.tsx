@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Crown, Flame, Sparkles, Timer, Trophy, Zap, Award } from 'lucide-react';
 import { UserProfile } from '../types';
+import { AvatarSvg } from './AvatarSvg';
 
 interface LeaderboardArenaProps {
   user: UserProfile;
@@ -268,7 +269,11 @@ export const LeaderboardArena: React.FC<LeaderboardArenaProps> = ({ user }) => {
           return (
             <div key={entry.id} className={`group text-center ${topMargin}`}>
               <div className="text-xl mb-1">{isUserFire ? `🔥 ${medal}` : medal}</div>
-              <CartoonAvatar c1={entry.colors[0]} c2={entry.colors[1]} fire={isUserFire} />
+              {!entry.isBot && user.settings.avatarConfig ? (
+                <AvatarSvg config={user.settings.avatarConfig} size={74} className="mx-auto" />
+              ) : (
+                <CartoonAvatar c1={entry.colors[0]} c2={entry.colors[1]} fire={isUserFire} />
+              )}
               <div className="mt-2 flex items-center justify-center gap-1.5">
                 <span className="font-display text-sm font-bold text-[#F4F6FF]">{entry.name}</span>
                 <span
@@ -310,7 +315,11 @@ export const LeaderboardArena: React.FC<LeaderboardArenaProps> = ({ user }) => {
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="font-display text-lg font-extrabold text-[#9B7BFF]">#{idx + 4}</span>
                   <div className="scale-75 -mx-2">
-                    <CartoonAvatar c1={entry.colors[0]} c2={entry.colors[1]} />
+                    {!entry.isBot && user.settings.avatarConfig ? (
+                      <AvatarSvg config={user.settings.avatarConfig} size={68} />
+                    ) : (
+                      <CartoonAvatar c1={entry.colors[0]} c2={entry.colors[1]} />
+                    )}
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">

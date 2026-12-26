@@ -16,6 +16,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { UserProfile } from '../types';
+import { AvatarCreatorStudio } from './AvatarCreatorStudio';
 
 interface SettingsViewProps {
   user: UserProfile;
@@ -228,21 +229,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ user, onSave }) => {
         )}
 
         {category === 'profile' && (
-          <div className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-[#F4F6FF]">Profile & Account</h2>
+          <div className="space-y-5">
+            <h2 className="font-display text-xl font-bold text-[#F4F6FF]">Profile &amp; Account</h2>
+            <AvatarCreatorStudio
+              user={user}
+              initialConfig={settings.avatarConfig}
+              onSaveAvatar={async (avatarConfig) => {
+                const nextSettings = { ...settings, avatarConfig };
+                setSettings(nextSettings);
+                await onSave({ name: name.trim(), role: role.trim(), dailyGoalMinutes, settings: nextSettings });
+              }}
+            />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs text-[#F4F6FF]/75 mb-1.5">Avatar</label>
-                <select
-                  value={settings.avatar}
-                  onChange={(e) => setSettings({ ...settings, avatar: e.target.value })}
-                  className="w-full rounded-xl border border-white/10 bg-[#080B16] px-3.5 py-2.5 text-sm text-[#F4F6FF]"
-                >
-                  {['⚡', '🚀', '🧠', '🎓', '💻', '✨'].map((av) => (
-                    <option key={av} value={av}>{av}</option>
-                  ))}
-                </select>
-              </div>
               <div>
                 <label className="block text-xs text-[#F4F6FF]/75 mb-1.5">Display Name</label>
                 <input

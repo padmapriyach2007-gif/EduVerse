@@ -11,6 +11,42 @@ export type NavSection =
   | 'achievements'
   | 'settings';
 
+export interface AvatarConfig {
+  bodyStyle: 'Classic' | 'Athletic' | 'Chibi' | 'Cyber';
+  skinTone: string;
+  faceShape: 'Round' | 'Oval' | 'Square';
+  eyeStyle: 'Bright' | 'Happy' | 'Focused' | 'Starry';
+  eyeColor: string;
+  eyebrowStyle: 'Natural' | 'Arched' | 'Bold';
+  mouthStyle: 'Smile' | 'Grin' | 'Cool' | 'Cheerful';
+  hairStyle: 'ShortWave' | 'Spiky' | 'Bob' | 'Curly' | 'Ponytail' | 'Buzz';
+  hairColor: string;
+  clothing: 'T-Shirt' | 'Hoodie' | 'Jacket' | 'StudentUniform' | 'GamingJersey' | 'CodeNinjaHoodie';
+  clothingColor: string;
+  accessory: 'None' | 'Glasses' | 'Sunglasses' | 'Headphones' | 'Cap' | 'Backpack' | 'ScholarGlasses' | 'LightningHeadphones';
+  special: 'None' | 'SilverCrown' | 'GoldenCrown' | 'PlatinumCrown' | 'AchievementMedal' | 'GamingWings' | 'FireAura' | 'PlatinumFireAura' | 'MagicalSparkles';
+  pose: 'Front' | 'Wave' | 'Victory';
+  zoom: number;
+}
+
+export const DEFAULT_AVATAR_CONFIG: AvatarConfig = {
+  bodyStyle: 'Classic',
+  skinTone: '#F6C6A5',
+  faceShape: 'Oval',
+  eyeStyle: 'Bright',
+  eyeColor: '#38BDF8',
+  eyebrowStyle: 'Natural',
+  mouthStyle: 'Smile',
+  hairStyle: 'ShortWave',
+  hairColor: '#1E1B4B',
+  clothing: 'Hoodie',
+  clothingColor: '#7C3AED',
+  accessory: 'Headphones',
+  special: 'None',
+  pose: 'Front',
+  zoom: 1,
+};
+
 export interface UserProfile {
   id: string;
   name: string;
@@ -45,6 +81,7 @@ export interface UserProfile {
     reducedMotion: boolean;
     preferredDifficulty: 'Beginner' | 'Intermediate' | 'Advanced';
     avatar?: string;
+    avatarConfig?: AvatarConfig;
     language?: string;
     learningStyle?: 'Visual' | 'Reading' | 'Video' | 'Hands-on';
     learningPace?: 'Relaxed' | 'Normal' | 'Intensive';
