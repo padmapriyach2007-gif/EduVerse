@@ -297,12 +297,14 @@ def render_auth():
             <div style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 1rem; border-radius: 999px; border: 1px solid rgba(86, 217, 238, 0.4); background: rgba(86, 217, 238, 0.12); color: #56D9EE; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 1rem; box-shadow: 0 0 24px rgba(86, 217, 238, 0.24);">
                 <span class="edu-spark" style="color:#F17BC4;">✦</span> Next-Gen AI Learning Universe
             </div>
-            <div style="display: flex; align-items: center; justify-content: center; gap: 0.85rem;">
-                <span class="edu-spark" style="font-size: 2.1rem; color: #56D9EE; filter: drop-shadow(0 0 14px rgba(86, 217, 238, 0.8));">✦</span>
+            <div style="position: relative; display: inline-block;">
                 <h1 class="edu-gradient-text" style="font-size: 4.1rem; line-height: 1.06; margin: 0; letter-spacing: -0.02em; filter: drop-shadow(0 0 30px rgba(155, 123, 255, 0.55));">
                     Eduverse
                 </h1>
-                <span class="edu-spark" style="font-size: 1.75rem; color: #F17BC4; filter: drop-shadow(0 0 14px rgba(241, 123, 196, 0.8));">✧</span>
+                <span class="edu-spark" style="position: absolute; top: -6px; left: -10px; font-size: 1.35rem; color: #FFFFFF; text-shadow: 0 0 12px #56D9EE, 0 0 22px #9B7BFF; pointer-events: none;">✦</span>
+                <span class="edu-spark" style="position: absolute; top: 4px; left: 46%; font-size: 1.1rem; color: #56D9EE; text-shadow: 0 0 12px #56D9EE; animation-delay: -1.1s; pointer-events: none;">✧</span>
+                <span class="edu-spark" style="position: absolute; top: 6px; right: -10px; font-size: 1.45rem; color: #F17BC4; text-shadow: 0 0 14px #F17BC4, 0 0 24px #9B7BFF; animation-delay: -0.6s; pointer-events: none;">✦</span>
+                <span class="edu-spark" style="position: absolute; bottom: 4px; left: 22%; font-size: 0.95rem; color: #F4F6FF; text-shadow: 0 0 10px #9B7BFF; animation-delay: -1.8s; pointer-events: none;">✦</span>
             </div>
             <p style="background: linear-gradient(90deg, #56D9EE, #9B7BFF, #F17BC4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.28em; font-size: 0.9rem; font-weight: 700; margin-top: 0.8rem; margin-bottom: 0.95rem;">
                 LEARN. PLAY. PRACTICE. EVOLVE.

@@ -137,15 +137,30 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
             <span className="animate-spark-pulse inline-block text-[#F17BC4]">✦</span>
             Next-Gen AI Learning Universe
           </div>
-          <div className="flex items-center justify-center gap-3 sm:gap-4">
-            <span className="animate-spark-pulse text-3xl sm:text-4xl text-[#56D9EE] drop-shadow-[0_0_16px_rgba(86,217,238,0.75)]">
-              ✦
-            </span>
+          <div className="relative inline-block">
             <h1 className="font-display text-5xl sm:text-7xl font-extrabold tracking-tight neon-gradient-text drop-shadow-[0_0_32px_rgba(155,123,255,0.55)]">
               Eduverse
             </h1>
-            <span className="animate-spark-pulse text-2xl sm:text-3xl text-[#F17BC4] drop-shadow-[0_0_16px_rgba(241,123,196,0.75)]">
+            <span className="animate-spark-pulse pointer-events-none absolute -top-2 -left-2.5 text-xl sm:text-2xl text-white drop-shadow-[0_0_12px_#56D9EE]">
+              ✦
+            </span>
+            <span
+              className="animate-spark-pulse pointer-events-none absolute top-1 left-[46%] text-base sm:text-lg text-[#56D9EE] drop-shadow-[0_0_12px_#56D9EE]"
+              style={{ animationDelay: '-1.1s' }}
+            >
               ✧
+            </span>
+            <span
+              className="animate-spark-pulse pointer-events-none absolute top-1 -right-3 text-xl sm:text-2xl text-[#F17BC4] drop-shadow-[0_0_14px_#F17BC4]"
+              style={{ animationDelay: '-0.6s' }}
+            >
+              ✦
+            </span>
+            <span
+              className="animate-spark-pulse pointer-events-none absolute bottom-1 left-[22%] text-sm sm:text-base text-[#F4F6FF] drop-shadow-[0_0_10px_#9B7BFF]"
+              style={{ animationDelay: '-1.8s' }}
+            >
+              ✦
             </span>
           </div>
           <p className="mt-3.5 text-xs sm:text-sm font-bold uppercase tracking-[0.28em] bg-gradient-to-r from-[#56D9EE] via-[#9B7BFF] to-[#F17BC4] bg-clip-text text-transparent">
