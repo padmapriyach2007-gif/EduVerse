@@ -1228,6 +1228,23 @@ elif section == "Settings":
         ("Privacy & Security", "🛡️"),
     ]
 
+    hdr_left, hdr_right = st.columns([3.2, 1])
+    with hdr_left:
+        st.caption("Manage your profile, learning preferences, goals, notifications, and security.")
+    with hdr_right:
+        if st.button("↺ Reset to Defaults", use_container_width=True):
+            if SETTINGS_STORE_PATH.exists():
+                SETTINGS_STORE_PATH.unlink()
+            for key in ("edu_settings", "settings_loaded"):
+                st.session_state.pop(key, None)
+            st.session_state.user_name = "Alex Mercer"
+            st.session_state.user_email = "alex@eduverse.io"
+            st.session_state.user_role = "Full-Stack Explorer"
+            st.session_state.daily_goal = 45
+            init_state()
+            st.success("All settings reset to default values.")
+            st.rerun()
+
     nav_col, panel_col = st.columns([1, 2.5], gap="large")
     with nav_col:
         st.markdown('<div class="edu-card">', unsafe_allow_html=True)
@@ -1242,19 +1259,6 @@ elif section == "Settings":
             ):
                 st.session_state.settings_category = cat_name
                 st.rerun()
-        st.divider()
-        if st.button("↺ Reset to Defaults", use_container_width=True):
-            if SETTINGS_STORE_PATH.exists():
-                SETTINGS_STORE_PATH.unlink()
-            for key in ("edu_settings", "settings_loaded"):
-                st.session_state.pop(key, None)
-            st.session_state.user_name = "Alex Mercer"
-            st.session_state.user_email = "alex@eduverse.io"
-            st.session_state.user_role = "Full-Stack Explorer"
-            st.session_state.daily_goal = 45
-            init_state()
-            st.success("All settings reset to default values.")
-            st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
 
     with panel_col:

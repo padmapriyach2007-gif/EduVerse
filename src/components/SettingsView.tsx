@@ -167,7 +167,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ user, onSave }) => {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-xs text-[#F4F6FF]/65">
+          Manage your profile, learning preferences, goals, notifications, and security.
+        </p>
+        <button
+          type="button"
+          onClick={handleReset}
+          className="self-end sm:self-auto flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-semibold text-[#F4F6FF]/80 hover:border-[#F17BC4]/40 hover:text-[#F17BC4] transition"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Reset to Defaults
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       {/* Category Sidebar */}
       <aside className="lg:col-span-4 glass-card rounded-3xl p-4 sm:p-5 h-fit space-y-2">
         <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wider text-[#56D9EE]">
@@ -195,17 +210,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ user, onSave }) => {
             </button>
           );
         })}
-
-        <div className="pt-3 mt-3 border-t border-white/10">
-          <button
-            type="button"
-            onClick={handleReset}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-2.5 text-xs font-semibold text-[#F4F6FF]/75 hover:border-[#F17BC4]/40 hover:text-[#F17BC4] transition"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset to Default
-          </button>
-        </div>
       </aside>
 
       {/* Active Category Form */}
@@ -664,6 +668,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ user, onSave }) => {
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 };
