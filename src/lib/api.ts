@@ -80,7 +80,23 @@ export const api = {
         xp_amount: number;
         created_at: string;
       }>;
+      missions: Array<{
+        id: string;
+        scope: string;
+        title: string;
+        desc: string;
+        target: number;
+        current: number;
+        xp: number;
+        completed: boolean;
+        claimed: boolean;
+      }>;
     }>('/api/achievements'),
+  claimMission: (missionId: string) =>
+    request<{ user: UserProfile; xpGained: number }>('/api/missions/claim', {
+      method: 'POST',
+      body: JSON.stringify({ missionId }),
+    }),
   completeLesson: (lessonId: string, xp: number, minutes = 10) =>
     request<{ user: UserProfile }>('/api/progress/lesson', {
       method: 'POST',

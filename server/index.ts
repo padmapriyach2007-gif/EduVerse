@@ -3,7 +3,7 @@ import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { readDb, writeDb, UserRecord, DatabaseSchema } from './db.ts';
-import { getAchievementsDashboard, recordXpTransaction, syncMetricsAndUnlock } from './achievementsDb.ts';
+import { claimMission, getAchievementsDashboard, recordXpTransaction, syncMetricsAndUnlock } from './achievementsDb.ts';
 
 const app = express();
 const PORT = 3001;
@@ -170,6 +170,27 @@ app.get('/api/achievements', authMiddleware, (req, res) => {
   evaluateUserAchievements(user, db);
   writeDb(db);
   res.json(getAchievementsDashboard(user.id, user.xp));
+});
+
+app.post('/api/missions/claim', authMiddleware, (req, res) => {
+  const userId = (req as express.Request & { userId: string }).userId;
+  const { missionId } = req.body as { missionId: string };
+  const db = readDb();
+  const user = db.users.find((u) => u.id === userId);
+  if (!user) {
+    res.status(404).json({ error: 'User not found' });
+    return;
+  }
+  evaluateUserAchievements(user, db);
+  const xpGained = claimMission(user.id, missionId);
+  if (xpGained <= 0) {
+    res.status(400).json({ error: 'Mission is not completed yet or already claimed today.' });
+    return;
+  }
+  user.xp += xpGained;
+  evaluateUserAchievements(user, db);
+  writeDb(db);
+  res.json({ user: sanitizeUser(user), xpGained, dashboard: getAchievementsDashboard(user.id, user.xp) });
 });
 
 app.post('/api/progress/lesson', authMiddleware, (req, res) => {

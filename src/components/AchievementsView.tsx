@@ -64,15 +64,17 @@ const RARITY_STYLES: Record<string, { badge: string; border: string; iconBg: str
 export const AchievementsView: React.FC<AchievementsViewProps> = ({ user }) => {
   const [filter, setFilter] = useState<FilterOption>('All');
   const [loading, setLoading] = useState(true);
+  const [showAllTx, setShowAllTx] = useState(false);
+  const [claimingId, setClaimingId] = useState<string | null>(null);
   const [data, setData] = useState<Awaited<ReturnType<typeof api.getAchievements>> | null>(null);
+
+  const refreshAchievements = () =>
+    api.getAchievements().then((res) => setData(res));
 
   useEffect(() => {
     let active = true;
-    api
-      .getAchievements()
-      .then((res) => {
-        if (active) setData(res);
-      })
+    refreshAchievements()
+      .catch(() => undefined)
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -89,11 +91,31 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({ user }) => {
     );
   }
 
-  const { levelInfo, achievements, transactions } = data;
+  const { levelInfo, achievements, transactions, missions = [] } = data;
   const unlockedList = achievements.filter((a) => a.status === 'unlocked');
   const inProgressList = achievements.filter((a) => a.status === 'in_progress');
   const completionPct = Math.round((unlockedList.length / achievements.length) * 100);
   const totalBonusXp = unlockedList.reduce((acc, a) => acc + a.xp_reward, 0);
+
+  const unclaimedReady = missions.filter((m) => m.completed && !m.claimed).length;
+  const encourageMsg =
+    levelInfo.totalXp === 0
+      ? 'Your next adventure starts with one lesson! Complete a video or quiz to earn your first XP.'
+      : unclaimedReady > 0
+      ? `You have ${unclaimedReady} completed mission reward(s) ready to claim below!`
+      : levelInfo.xpToNextLevel > 0 && levelInfo.xpToNextLevel <= 250
+      ? `You're only ${levelInfo.xpToNextLevel.toLocaleString()} XP away from Level ${levelInfo.level + 1}!`
+      : `You've collected ${unlockedList.length} achievements. Keep exploring to unlock your next badge!`;
+
+  const handleClaimMission = async (missionId: string) => {
+    setClaimingId(missionId);
+    try {
+      await api.claimMission(missionId);
+      await refreshAchievements();
+    } finally {
+      setClaimingId(null);
+    }
+  };
 
   const filtered = achievements.filter((a) => {
     if (filter === 'All') return true;
@@ -107,7 +129,13 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({ user }) => {
 
   return (
     <div className="space-y-6">
-      {/* 10-Level Progression Banner */}
+      {/* Personalized Dynamic Encouragement */}
+      <div className="rounded-2xl border border-[#56D9EE]/35 bg-[#56D9EE]/10 px-5 py-3.5 text-xs sm:text-sm text-[#F4F6FF] flex items-center gap-2.5">
+        <Sparkles className="h-4 w-4 text-[#56D9EE] shrink-0" />
+        <span>{encourageMsg}</span>
+      </div>
+
+      {/* 10-Level Student Learning Journey */}
       <div className="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -152,7 +180,69 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({ user }) => {
             />
           </div>
         </div>
+
+        {/* 10-Stage Adventure Milestones */}
+        <div className="mt-5 pt-4 border-t border-white/10 grid grid-cols-5 sm:grid-cols-10 gap-2 text-center">
+          {Array.from({ length: 10 }, (_, i) => i + 1).map((lvlNum) => {
+            const done = levelInfo.level > lvlNum;
+            const current = levelInfo.level === lvlNum;
+            return (
+              <div key={lvlNum} className="rounded-xl bg-[#080B16]/60 py-2 border border-white/5">
+                <div className="text-sm">{done ? '🏆' : current ? '⭐' : '○'}</div>
+                <div className={`text-[10px] font-bold ${done || current ? 'text-[#56D9EE]' : 'text-[#F4F6FF]/40'}`}>
+                  Lv.{lvlNum}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
+
+      {/* Daily & Weekly Missions Board */}
+      {missions.length > 0 && (
+        <div className="glass-card rounded-3xl p-6 space-y-4">
+          <h3 className="font-display text-base font-bold text-[#F4F6FF]">🎯 Daily &amp; Weekly Missions</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {missions.map((m) => (
+              <div key={m.id} className="rounded-2xl border border-white/10 bg-[#080B16]/70 p-4 flex flex-col justify-between space-y-3">
+                <div>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#56D9EE]">
+                    {m.scope} · +{m.xp} XP
+                  </span>
+                  <h4 className="font-display text-sm font-bold text-[#F4F6FF] mt-1">{m.title}</h4>
+                  <p className="text-[11px] text-[#F4F6FF]/60 mt-0.5">{m.desc}</p>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-[11px] font-mono text-[#F4F6FF]/70">
+                    <span>Progress</span>
+                    <span>{m.current}/{m.target}</span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#9B7BFF] to-[#56D9EE]"
+                      style={{ width: `${Math.min(100, Math.round((m.current / m.target) * 100))}%` }}
+                    />
+                  </div>
+                  {m.claimed ? (
+                    <span className="block text-center text-[11px] font-semibold text-emerald-400">Claimed ✓</span>
+                  ) : m.completed ? (
+                    <button
+                      type="button"
+                      disabled={claimingId === m.id}
+                      onClick={() => handleClaimMission(m.id)}
+                      className="neon-btn w-full rounded-lg py-1.5 text-[11px] font-semibold text-[#080B16]"
+                    >
+                      {claimingId === m.id ? 'Claiming...' : 'Claim XP'}
+                    </button>
+                  ) : (
+                    <span className="block text-center text-[11px] text-[#F4F6FF]/45">In Progress</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Achievement Statistics */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
@@ -203,17 +293,31 @@ export const AchievementsView: React.FC<AchievementsViewProps> = ({ user }) => {
         </div>
 
         <div className="xl:col-span-6 glass-card rounded-2xl p-5 space-y-3">
-          <h3 className="font-display text-base font-bold text-[#F4F6FF] flex items-center gap-2">
-            <Zap className="h-4 w-4 text-[#9B7BFF]" />
-            Recent XP Transactions
-          </h3>
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base font-bold text-[#F4F6FF] flex items-center gap-2">
+              <Zap className="h-4 w-4 text-[#9B7BFF]" />
+              XP Activity Journal
+            </h3>
+            {transactions.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setShowAllTx((v) => !v)}
+                className="text-xs text-[#56D9EE] hover:underline"
+              >
+                {showAllTx ? 'Show Recent' : `View All (${transactions.length})`}
+              </button>
+            )}
+          </div>
           {transactions.length === 0 ? (
             <p className="text-xs text-[#F4F6FF]/60">No XP transactions recorded yet.</p>
           ) : (
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-              {transactions.map((tx) => (
+            <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+              {(showAllTx ? transactions : transactions.slice(0, 5)).map((tx) => (
                 <div key={tx.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-[#080B16]/70 px-3.5 py-2 text-xs">
-                  <span className="text-[#F4F6FF]/85 truncate pr-2">{tx.reason}</span>
+                  <div className="min-w-0 pr-2">
+                    <p className="text-[#F4F6FF]/85 truncate">{tx.reason}</p>
+                    <p className="text-[10px] text-[#F4F6FF]/45">{tx.created_at.slice(0, 16).replace('T', ' ')}</p>
+                  </div>
                   <span className="font-mono font-bold text-[#56D9EE] shrink-0">+{tx.xp_amount} XP</span>
                 </div>
               ))}

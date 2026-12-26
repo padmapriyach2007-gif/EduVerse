@@ -1351,7 +1351,7 @@ elif section == "Community":
         p_tag = st.selectbox("Tag", ["General", "UI/UX", "DSA", "Project Collab", "AI/ML"])
         if st.form_submit_button("Publish Discussion (+25 XP)") and p_title.strip():
             st.session_state.community_posts.insert(0, {"author": st.session_state.user_name, "tag": p_tag, "title": p_title.strip(), "likes": 1})
-            st.session_state.xp += 25
+            _evaluate_achievements("community", f"Published discussion: {p_title.strip()}", 25)
             st.rerun()
 
     for idx, post in enumerate(st.session_state.community_posts):
@@ -1369,25 +1369,74 @@ elif section == "Achievements":
     lvl = dash["level_info"]
     items = dash["achievements"]
     txs = dash["transactions"]
+    anims_on = st.session_state.edu_settings.get("animations", True)
 
     unlocked_items = [a for a in items if a["status"] == "Unlocked"]
     in_prog_items = [a for a in items if a["status"] == "In Progress"]
     bonus_total = sum(a["xp_reward"] for a in unlocked_items)
 
-    # Level Progression Banner
+    # Current live metrics for Missions
+    perfect_cnt = sum(1 for q in st.session_state.quiz_history if str(q.get("score", "")).split("/")[0] == str(q.get("score", "")).split("/")[-1])
+    posts_cnt = sum(1 for p in st.session_state.community_posts if p.get("author") == st.session_state.user_name)
+    live_metrics = {
+        "lessons_completed": len(st.session_state.completed_lessons),
+        "quizzes_completed": len(st.session_state.quiz_history),
+        "challenges_solved": st.session_state.challenges_solved,
+        "community_posts": posts_cnt,
+        "perfect_quizzes": perfect_cnt,
+    }
+    missions = ach.get_missions_status(st.session_state.user_email, live_metrics)
+    unclaimed_ready = sum(1 for m in missions if m["completed"] and not m["claimed"])
+    incomplete_missions = sum(1 for m in missions if not m["completed"])
+
+    # 1. Personalized Dynamic Encouragement
+    if lvl["total_xp"] == 0:
+        encourage_msg = "Your next adventure starts with one lesson! Complete a video lesson or QuizVerse battle to earn your first XP."
+    elif unclaimed_ready > 0:
+        encourage_msg = f"You have {unclaimed_ready} completed mission reward(s) ready to claim below!"
+    elif lvl["xp_to_next"] > 0 and lvl["xp_to_next"] <= 250:
+        encourage_msg = f"You're only {lvl['xp_to_next']:,} XP away from Level {lvl['level'] + 1}!"
+    elif st.session_state.streak >= 3:
+        encourage_msg = f"Amazing! You've maintained your learning streak for {st.session_state.streak} days!"
+    else:
+        encourage_msg = f"You've collected {len(unlocked_items)} achievements. {incomplete_missions} missions are waiting for today's treasure!"
+
+    st.info(f"✨ {encourage_msg}")
+
+    # 2. Student Learning Journey (10-Stage Adventure Panel)
+    next_lvl_row = next((l for l in ach.LEVELS if l[0] == lvl["level"] + 1), None)
+    next_reward_preview = (
+        f"Next Reward: Level {next_lvl_row[0]} · {next_lvl_row[1]} Badge & +100 Skill Coins"
+        if next_lvl_row
+        else "Max Level Reached: Eduverse Legend!"
+    )
+    milestones_html = "".join(
+        f'<div style="text-align:center;flex:1;min-width:52px;">'
+        f'<div style="font-size:1.1rem;">{"🏆" if lvl["level"] > l[0] else ("⭐" if lvl["level"] == l[0] else "○")}</div>'
+        f'<div style="font-size:0.68rem;color:{"#56D9EE" if lvl["level"] >= l[0] else "rgba(244,246,255,0.45)"};font-weight:700;">Lv.{l[0]}</div>'
+        f'</div>'
+        for l in ach.LEVELS
+    )
     st.markdown(
         f"""
         <div class="edu-card">
-            <span class="edu-badge">Level {lvl['level']} of 10 · {lvl['title']}</span>
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-top:0.75rem;">
-                <div>
-                    <h2 style="margin:0;">Student Progression</h2>
-                    <p style="color:rgba(244,246,255,0.7);margin:0.25rem 0 0 0;">
-                        Total XP: <strong style="color:#56D9EE;">{lvl['total_xp']:,} XP</strong> ·
-                        Next Level: <strong style="color:#9B7BFF;">{lvl['xp_to_next']:,} XP remaining</strong>
-                    </p>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+                <div style="display:flex;align-items:center;gap:1rem;">
+                    {_cartoon_avatar_svg("#9B7BFF", "#56D9EE", False)}
+                    <div>
+                        <span class="edu-badge">Level {lvl['level']} of 10 · {lvl['title']}</span>
+                        <h2 style="margin:0.35rem 0 0 0;">Student Learning Journey</h2>
+                        <p style="color:rgba(244,246,255,0.75);margin:0.2rem 0 0 0;font-size:0.88rem;">
+                            Total XP: <strong style="color:#56D9EE;">{lvl['total_xp']:,} XP</strong> ·
+                            Remaining: <strong style="color:#9B7BFF;">{lvl['xp_to_next']:,} XP</strong> ·
+                            <span style="color:#FBBF24;">{next_reward_preview}</span>
+                        </p>
+                    </div>
                 </div>
-                <span style="font-size:1.35rem;font-weight:800;color:#56D9EE;">{lvl['progress_pct']}%</span>
+                <span style="font-size:1.5rem;font-weight:800;color:#56D9EE;">{lvl['progress_pct']}%</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:0.25rem;overflow-x:auto;margin-top:1rem;padding-top:0.75rem;border-top:1px solid rgba(255,255,255,0.08);">
+                {milestones_html}
             </div>
         </div>
         """,
@@ -1395,24 +1444,59 @@ elif section == "Achievements":
     )
     st.progress(lvl["progress_pct"] / 100)
 
+    # 3. Reward Statistics & Learning Streak System
+    next_streak_target = next((t for t in (3, 7, 14, 30) if st.session_state.streak < t), 30)
     s1, s2, s3, s4 = st.columns(4)
-    s1.metric("Unlocked", f"{len(unlocked_items)} / {len(items)}", f"{int((len(unlocked_items)/len(items))*100)}%")
-    s2.metric("In Progress", len(in_prog_items), "Active goals")
-    s3.metric("Achievement XP", f"+{bonus_total:,}", "Earned bonuses")
-    s4.metric("Current Streak", f"{st.session_state.streak} Days", "Keep going!")
+    s1.metric("🏆 Unlocked", f"{len(unlocked_items)} / {len(items)}", f"{int((len(unlocked_items)/len(items))*100)}% collected")
+    s2.metric("⏳ Active Goals", len(in_prog_items), "In Progress")
+    s3.metric("⚡ Bonus XP", f"+{bonus_total:,}", "From achievements")
+    s4.metric("🔥 Learning Streak", f"{st.session_state.streak} Days", f"Next milestone: {next_streak_target}d")
 
+    # 4. Daily & Weekly Missions Board
+    st.markdown("#### 🎯 Daily & Weekly Missions")
+    m_cols = st.columns(len(missions))
+    for col, m in zip(m_cols, missions):
+        with col:
+            with st.container(border=True):
+                st.markdown(f"**{m['icon']} {m['title']}**")
+                st.caption(f"{m['scope']} · +{m['xp']} XP")
+                st.write(f"Progress: `{m['current']} / {m['target']}`")
+                st.progress(min(1.0, m["current"] / max(1, m["target"])))
+                if m["claimed"]:
+                    st.success("Claimed ✓")
+                elif m["completed"]:
+                    if st.button("Claim XP", key=f"claim_{m['id']}", use_container_width=True):
+                        gained = ach.claim_mission_reward(st.session_state.user_email, m["id"], live_metrics)
+                        if gained > 0:
+                            st.session_state.xp += gained
+                            st.session_state.daily_xp += gained
+                            ach.get_or_sync_leaderboard_stats(st.session_state.user_email, gained)
+                            if anims_on:
+                                st.balloons()
+                            st.toast(f"🎁 Mission Claimed: +{gained} XP!")
+                            st.rerun()
+                else:
+                    st.caption("Complete activity to unlock")
+
+    # 5. Recent Achievements & XP Activity Journal
     r_col, tx_col = st.columns(2, gap="large")
     with r_col:
         st.markdown("#### ✨ Recent Achievements")
-        for a in unlocked_items[:4]:
-            st.markdown(f"✅ **{a['icon']} {a['name']}** ({a['rarity']}) — `+{a['xp_reward']} XP`")
-    with tx_col:
-        st.markdown("#### ⚡ Recent XP Transactions")
-        if not txs:
-            st.caption("Complete lessons, quizzes, or challenges to earn XP transactions.")
+        if not unlocked_items:
+            st.caption("No achievements unlocked yet — complete a lesson or quiz to unlock your first badge!")
         else:
-            for tx in txs[:5]:
-                st.markdown(f"• {tx['reason']} — `+{tx['xp_amount']} XP`")
+            for a in unlocked_items[:4]:
+                st.markdown(f"✅ **{a['icon']} {a['name']}** ({a['rarity']}) — `+{a['xp_reward']} XP`")
+    with tx_col:
+        st.markdown("#### 📜 XP Activity Journal")
+        show_all_tx = st.toggle("View All Activity", value=False, key="view_all_xp_tx")
+        if not txs:
+            st.caption("Complete lessons, quizzes, or challenges to record XP activity.")
+        else:
+            shown_txs = txs if show_all_tx else txs[:5]
+            for tx in shown_txs:
+                ts = str(tx["created_at"])[:16].replace("T", " ")
+                st.markdown(f"• **{tx['reason']}** (`+{tx['xp_amount']} XP`) · _{ts}_")
 
     st.divider()
     st.markdown("#### 🏆 3D Gaming Leaderboards & DEFEAT THE CHAMPIONS")

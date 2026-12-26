@@ -115,6 +115,14 @@ export function initAchievementsSchema(): void {
       xp_amount INTEGER NOT NULL,
       created_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS mission_claims (
+      user_id TEXT NOT NULL,
+      mission_id TEXT NOT NULL,
+      period_key TEXT NOT NULL,
+      xp_reward INTEGER NOT NULL,
+      claimed_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, mission_id, period_key)
+    );
   `);
 
   const upsertDef = db.prepare(`
@@ -242,12 +250,59 @@ export function getAchievementsDashboard(userId: string, totalXp: number) {
     FROM xp_transactions
     WHERE user_id = ?
     ORDER BY id DESC
-    LIMIT 15
+    LIMIT 25
   `).all(userId);
+
+  const missionDefs = [
+    { id: 'daily-lesson', scope: 'Daily', title: 'Lesson Explorer', desc: 'Complete 1 video lesson.', metric: 'lessons_completed', target: 1, xp: 60 },
+    { id: 'daily-quiz', scope: 'Daily', title: 'Quiz Challenger', desc: 'Complete 1 QuizVerse assessment.', metric: 'quizzes_completed', target: 1, xp: 80 },
+    { id: 'daily-code', scope: 'Daily', title: 'Code Builder', desc: 'Solve 1 Practice or Game Arena challenge.', metric: 'challenges_solved', target: 1, xp: 90 },
+    { id: 'weekly-scholar', scope: 'Weekly', title: 'Weekly Scholar', desc: 'Complete 3 video lessons.', metric: 'lessons_completed', target: 3, xp: 200 },
+    { id: 'weekly-community', scope: 'Weekly', title: 'Community Voice', desc: 'Publish 1 Community discussion.', metric: 'community_posts', target: 1, xp: 120 },
+  ];
+  const now = new Date();
+  const dailyKey = now.toISOString().slice(0, 10);
+  const claimedRows = db.prepare(`SELECT mission_id, period_key FROM mission_claims WHERE user_id = ?`).all(userId) as Array<{ mission_id: string; period_key: string }>;
+  const claimedSet = new Set(claimedRows.map((r) => `${r.mission_id}:${r.period_key}`));
+
+  const missions = missionDefs.map((m) => {
+    const cur = Math.min(m.target, progMap[m.metric] ?? 0);
+    return {
+      ...m,
+      current: cur,
+      completed: cur >= m.target,
+      claimed: claimedSet.has(`${m.id}:${dailyKey}`),
+    };
+  });
 
   return {
     levelInfo: calculateLevelInfo(totalXp),
     achievements,
     transactions,
+    missions,
   };
+}
+
+export function claimMission(userId: string, missionId: string): number {
+  const missionDefs: Record<string, { title: string; metric: string; target: number; xp: number }> = {
+    'daily-lesson': { title: 'Lesson Explorer', metric: 'lessons_completed', target: 1, xp: 60 },
+    'daily-quiz': { title: 'Quiz Challenger', metric: 'quizzes_completed', target: 1, xp: 80 },
+    'daily-code': { title: 'Code Builder', metric: 'challenges_solved', target: 1, xp: 90 },
+    'weekly-scholar': { title: 'Weekly Scholar', metric: 'lessons_completed', target: 3, xp: 200 },
+    'weekly-community': { title: 'Community Voice', metric: 'community_posts', target: 1, xp: 120 },
+  };
+  const m = missionDefs[missionId];
+  if (!m) return 0;
+  const row = db.prepare(`SELECT current_value FROM achievement_progress WHERE user_id = ? AND metric_key = ?`).get(userId, m.metric) as { current_value: number } | undefined;
+  if (!row || row.current_value < m.target) return 0;
+
+  const dailyKey = new Date().toISOString().slice(0, 10);
+  const now = new Date().toISOString();
+  const res = db.prepare(`INSERT OR IGNORE INTO mission_claims (user_id, mission_id, period_key, xp_reward, claimed_at) VALUES (?, ?, ?, ?, ?)`)
+    .run(userId, missionId, dailyKey, m.xp, now);
+  if (res.changes > 0) {
+    recordXpTransaction(userId, 'mission', `Mission Completed: ${m.title}`, m.xp);
+    return m.xp;
+  }
+  return 0;
 }

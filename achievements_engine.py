@@ -178,6 +178,14 @@ def init_db():
                 medal_earned TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS mission_claims (
+                user_email TEXT NOT NULL,
+                mission_id TEXT NOT NULL,
+                period_key TEXT NOT NULL,
+                xp_reward INTEGER NOT NULL,
+                claimed_at TEXT NOT NULL,
+                PRIMARY KEY (user_email, mission_id, period_key)
+            );
             """
         )
         c.executemany(
@@ -407,3 +415,51 @@ def check_and_award_platinum(user_email: str, mode: str, user_xp: int) -> dict |
         )
 
     return {"bonus_xp": 1000, "period_key": period_key, "mode": mode}
+
+
+MISSION_DEFS = [
+    {"id": "daily-lesson", "scope": "Daily", "title": "Lesson Explorer", "desc": "Complete at least 1 video lesson.", "metric": "lessons_completed", "target": 1, "xp": 60, "icon": "🎬"},
+    {"id": "daily-quiz", "scope": "Daily", "title": "Quiz Challenger", "desc": "Complete at least 1 QuizVerse assessment.", "metric": "quizzes_completed", "target": 1, "xp": 80, "icon": "🧠"},
+    {"id": "daily-code", "scope": "Daily", "title": "Code Builder", "desc": "Solve 1 Practice or Game Arena challenge.", "metric": "challenges_solved", "target": 1, "xp": 90, "icon": "💻"},
+    {"id": "weekly-scholar", "scope": "Weekly", "title": "Weekly Scholar", "desc": "Complete 3 video lessons across courses.", "metric": "lessons_completed", "target": 3, "xp": 200, "icon": "📚"},
+    {"id": "weekly-community", "scope": "Weekly", "title": "Community Voice", "desc": "Publish 1 helpful Community discussion.", "metric": "community_posts", "target": 1, "xp": 120, "icon": "💬"},
+]
+
+
+def get_missions_status(user_email: str, metrics: dict) -> list[dict]:
+    daily_key, weekly_key = _current_period_keys()
+    with _conn() as c:
+        claims = {
+            (r["mission_id"], r["period_key"])
+            for r in c.execute("SELECT mission_id, period_key FROM mission_claims WHERE user_email = ?", (user_email,))
+        }
+    out = []
+    for m in MISSION_DEFS:
+        pkey = daily_key if m["scope"] == "Daily" else weekly_key
+        cur = min(m["target"], int(metrics.get(m["metric"], 0)))
+        claimed = (m["id"], pkey) in claims
+        out.append({**m, "period_key": pkey, "current": cur, "completed": cur >= m["target"], "claimed": claimed})
+    return out
+
+
+def claim_mission_reward(user_email: str, mission_id: str, metrics: dict) -> int:
+    m = next((x for x in MISSION_DEFS if x["id"] == mission_id), None)
+    if not m:
+        return 0
+    if int(metrics.get(m["metric"], 0)) < m["target"]:
+        return 0
+    daily_key, weekly_key = _current_period_keys()
+    pkey = daily_key if m["scope"] == "Daily" else weekly_key
+    now = datetime.now(timezone.utc).isoformat()
+    with _conn() as c:
+        cur = c.execute(
+            "INSERT OR IGNORE INTO mission_claims (user_email, mission_id, period_key, xp_reward, claimed_at) VALUES (?, ?, ?, ?, ?)",
+            (user_email, mission_id, pkey, m["xp"], now),
+        )
+        if cur.rowcount > 0:
+            c.execute(
+                "INSERT INTO xp_transactions (user_email, source, reason, xp_amount, created_at) VALUES (?, ?, ?, ?, ?)",
+                (user_email, "mission", f"Mission Completed: {m['title']} ({m['scope']})", m["xp"], now),
+            )
+            return m["xp"]
+    return 0
