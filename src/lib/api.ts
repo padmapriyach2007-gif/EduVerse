@@ -49,6 +49,38 @@ export const api = {
     }),
   me: () =>
     request<{ user: UserProfile; skillRequests: SkillRequest[]; communityPosts: CommunityPost[] }>('/api/me'),
+  getAchievements: () =>
+    request<{
+      levelInfo: {
+        level: number;
+        title: string;
+        totalXp: number;
+        nextLevelXp: number;
+        xpToNextLevel: number;
+        progressPct: number;
+      };
+      achievements: Array<{
+        id: string;
+        name: string;
+        description: string;
+        category: string;
+        rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary';
+        xp_reward: number;
+        metric_key: string;
+        target_value: number;
+        current: number;
+        status: 'unlocked' | 'in_progress' | 'locked';
+        unlockedAt: string | null;
+        icon: string;
+      }>;
+      transactions: Array<{
+        id: number;
+        source: string;
+        reason: string;
+        xp_amount: number;
+        created_at: string;
+      }>;
+    }>('/api/achievements'),
   completeLesson: (lessonId: string, xp: number, minutes = 10) =>
     request<{ user: UserProfile }>('/api/progress/lesson', {
       method: 'POST',

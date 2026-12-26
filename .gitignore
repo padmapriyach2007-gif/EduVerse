@@ -6,3 +6,4 @@ server/data/
 __pycache__/
 *.pyc
 .streamlit/user_settings.json
+.streamlit/*.db

@@ -2,7 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { readDb, writeDb, UserRecord } from './db.ts';
+import { readDb, writeDb, UserRecord, DatabaseSchema } from './db.ts';
+import { getAchievementsDashboard, recordXpTransaction, syncMetricsAndUnlock } from './achievementsDb.ts';
 
 const app = express();
 const PORT = 3001;
@@ -14,6 +15,43 @@ app.use(express.json());
 function sanitizeUser(user: UserRecord) {
   const { passwordHash, ...safe } = user;
   return safe;
+}
+
+function evaluateUserAchievements(
+  user: UserRecord,
+  db: DatabaseSchema,
+  extra: Record<string, number> = {}
+) {
+  const perfectQuizzes = user.quizHistory.filter((q) => q.score === q.total).length;
+  const userPosts = db.communityPosts.filter((p) => p.authorId === user.id).length;
+  const swapsStarted = db.skillRequests.filter((r) => r.fromUserId === user.id || r.status !== 'pending').length;
+  const swapsCompleted = db.skillRequests.filter((r) => r.status === 'completed').length;
+
+  const { newlyUnlocked, bonusXp } = syncMetricsAndUnlock(user.id, {
+    joined: 1,
+    streak: user.streak,
+    lessons_completed: user.completedLessons.length,
+    quizzes_completed: user.quizHistory.length,
+    perfect_quizzes: perfectQuizzes,
+    notes_bookmarked: user.bookmarkedNotes.length,
+    teach_skills: user.teachSkills.length,
+    community_posts: userPosts,
+    skill_swaps_started: swapsStarted,
+    skill_swaps_completed: swapsCompleted,
+    skill_coins: user.skillCoins,
+    total_xp: user.xp,
+    ...extra,
+  });
+
+  if (bonusXp > 0) {
+    user.xp += bonusXp;
+    for (const a of newlyUnlocked) {
+      if (!user.unlockedBadges.includes(a.id)) {
+        user.unlockedBadges.push(a.id);
+      }
+    }
+  }
+  return newlyUnlocked;
 }
 
 function authMiddleware(req: express.Request, res: express.Response, next: express.NextFunction) {
@@ -121,25 +159,38 @@ app.get('/api/me', authMiddleware, (req, res) => {
   });
 });
 
-app.post('/api/progress/lesson', authMiddleware, (req, res) => {
+app.get('/api/achievements', authMiddleware, (req, res) => {
   const userId = (req as express.Request & { userId: string }).userId;
-  const { lessonId, xp = 50, minutes = 10 } = req.body as { lessonId: string; xp?: number; minutes?: number };
   const db = readDb();
   const user = db.users.find((u) => u.id === userId);
   if (!user) {
     res.status(404).json({ error: 'User not found' });
     return;
   }
+  evaluateUserAchievements(user, db);
+  writeDb(db);
+  res.json(getAchievementsDashboard(user.id, user.xp));
+});
+
+app.post('/api/progress/lesson', authMiddleware, (req, res) => {
+  const userId = (req as express.Request & { userId: string }).userId;
+  const { lessonId, minutes = 10 } = req.body as { lessonId: string; minutes?: number };
+  const db = readDb();
+  const user = db.users.find((u) => u.id === userId);
+  if (!user) {
+    res.status(404).json({ error: 'User not found' });
+    return;
+  }
+  const SERVER_LESSON_XP = 75;
   if (!user.completedLessons.includes(lessonId)) {
     user.completedLessons.push(lessonId);
-    user.xp += xp;
+    user.xp += SERVER_LESSON_XP;
     user.dailyProgressMinutes = Math.min(user.dailyGoalMinutes + 30, user.dailyProgressMinutes + minutes);
-    if (user.completedLessons.length >= 5 && !user.unlockedBadges.includes('lesson-sprinter')) {
-      user.unlockedBadges.push('lesson-sprinter');
-    }
+    recordXpTransaction(user.id, 'lesson', `Completed video lesson (${lessonId})`, SERVER_LESSON_XP);
   }
+  const newlyUnlocked = evaluateUserAchievements(user, db);
   writeDb(db);
-  res.json({ user: sanitizeUser(user) });
+  res.json({ user: sanitizeUser(user), newlyUnlocked });
 });
 
 app.post('/api/notes/bookmark', authMiddleware, (req, res) => {
@@ -175,9 +226,9 @@ app.post('/api/quizzes/submit', authMiddleware, (req, res) => {
     res.status(404).json({ error: 'User not found' });
     return;
   }
-  const xpEarned = score * 30 + (score === total ? 50 : 0);
+  const xpEarned = Math.max(0, Math.min(total, score)) * 30 + (score === total ? 50 : 0);
   user.xp += xpEarned;
-  user.skillCoins += score * 5;
+  user.skillCoins += Math.max(0, score) * 5;
   user.dailyProgressMinutes += 8;
   user.quizHistory.unshift({
     id: `qh-${Date.now()}`,
@@ -189,30 +240,32 @@ app.post('/api/quizzes/submit', authMiddleware, (req, res) => {
     difficulty,
     date: new Date().toISOString().slice(0, 10),
   });
-  if (score === total && !user.unlockedBadges.includes('quiz-master')) {
-    user.unlockedBadges.push('quiz-master');
-  }
+  recordXpTransaction(user.id, 'quiz', `Completed "${quizTitle}" (${score}/${total})`, xpEarned);
+  const newlyUnlocked = evaluateUserAchievements(user, db);
   writeDb(db);
-  res.json({ user: sanitizeUser(user), xpEarned });
+  res.json({ user: sanitizeUser(user), xpEarned, newlyUnlocked });
 });
 
 app.post('/api/games/reward', authMiddleware, (req, res) => {
   const userId = (req as express.Request & { userId: string }).userId;
-  const { xp = 80, coins = 15, badgeId } = req.body as { xp?: number; coins?: number; badgeId?: string };
   const db = readDb();
   const user = db.users.find((u) => u.id === userId);
   if (!user) {
     res.status(404).json({ error: 'User not found' });
     return;
   }
-  user.xp += xp;
-  user.skillCoins += coins;
+  // Server-enforced fixed challenge/game XP reward (never trusting arbitrary client XP)
+  const SERVER_CHALLENGE_XP = 80;
+  const SERVER_CHALLENGE_COINS = 15;
+  user.xp += SERVER_CHALLENGE_XP;
+  user.skillCoins += SERVER_CHALLENGE_COINS;
   user.dailyProgressMinutes += 5;
-  if (badgeId && !user.unlockedBadges.includes(badgeId)) {
-    user.unlockedBadges.push(badgeId);
-  }
+  recordXpTransaction(user.id, 'challenge', 'Solved Practice / Game Arena challenge', SERVER_CHALLENGE_XP);
+  const currentDash = getAchievementsDashboard(user.id, user.xp);
+  const solvedCount = (currentDash.achievements.find((a) => a.metric_key === 'challenges_solved')?.current ?? 0) + 1;
+  const newlyUnlocked = evaluateUserAchievements(user, db, { challenges_solved: solvedCount });
   writeDb(db);
-  res.json({ user: sanitizeUser(user) });
+  res.json({ user: sanitizeUser(user), newlyUnlocked });
 });
 
 app.put('/api/skills/profile', authMiddleware, (req, res) => {

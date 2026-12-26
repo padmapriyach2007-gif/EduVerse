@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 
 import requests
 import streamlit as st
+import achievements_engine as ach
 
 st.set_page_config(
     page_title="Eduverse — Learn. Play. Practice. Evolve.",
@@ -452,6 +453,7 @@ def init_state():
         "xp": 4850,
         "streak": 14,
         "skill_coins": 240,
+        "challenges_solved": 2,
         "daily_goal": 45,
         "daily_progress": 32,
         "settings_category": "Profile & Account",
@@ -552,9 +554,47 @@ def _save_persisted_settings():
     SETTINGS_STORE_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
+ach.init_db()
 init_state()
+
+
+def _evaluate_achievements(source: str = "", reason: str = "", xp_gain: int = 0):
+    email = st.session_state.user_email
+    if xp_gain > 0:
+        st.session_state.xp += xp_gain
+        ach.record_xp_tx(email, source, reason, xp_gain)
+    perfect = sum(1 for q in st.session_state.quiz_history if str(q.get("score", "")).split("/")[0] == str(q.get("score", "")).split("/")[-1])
+    posts = sum(1 for p in st.session_state.community_posts if p.get("author") == st.session_state.user_name)
+    swaps_completed = sum(1 for r in st.session_state.skill_requests if r.get("status") == "Completed")
+    newly, bonus = ach.sync_and_unlock(
+        email,
+        {
+            "joined": 1,
+            "streak": st.session_state.streak,
+            "lessons_completed": len(st.session_state.completed_lessons),
+            "quizzes_completed": len(st.session_state.quiz_history),
+            "perfect_quizzes": perfect,
+            "challenges_solved": st.session_state.challenges_solved,
+            "notes_bookmarked": len(st.session_state.bookmarked_notes),
+            "teach_skills": len(st.session_state.teach_skills),
+            "community_posts": posts,
+            "skill_swaps_started": len(st.session_state.skill_requests),
+            "skill_swaps_completed": swaps_completed,
+            "skill_coins": st.session_state.skill_coins,
+            "total_xp": st.session_state.xp,
+        },
+    )
+    if bonus > 0:
+        st.session_state.xp += bonus
+        for item in newly:
+            if item["id"] not in st.session_state.unlocked_badges:
+                st.session_state.unlocked_badges.append(item["id"])
+            st.toast(f"🏆 Achievement Unlocked: {item['name']} (+{item['xp_reward']} XP)")
+
+
 if "settings_loaded" not in st.session_state:
     _load_persisted_settings()
+    _evaluate_achievements()
     st.session_state.settings_loaded = True
 
 
@@ -923,8 +963,8 @@ elif section == "Video Learning":
     with col_b:
         if st.button("✅ Completed" if done else f"Mark Complete (+{lesson['xp']} XP)", disabled=done, use_container_width=True):
             st.session_state.completed_lessons.append(lesson["id"])
-            st.session_state.xp += lesson["xp"]
             st.session_state.daily_progress += 10
+            _evaluate_achievements("lesson", f"Completed lesson: {lesson['title']}", lesson["xp"])
             st.success(f"Lesson completed! +{lesson['xp']} XP")
             st.rerun()
 
@@ -971,7 +1011,8 @@ elif section == "Practice Arena":
             ns = {}
             exec(code, ns)
             if ns["two_sum"]([2, 7, 11, 15], 9) == [0, 1]:
-                st.session_state.xp += 75
+                st.session_state.challenges_solved += 1
+                _evaluate_achievements("challenge", "Solved Practice Arena: Two Sum", 75)
                 st.success("All test cases passed! +75 XP awarded.")
             else:
                 st.error("Test failed for input [2, 7, 11, 15], target=9.")
@@ -989,8 +1030,8 @@ elif section == "QuizVerse":
     if st.button("Submit Quiz (+150 XP)"):
         score = int(q1 == "Microtask queue (Promise.then)") + int(q2 == "A Promise")
         xp_earned = score * 75
-        st.session_state.xp += xp_earned
         st.session_state.quiz_history.insert(0, {"title": "Async JavaScript", "score": f"{score}/2", "xp": xp_earned, "date": "Today"})
+        _evaluate_achievements("quiz", f"Completed QuizVerse ({score}/2)", xp_earned)
         st.success(f"Scored {score}/2! Earned +{xp_earned} XP.")
 
     st.markdown("#### Quiz History")
@@ -1076,17 +1117,99 @@ elif section == "Community":
 
 # --- 10. Achievements ---
 elif section == "Achievements":
+    _evaluate_achievements()
+    dash = ach.get_dashboard_data(st.session_state.user_email, st.session_state.xp)
+    lvl = dash["level_info"]
+    items = dash["achievements"]
+    txs = dash["transactions"]
+
+    unlocked_items = [a for a in items if a["status"] == "Unlocked"]
+    in_prog_items = [a for a in items if a["status"] == "In Progress"]
+    bonus_total = sum(a["xp_reward"] for a in unlocked_items)
+
+    # Level Progression Banner
+    st.markdown(
+        f"""
+        <div class="edu-card">
+            <span class="edu-badge">Level {lvl['level']} of 10 · {lvl['title']}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-top:0.75rem;">
+                <div>
+                    <h2 style="margin:0;">Student Progression</h2>
+                    <p style="color:rgba(244,246,255,0.7);margin:0.25rem 0 0 0;">
+                        Total XP: <strong style="color:#56D9EE;">{lvl['total_xp']:,} XP</strong> ·
+                        Next Level: <strong style="color:#9B7BFF;">{lvl['xp_to_next']:,} XP remaining</strong>
+                    </p>
+                </div>
+                <span style="font-size:1.35rem;font-weight:800;color:#56D9EE;">{lvl['progress_pct']}%</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.progress(lvl["progress_pct"] / 100)
+
+    s1, s2, s3, s4 = st.columns(4)
+    s1.metric("Unlocked", f"{len(unlocked_items)} / {len(items)}", f"{int((len(unlocked_items)/len(items))*100)}%")
+    s2.metric("In Progress", len(in_prog_items), "Active goals")
+    s3.metric("Achievement XP", f"+{bonus_total:,}", "Earned bonuses")
+    s4.metric("Current Streak", f"{st.session_state.streak} Days", "Keep going!")
+
+    r_col, tx_col = st.columns(2, gap="large")
+    with r_col:
+        st.markdown("#### ✨ Recent Achievements")
+        for a in unlocked_items[:4]:
+            st.markdown(f"✅ **{a['icon']} {a['name']}** ({a['rarity']}) — `+{a['xp_reward']} XP`")
+    with tx_col:
+        st.markdown("#### ⚡ Recent XP Transactions")
+        if not txs:
+            st.caption("Complete lessons, quizzes, or challenges to earn XP transactions.")
+        else:
+            for tx in txs[:5]:
+                st.markdown(f"• {tx['reason']} — `+{tx['xp_amount']} XP`")
+
+    st.divider()
+    ach_filter = st.radio(
+        "Filter Achievements",
+        ["All", "Common", "Rare", "Epic", "Legendary", "Unlocked", "In Progress", "Locked"],
+        horizontal=True,
+    )
+
+    if ach_filter == "All":
+        shown = items
+    elif ach_filter in ("Unlocked", "In Progress", "Locked"):
+        shown = [a for a in items if a["status"] == ach_filter]
+    else:
+        shown = [a for a in items if a["rarity"] == ach_filter]
+
+    RARITY_COLORS = {
+        "Common": "#94A3B8",
+        "Rare": "#56D9EE",
+        "Epic": "#9B7BFF",
+        "Legendary": "#FBBF24",
+    }
+
     cols = st.columns(3)
-    for idx, badge in enumerate(BADGES):
-        unlocked = badge["id"] in st.session_state.unlocked_badges
+    for idx, a in enumerate(shown):
+        r_color = RARITY_COLORS.get(a["rarity"], "#56D9EE")
+        pct = min(100, int((a["current"] / max(1, a["target"])) * 100))
+        is_un = a["status"] == "Unlocked"
         with cols[idx % 3]:
             st.markdown(
                 f"""
-                <div class="edu-card">
-                    <span class="edu-badge">{badge['rarity']}</span>
-                    <h4 style="margin-top:0.5rem;">{'🏆' if unlocked else '🔒'} {badge['name']}</h4>
-                    <p style="font-size:0.85rem;color:rgba(244,246,255,0.7);">{badge['desc']}</p>
-                    <p style="color:#56D9EE;font-size:0.8rem;font-weight:600;">+{badge['xp']} XP · {'Unlocked' if unlocked else 'Locked'}</p>
+                <div class="edu-card" style="border-color:{r_color if is_un else 'rgba(255,255,255,0.1)'};opacity:{'1' if is_un else '0.82'};">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-size:1.5rem;">{a['icon'] if is_un else '🔒'}</span>
+                        <span class="edu-badge" style="color:{r_color};border-color:{r_color};">{a['rarity']}</span>
+                    </div>
+                    <h4 style="margin-top:0.6rem;margin-bottom:0.25rem;">{a['name']}</h4>
+                    <p style="font-size:0.82rem;color:rgba(244,246,255,0.7);min-height:2.4rem;">{a['description']}</p>
+                    <div style="background:#080B16;border-radius:999px;height:6px;overflow:hidden;margin:0.5rem 0;">
+                        <div style="width:{pct}%;height:100%;background:linear-gradient(90deg,#9B7BFF,#56D9EE);"></div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.78rem;">
+                        <span style="color:#56D9EE;font-weight:600;">+{a['xp_reward']} XP</span>
+                        <span style="color:{r_color};font-weight:600;">{a['current']}/{a['target']} · {a['status']}</span>
+                    </div>
                 </div>
                 """,
                 unsafe_allow_html=True,
