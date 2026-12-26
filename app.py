@@ -1,0 +1,537 @@
+import time
+import streamlit as st
+
+st.set_page_config(
+    page_title="Eduverse — Learn. Play. Practice. Evolve.",
+    page_icon="✨",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# --- Dark Futuristic Theme & Glassmorphism CSS ---
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background: radial-gradient(circle at 12% 10%, rgba(155, 123, 255, 0.14), transparent 35%),
+                    radial-gradient(circle at 88% 85%, rgba(86, 217, 238, 0.12), transparent 35%),
+                    #080B16;
+        color: #F4F6FF;
+    }
+    section[data-testid="stSidebar"] {
+        background-color: #0B0F1F;
+        border-right: 1px solid rgba(155, 123, 255, 0.18);
+    }
+    .edu-card {
+        background: linear-gradient(145deg, rgba(16, 22, 41, 0.92), rgba(11, 15, 29, 0.85));
+        border: 1px solid rgba(155, 123, 255, 0.22);
+        border-radius: 18px;
+        padding: 1.25rem;
+        box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.65);
+        margin-bottom: 1rem;
+    }
+    .edu-gradient-text {
+        background: linear-gradient(135deg, #F4F6FF 0%, #9B7BFF 45%, #56D9EE 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 800;
+    }
+    .edu-badge {
+        display: inline-block;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background: rgba(86, 217, 238, 0.15);
+        color: #56D9EE;
+        border: 1px solid rgba(86, 217, 238, 0.35);
+    }
+    .stButton > button {
+        border-radius: 12px;
+        font-weight: 600;
+        border: 1px solid rgba(155, 123, 255, 0.35);
+        transition: all 0.2s ease;
+    }
+    .stButton > button:hover {
+        border-color: #56D9EE;
+        box-shadow: 0 0 16px rgba(86, 217, 238, 0.25);
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+# --- Seed Data ---
+COURSES = [
+    {
+        "id": "c1",
+        "title": "Full-Stack React 19 & TypeScript Architecture",
+        "instructor": "Dr. Elena Vance",
+        "category": "Web Dev",
+        "level": "Intermediate",
+        "lessons": [
+            {"id": "vid-1-1", "title": "Modern Component Composition & Render Pipelines", "duration": "14:20", "xp": 60, "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"},
+            {"id": "vid-1-2", "title": "Type-Safe Custom Hooks & Generics", "duration": "18:45", "xp": 75, "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"},
+        ],
+    },
+    {
+        "id": "c2",
+        "title": "Data Structures & Graph Algorithms Mastery",
+        "instructor": "Arjun Patel",
+        "category": "DSA & Algorithms",
+        "level": "Advanced",
+        "lessons": [
+            {"id": "vid-2-1", "title": "BFS, DFS & Shortest Path Intuition", "duration": "16:30", "xp": 80, "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4"},
+            {"id": "vid-2-2", "title": "Dynamic Programming: Recursion to Tabulation", "duration": "24:05", "xp": 100, "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4"},
+        ],
+    },
+    {
+        "id": "c3",
+        "title": "Futuristic UI/UX & Design Systems",
+        "instructor": "Maya Lin",
+        "category": "UI/UX Design",
+        "level": "Beginner",
+        "lessons": [
+            {"id": "vid-3-1", "title": "Color Hierarchy, Contrast & Neon Glows", "duration": "12:50", "xp": 55, "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4"},
+        ],
+    },
+]
+
+NOTES = [
+    {
+        "id": "note-dsa-1",
+        "title": "Sliding Window & Two-Pointer Patterns",
+        "topic": "DSA",
+        "difficulty": "Intermediate",
+        "summary": "Eliminate nested loops on contiguous subarrays by maintaining a dynamic window invariant.",
+        "concepts": ["Fixed vs variable window", "O(N) amortized complexity", "Hash map frequency tracking"],
+        "code": 'def longest_unique_substring(s: str) -> int:\n    seen, left, best = {}, 0, 0\n    for right, ch in enumerate(s):\n        if ch in seen and seen[ch] >= left:\n            left = seen[ch] + 1\n        seen[ch] = right\n        best = max(best, right - left + 1)\n    return best',
+        "lang": "python",
+    },
+    {
+        "id": "note-react-1",
+        "title": "React Reconciliation & Key Stability",
+        "topic": "React",
+        "difficulty": "Beginner",
+        "summary": "Understand how React diffs fiber trees and why stable keys prevent state corruption.",
+        "concepts": ["Virtual DOM Fiber diffing", "Element type vs key matching", "Avoiding array index keys"],
+        "code": '{lessons.map((lesson) => (\n  <LessonRow key={lesson.id} lesson={lesson} />\n))}',
+        "lang": "tsx",
+    },
+    {
+        "id": "note-python-1",
+        "title": "Asyncio Event Loop & Coroutines",
+        "topic": "Python",
+        "difficulty": "Intermediate",
+        "summary": "Write high-concurrency I/O pipelines in Python using async/await and asyncio.gather.",
+        "concepts": ["Single-thread cooperative multitasking", "await yields control", "asyncio.gather concurrency"],
+        "code": 'import asyncio\n\nasync def main():\n    res = await asyncio.gather(fetch("Video"), fetch("Quizzes"))\n    print(res)',
+        "lang": "python",
+    },
+]
+
+PEERS = [
+    {"id": "p1", "name": "Maya Lin", "title": "Senior Product Designer", "teach": ["UI/UX Design", "Figma"], "learn": ["Python", "Data Structures"], "rating": 4.95},
+    {"id": "p2", "name": "Arjun Patel", "title": "Algorithms & Systems Mentor", "teach": ["System Design", "Graph Algorithms"], "learn": ["TypeScript", "UI/UX Design"], "rating": 4.9},
+    {"id": "p3", "name": "Sofia Alvarez", "title": "AI & ML Engineer", "teach": ["PyTorch", "Python"], "learn": ["React", "TypeScript"], "rating": 4.88},
+]
+
+BADGES = [
+    {"id": "first-spark", "name": "First Spark", "desc": "Joined Eduverse and started learning.", "rarity": "Common", "xp": 50},
+    {"id": "streak-7", "name": "7-Day Velocity", "desc": "Maintained a 7-day learning streak.", "rarity": "Rare", "xp": 150},
+    {"id": "quiz-master", "name": "QuizVerse Ace", "desc": "Scored 100% on a QuizVerse challenge.", "rarity": "Epic", "xp": 250},
+    {"id": "code-ninja", "name": "Code Ninja", "desc": "Solved challenges in Practice or Game Arena.", "rarity": "Rare", "xp": 180},
+    {"id": "skill-mentor", "name": "Peer Mentor", "desc": "Completed a 1-on-1 Skill Exchange.", "rarity": "Legendary", "xp": 350},
+]
+
+
+# --- Session State Initialization ---
+def init_state():
+    defaults = {
+        "authenticated": False,
+        "user_name": "Alex Mercer",
+        "user_email": "alex@eduverse.io",
+        "user_role": "Full-Stack Explorer",
+        "xp": 4850,
+        "streak": 14,
+        "skill_coins": 240,
+        "daily_goal": 45,
+        "daily_progress": 32,
+        "completed_lessons": ["vid-1-1", "vid-1-2", "vid-2-1", "vid-3-1"],
+        "bookmarked_notes": ["note-dsa-1"],
+        "unlocked_badges": ["first-spark", "streak-7", "quiz-master", "code-ninja"],
+        "teach_skills": ["Python", "TypeScript", "Data Structures"],
+        "learn_skills": ["UI/UX Design", "System Design"],
+        "blocked_peers": [],
+        "skill_requests": [
+            {"peer": "Maya Lin", "swap": "Python ↔ UI/UX Design", "status": "Pending"}
+        ],
+        "quiz_history": [
+            {"title": "Async JavaScript & Event Loop", "score": "4/4", "xp": 170, "date": "2026-12-25"}
+        ],
+        "community_posts": [
+            {"author": "Maya Lin", "tag": "UI/UX", "title": "How I mastered CSS Grid + Glassmorphism in 7 days", "likes": 42},
+            {"author": "Arjun Patel", "tag": "DSA", "title": "Dynamic Programming pattern cheat-sheet", "likes": 67},
+        ],
+        "ai_messages": [
+            {"role": "assistant", "text": "Hello! I'm Nova, your Eduverse AI Tutor. Ask me to explain topics, summarize notes, or generate practice questions."}
+        ],
+    }
+    for k, v in defaults.items():
+        if k not in st.session_state:
+            st.session_state[k] = v
+
+
+init_state()
+
+
+# --- Authentication View ---
+def render_auth():
+    col_left, col_right = st.columns([1.05, 1.15], gap="large")
+    with col_left:
+        st.markdown(
+            """
+            <div class="edu-card" style="padding: 2rem;">
+                <span class="edu-badge">✨ EDUVERSE v2.6</span>
+                <h1 class="edu-gradient-text" style="font-size: 2.5rem; margin-top: 0.75rem;">Eduverse</h1>
+                <p style="color: #56D9EE; letter-spacing: 0.14em; font-size: 0.8rem; font-weight: 600;">
+                    LEARN. PLAY. PRACTICE. EVOLVE.
+                </p>
+                <p style="color: rgba(244,246,255,0.75); margin-top: 1rem; line-height: 1.6;">
+                    An all-in-one gamified learning universe combining HD video courses,
+                    GeeksforGeeks-style study notes, timed QuizVerse battles, educational mini-games,
+                    peer Skill Exchange, and your 24/7 AI Tutor.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with col_right:
+        tab_login, tab_signup = st.tabs(["Login", "Sign Up"])
+        with tab_login:
+            with st.form("login_form"):
+                email = st.text_input("Email Address", value="alex@eduverse.io")
+                password = st.text_input("Password", type="password", value="Password123!")
+                c1, c2 = st.columns(2)
+                with c1:
+                    st.checkbox("Remember me", value=True)
+                submitted = st.form_submit_button("Login to Eduverse", use_container_width=True)
+                if submitted:
+                    if "@" not in email or not password:
+                        st.error("Please enter a valid email and password.")
+                    else:
+                        st.session_state.authenticated = True
+                        st.session_state.user_email = email
+                        st.rerun()
+
+            o1, o2 = st.columns(2)
+            with o1:
+                if st.button("Continue with Google", use_container_width=True):
+                    st.session_state.authenticated = True
+                    st.rerun()
+            with o2:
+                if st.button("Continue with GitHub", use_container_width=True):
+                    st.session_state.authenticated = True
+                    st.rerun()
+
+        with tab_signup:
+            with st.form("signup_form"):
+                full_name = st.text_input("Full Name", placeholder="Alex Mercer")
+                new_email = st.text_input("Email Address", placeholder="you@eduverse.io")
+                pw1 = st.text_input("Password", type="password")
+                pw2 = st.text_input("Confirm Password", type="password")
+                terms = st.checkbox("I accept the Terms and Conditions")
+                create_btn = st.form_submit_button("Create Account", use_container_width=True)
+                if create_btn:
+                    if len(full_name.strip()) < 2 or "@" not in new_email:
+                        st.error("Please enter a valid name and email address.")
+                    elif len(pw1) < 6 or pw1 != pw2:
+                        st.error("Passwords must match and be at least 6 characters.")
+                    elif not terms:
+                        st.error("Please accept the Terms and Conditions.")
+                    else:
+                        st.session_state.user_name = full_name.strip()
+                        st.session_state.user_email = new_email.strip()
+                        st.session_state.authenticated = True
+                        st.rerun()
+
+
+if not st.session_state.authenticated:
+    render_auth()
+    st.stop()
+
+
+# --- Sidebar Navigation ---
+NAV_ITEMS = [
+    "Overview",
+    "Video Learning",
+    "Study Notes",
+    "Practice Arena",
+    "QuizVerse",
+    "Game Arena",
+    "Skill Exchange",
+    "AI Tutor",
+    "Community",
+    "Achievements",
+    "Settings",
+    "Logout",
+]
+
+with st.sidebar:
+    st.markdown(
+        '<h2 class="edu-gradient-text" style="margin-bottom:0;">✨ Eduverse</h2>'
+        '<p style="font-size:0.7rem;color:#56D9EE;letter-spacing:0.15em;">LEARN · PLAY · EVOLVE</p>',
+        unsafe_allow_html=True,
+    )
+    st.divider()
+    section = st.radio("Navigation", NAV_ITEMS, label_visibility="collapsed")
+    st.divider()
+    st.caption(f"🔥 {st.session_state.streak}-day streak · ⚡ {st.session_state.xp:,} XP · 🪙 {st.session_state.skill_coins} Coins")
+
+if section == "Logout":
+    st.session_state.authenticated = False
+    st.rerun()
+
+
+# --- Top Header ---
+st.markdown(f"### {section}")
+
+# --- 1. Overview ---
+if section == "Overview":
+    level = st.session_state.xp // 1000 + 1
+    st.markdown(
+        f"""
+        <div class="edu-card">
+            <span class="edu-badge">Level {level} · {st.session_state.user_role}</span>
+            <h2 style="margin-top:0.6rem;">Welcome back, <span class="edu-gradient-text">{st.session_state.user_name}</span></h2>
+            <p style="color:rgba(244,246,255,0.72);">
+                You are on a <strong>{st.session_state.streak}-day streak</strong>. Complete
+                <strong>{max(0, st.session_state.daily_goal - st.session_state.daily_progress)} min</strong>
+                more today to hit your daily learning goal.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    m1, m2, m3, m4, m5 = st.columns(5)
+    m1.metric("Total XP", f"{st.session_state.xp:,}", "+420 this week")
+    m2.metric("Learning Streak", f"{st.session_state.streak} Days", "Best: 21d")
+    m3.metric("Lessons Done", len(st.session_state.completed_lessons), "Across 3 tracks")
+    m4.metric("Skills in Progress", len(st.session_state.learn_skills), ", ".join(st.session_state.learn_skills[:2]))
+    goal_pct = min(100, int((st.session_state.daily_progress / st.session_state.daily_goal) * 100))
+    m5.metric("Daily Goal", f"{goal_pct}%", f"{st.session_state.daily_progress}/{st.session_state.daily_goal}m")
+
+    c_chart, c_lb = st.columns([1.4, 1], gap="large")
+    with c_chart:
+        st.markdown("#### Weekly XP Velocity")
+        st.bar_chart({"Mon": 420, "Tue": 580, "Wed": 340, "Thu": 710, "Fri": 640, "Sat": 890, "Sun": 520})
+    with c_lb:
+        st.markdown("#### Weekly Leaderboard")
+        for rank, (name, xp) in enumerate(
+            [("Arjun Patel", 6420), ("Maya Lin", 5890), (st.session_state.user_name, st.session_state.xp), ("Sofia Alvarez", 4310)],
+            start=1,
+        ):
+            st.markdown(f"**#{rank} {name}** — `{xp:,} XP`")
+
+# --- 2. Video Learning ---
+elif section == "Video Learning":
+    cat = st.selectbox("Category", ["All", "Web Dev", "DSA & Algorithms", "UI/UX Design"])
+    visible = COURSES if cat == "All" else [c for c in COURSES if c["category"] == cat]
+    course_titles = [c["title"] for c in visible]
+    chosen_title = st.selectbox("Select Course", course_titles)
+    course = next(c for c in visible if c["title"] == chosen_title)
+
+    lesson_titles = [f"{l['title']} ({l['duration']})" for l in course["lessons"]]
+    chosen_lesson_idx = st.selectbox("Playlist Lesson", range(len(lesson_titles)), format_func=lambda i: lesson_titles[i])
+    lesson = course["lessons"][chosen_lesson_idx]
+
+    st.video(lesson["url"])
+    done = lesson["id"] in st.session_state.completed_lessons
+    col_a, col_b = st.columns([3, 1])
+    with col_a:
+        st.write(f"**Instructor:** {course['instructor']} · **Level:** {course['level']} · **Reward:** `+{lesson['xp']} XP`")
+    with col_b:
+        if st.button("✅ Completed" if done else f"Mark Complete (+{lesson['xp']} XP)", disabled=done, use_container_width=True):
+            st.session_state.completed_lessons.append(lesson["id"])
+            st.session_state.xp += lesson["xp"]
+            st.session_state.daily_progress += 10
+            st.success(f"Lesson completed! +{lesson['xp']} XP")
+            st.rerun()
+
+# --- 3. Study Notes ---
+elif section == "Study Notes":
+    search = st.text_input("Search notes", placeholder="Sliding Window, React, Asyncio...")
+    filtered = [n for n in NOTES if search.lower() in n["title"].lower() or search.lower() in n["topic"].lower()]
+    if not filtered:
+        st.info("No matching notes found.")
+    else:
+        note = st.selectbox("Choose Study Note", filtered, format_func=lambda n: f"[{n['topic']}] {n['title']}")
+        st.markdown(f"### {note['title']}")
+        st.caption(f"Topic: {note['topic']} · Difficulty: {note['difficulty']}")
+        st.write(note["summary"])
+        st.markdown("**Important Concepts:**")
+        for c in note["concepts"]:
+            st.markdown(f"- {c}")
+        st.code(note["code"], language=note["lang"])
+
+        b1, b2 = st.columns(2)
+        with b1:
+            saved = note["id"] in st.session_state.bookmarked_notes
+            if st.button("🔖 Remove Bookmark" if saved else "🔖 Save Bookmark", use_container_width=True):
+                if saved:
+                    st.session_state.bookmarked_notes.remove(note["id"])
+                else:
+                    st.session_state.bookmarked_notes.append(note["id"])
+                st.rerun()
+        with b2:
+            md_content = f"# {note['title']}\n\n{note['summary']}\n\n```{note['lang']}\n{note['code']}\n```"
+            st.download_button("⬇️ Download Notes (.md)", md_content, file_name=f"{note['id']}.md", use_container_width=True)
+
+# --- 4. Practice Arena ---
+elif section == "Practice Arena":
+    st.markdown("#### Coding Challenge: Two Sum Index Finder (+75 XP)")
+    st.write("Write a Python function `two_sum(nums, target)` returning indices of the two numbers adding up to `target`.")
+    code = st.text_area(
+        "Editor",
+        value="def two_sum(nums, target):\n    seen = {}\n    for i, n in enumerate(nums):\n        if target - n in seen:\n            return [seen[target - n], i]\n        seen[n] = i\n    return []",
+        height=180,
+    )
+    if st.button("Run & Submit Tests"):
+        try:
+            ns = {}
+            exec(code, ns)
+            if ns["two_sum"]([2, 7, 11, 15], 9) == [0, 1]:
+                st.session_state.xp += 75
+                st.success("All test cases passed! +75 XP awarded.")
+            else:
+                st.error("Test failed for input [2, 7, 11, 15], target=9.")
+        except Exception as exc:
+            st.error(f"Error: {exc}")
+
+# --- 5. QuizVerse ---
+elif section == "QuizVerse":
+    st.markdown("#### Timed Topic Quiz: Async JavaScript & Event Loop")
+    q1 = st.radio(
+        "1. Which queue has higher priority after the call stack empties?",
+        ["Macrotask queue (setTimeout)", "Microtask queue (Promise.then)", "Animation frame queue"],
+    )
+    q2 = st.radio("2. What does an async function always return?", ["Raw value", "A Promise", "Generator"])
+    if st.button("Submit Quiz (+150 XP)"):
+        score = int(q1 == "Microtask queue (Promise.then)") + int(q2 == "A Promise")
+        xp_earned = score * 75
+        st.session_state.xp += xp_earned
+        st.session_state.quiz_history.insert(0, {"title": "Async JavaScript", "score": f"{score}/2", "xp": xp_earned, "date": "Today"})
+        st.success(f"Scored {score}/2! Earned +{xp_earned} XP.")
+
+    st.markdown("#### Quiz History")
+    st.table(st.session_state.quiz_history)
+
+# --- 6. Game Arena ---
+elif section == "Game Arena":
+    st.markdown("#### Output Predictor Mini-Game")
+    st.code("const arr = [1, 2, 3];\nconsole.log(arr.map(x => x * 2).filter(x => x > 2).length);", language="javascript")
+    guess = st.radio("What is the console output?", ["1", "2", "3", "Undefined"], horizontal=True)
+    if st.button("Check Answer (+80 XP)"):
+        if guess == "2":
+            st.session_state.xp += 80
+            st.session_state.skill_coins += 15
+            st.success("Correct! +80 XP and +15 Skill Coins earned.")
+        else:
+            st.warning("Try again — trace `.map` then `.filter(x > 2)`.")
+
+# --- 7. Skill Exchange ---
+elif section == "Skill Exchange":
+    c1, c2 = st.columns(2)
+    with c1:
+        st.write("**Skills I Can Teach:**", ", ".join(st.session_state.teach_skills))
+        new_t = st.text_input("Add teach skill")
+        if st.button("Add Teach Skill") and new_t.strip():
+            st.session_state.teach_skills.append(new_t.strip())
+            st.rerun()
+    with c2:
+        st.write("**Skills I Want to Learn:**", ", ".join(st.session_state.learn_skills))
+        new_l = st.text_input("Add learn skill")
+        if st.button("Add Learn Skill") and new_l.strip():
+            st.session_state.learn_skills.append(new_l.strip())
+            st.rerun()
+
+    st.markdown("#### Complementary Peer Matches")
+    for peer in PEERS:
+        if peer["id"] in st.session_state.blocked_peers:
+            continue
+        with st.container(border=True):
+            st.markdown(f"**{peer['name']}** — {peer['title']} (⭐ {peer['rating']})")
+            st.write(f"Teaches: `{', '.join(peer['teach'])}` · Wants to learn: `{', '.join(peer['learn'])}`")
+            b_req, b_blk = st.columns([2, 1])
+            with b_req:
+                if st.button(f"Request 1-on-1 Swap with {peer['name']}", key=f"req_{peer['id']}"):
+                    st.session_state.skill_requests.insert(0, {"peer": peer["name"], "swap": f"{st.session_state.teach_skills[0]} ↔ {peer['teach'][0]}", "status": "Pending"})
+                    st.success(f"Request sent to {peer['name']}!")
+            with b_blk:
+                if st.button("Report / Block", key=f"blk_{peer['id']}"):
+                    st.session_state.blocked_peers.append(peer["id"])
+                    st.rerun()
+
+# --- 8. AI Tutor ---
+elif section == "AI Tutor":
+    for msg in st.session_state.ai_messages:
+        with st.chat_message(msg["role"]):
+            st.write(msg["text"])
+    if prompt := st.chat_input("Ask Nova anything about your courses, code, or concepts..."):
+        st.session_state.ai_messages.append({"role": "user", "text": prompt})
+        reply = (
+            f"Great question! Based on your **{', '.join(st.session_state.learn_skills)}** goals: "
+            f"break `{prompt}` into inputs, state transitions, and outputs, then test yourself in QuizVerse."
+        )
+        st.session_state.ai_messages.append({"role": "assistant", "text": reply})
+        st.rerun()
+
+# --- 9. Community ---
+elif section == "Community":
+    with st.form("new_post"):
+        p_title = st.text_input("Discussion Title")
+        p_tag = st.selectbox("Tag", ["General", "UI/UX", "DSA", "Project Collab", "AI/ML"])
+        if st.form_submit_button("Publish Discussion (+25 XP)") and p_title.strip():
+            st.session_state.community_posts.insert(0, {"author": st.session_state.user_name, "tag": p_tag, "title": p_title.strip(), "likes": 1})
+            st.session_state.xp += 25
+            st.rerun()
+
+    for idx, post in enumerate(st.session_state.community_posts):
+        with st.container(border=True):
+            st.markdown(f"**{post['title']}** `{post['tag']}`")
+            st.caption(f"by {post['author']} · ❤️ {post['likes']} likes")
+            if st.button("❤️ Like", key=f"like_{idx}"):
+                post["likes"] += 1
+                st.rerun()
+
+# --- 10. Achievements ---
+elif section == "Achievements":
+    cols = st.columns(3)
+    for idx, badge in enumerate(BADGES):
+        unlocked = badge["id"] in st.session_state.unlocked_badges
+        with cols[idx % 3]:
+            st.markdown(
+                f"""
+                <div class="edu-card">
+                    <span class="edu-badge">{badge['rarity']}</span>
+                    <h4 style="margin-top:0.5rem;">{'🏆' if unlocked else '🔒'} {badge['name']}</h4>
+                    <p style="font-size:0.85rem;color:rgba(244,246,255,0.7);">{badge['desc']}</p>
+                    <p style="color:#56D9EE;font-size:0.8rem;font-weight:600;">+{badge['xp']} XP · {'Unlocked' if unlocked else 'Locked'}</p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+# --- 11. Settings ---
+elif section == "Settings":
+    with st.form("settings_form"):
+        name = st.text_input("Display Name", value=st.session_state.user_name)
+        role = st.text_input("Learning Title", value=st.session_state.user_role)
+        goal = st.slider("Daily Goal (minutes)", 15, 180, st.session_state.daily_goal)
+        if st.form_submit_button("Save Preferences"):
+            st.session_state.user_name = name
+            st.session_state.user_role = role
+            st.session_state.daily_goal = goal
+            st.success("Preferences saved!")
