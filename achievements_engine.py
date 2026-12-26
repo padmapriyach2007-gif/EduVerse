@@ -52,6 +52,60 @@ ACHIEVEMENTS = [
     ("subject-mastery", "Polymath Scholar", "Mastered 15 lessons across multiple tracks.", "Subject Mastery", "Legendary", 850, "lessons_completed", 15, "📜"),
     ("xp-10000", "Quantum Scholar", "Reached 10,000 accumulated XP.", "Academic Excellence", "Legendary", 1200, "total_xp", 10000, "⚛️"),
     ("eduverse-legend", "Eduverse Legend", "Unlocked 20+ achievements across Eduverse.", "Subject Mastery", "Legendary", 1500, "unlocked_count", 20, "🏅"),
+    # Platinum Champion (1000 XP)
+    ("platinum-daily", "Platinum Daily Champion", "Defeated every Practice Competitor on the Daily Champions leaderboard.", "Subject Mastery", "Legendary", 1000, "platinum_daily", 1, "💠"),
+    ("platinum-weekly", "Platinum Weekly Champion", "Defeated every Practice Competitor on the Weekly Champions leaderboard.", "Subject Mastery", "Legendary", 1000, "platinum_weekly", 1, "💠"),
+]
+
+SIMULATED_COMPETITORS = [
+    {
+        "id": "bot-arjun",
+        "name": "Arjun Patel",
+        "is_bot": True,
+        "level": 7,
+        "title": "Tech Innovator",
+        "daily_xp": 420,
+        "weekly_xp": 6420,
+        "medals": ["🥇", "🥈", "🏆"],
+        "achievements": ["QuizVerse Ace (Epic)", "Algorithm Tactician (Epic)", "Polymath Scholar (Legendary)"],
+        "avatar_palette": ("#56D9EE", "#9B7BFF"),
+    },
+    {
+        "id": "bot-maya",
+        "name": "Maya Lin",
+        "is_bot": True,
+        "level": 6,
+        "title": "Quiz Challenger",
+        "daily_xp": 360,
+        "weekly_xp": 5890,
+        "medals": ["🥈", "🥉", "🎨"],
+        "achievements": ["Web Architect (Rare)", "Creative Builder (Epic)", "Peer Mentor (Epic)"],
+        "avatar_palette": ("#F17BC4", "#9B7BFF"),
+    },
+    {
+        "id": "bot-sofia",
+        "name": "Sofia Alvarez",
+        "is_bot": True,
+        "level": 5,
+        "title": "Code Explorer",
+        "daily_xp": 290,
+        "weekly_xp": 4310,
+        "medals": ["🥉", "💻"],
+        "achievements": ["Code Ninja (Rare)", "Archive Scholar (Rare)", "Community Catalyst (Rare)"],
+        "avatar_palette": ("#9B7BFF", "#56D9EE"),
+    },
+    {
+        "id": "bot-devon",
+        "name": "Devon Brooks",
+        "is_bot": True,
+        "level": 4,
+        "title": "Skill Builder",
+        "daily_xp": 210,
+        "weekly_xp": 3740,
+        "medals": ["✨", "📖"],
+        "achievements": ["Hello World (Common)", "Lesson Sprinter (Rare)", "Peer Connector (Rare)"],
+        "avatar_palette": ("#34D399", "#56D9EE"),
+    },
 ]
 
 
@@ -101,6 +155,27 @@ def init_db():
                 source TEXT NOT NULL,
                 reason TEXT NOT NULL,
                 xp_amount INTEGER NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS leaderboard_stats (
+                user_email TEXT PRIMARY KEY,
+                daily_xp INTEGER NOT NULL DEFAULT 0,
+                weekly_xp INTEGER NOT NULL DEFAULT 0,
+                personal_best_daily INTEGER NOT NULL DEFAULT 0,
+                personal_best_weekly INTEGER NOT NULL DEFAULT 0,
+                win_streak INTEGER NOT NULL DEFAULT 0,
+                platinum_daily_period TEXT NOT NULL DEFAULT '',
+                platinum_weekly_period TEXT NOT NULL DEFAULT '',
+                last_daily_key TEXT NOT NULL DEFAULT '',
+                last_weekly_key TEXT NOT NULL DEFAULT ''
+            );
+            CREATE TABLE IF NOT EXISTS victory_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT NOT NULL,
+                period_type TEXT NOT NULL,
+                period_key TEXT NOT NULL,
+                xp_at_victory INTEGER NOT NULL,
+                medal_earned TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
             """
@@ -234,3 +309,101 @@ def get_dashboard_data(user_email: str, total_xp: int) -> dict:
             }
         )
     return {"level_info": get_level_info(total_xp), "achievements": items, "transactions": txs}
+
+
+def _current_period_keys() -> tuple[str, str]:
+    now = datetime.now()
+    daily_key = now.strftime("%Y-%m-%d")
+    iso_year, iso_week, _ = now.isocalendar()
+    weekly_key = f"{iso_year}-W{iso_week:02d}"
+    return daily_key, weekly_key
+
+
+def get_or_sync_leaderboard_stats(user_email: str, xp_delta: int = 0) -> dict:
+    daily_key, weekly_key = _current_period_keys()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    with _conn() as c:
+        row = c.execute("SELECT * FROM leaderboard_stats WHERE user_email = ?", (user_email,)).fetchone()
+        if not row:
+            c.execute(
+                """
+                INSERT INTO leaderboard_stats
+                (user_email, daily_xp, weekly_xp, personal_best_daily, personal_best_weekly, win_streak, last_daily_key, last_weekly_key)
+                VALUES (?, 0, 0, 0, 0, 0, ?, ?)
+                """,
+                (user_email, daily_key, weekly_key),
+            )
+            row = c.execute("SELECT * FROM leaderboard_stats WHERE user_email = ?", (user_email,)).fetchone()
+
+        daily_xp = row["daily_xp"] if row["last_daily_key"] == daily_key else 0
+        weekly_xp = row["weekly_xp"] if row["last_weekly_key"] == weekly_key else 0
+
+        if xp_delta > 0:
+            daily_xp += xp_delta
+            weekly_xp += xp_delta
+
+        best_daily = max(row["personal_best_daily"], daily_xp)
+        best_weekly = max(row["personal_best_weekly"], weekly_xp)
+
+        c.execute(
+            """
+            UPDATE leaderboard_stats
+            SET daily_xp = ?, weekly_xp = ?, personal_best_daily = ?, personal_best_weekly = ?,
+                last_daily_key = ?, last_weekly_key = ?
+            WHERE user_email = ?
+            """,
+            (daily_xp, weekly_xp, best_daily, best_weekly, daily_key, weekly_key, user_email),
+        )
+
+        victories = [
+            dict(r)
+            for r in c.execute(
+                "SELECT period_type, period_key, xp_at_victory, medal_earned, created_at FROM victory_history WHERE user_email = ? ORDER BY id DESC LIMIT 10",
+                (user_email,),
+            )
+        ]
+
+    return {
+        "daily_xp": daily_xp,
+        "weekly_xp": weekly_xp,
+        "personal_best_daily": best_daily,
+        "personal_best_weekly": best_weekly,
+        "win_streak": row["win_streak"],
+        "platinum_daily_period": row["platinum_daily_period"],
+        "platinum_weekly_period": row["platinum_weekly_period"],
+        "daily_key": daily_key,
+        "weekly_key": weekly_key,
+        "victories": victories,
+    }
+
+
+def check_and_award_platinum(user_email: str, mode: str, user_xp: int) -> dict | None:
+    """Award Platinum Champion (+1000 XP) once per challenge period if user beats all BOTs."""
+    max_bot_xp = max(b["daily_xp"] if mode == "daily" else b["weekly_xp"] for b in SIMULATED_COMPETITORS)
+    if user_xp <= max_bot_xp:
+        return None
+
+    daily_key, weekly_key = _current_period_keys()
+    period_key = daily_key if mode == "daily" else weekly_key
+    col_name = "platinum_daily_period" if mode == "daily" else "platinum_weekly_period"
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    with _conn() as c:
+        row = c.execute("SELECT * FROM leaderboard_stats WHERE user_email = ?", (user_email,)).fetchone()
+        if not row or row[col_name] == period_key:
+            return None
+
+        c.execute(
+            f"UPDATE leaderboard_stats SET {col_name} = ?, win_streak = win_streak + 1 WHERE user_email = ?",
+            (period_key, user_email),
+        )
+        c.execute(
+            "INSERT INTO victory_history (user_email, period_type, period_key, xp_at_victory, medal_earned, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (user_email, mode.capitalize(), period_key, user_xp, "Platinum Champion Medal", now_iso),
+        )
+        c.execute(
+            "INSERT INTO xp_transactions (user_email, source, reason, xp_amount, created_at) VALUES (?, ?, ?, ?, ?)",
+            (user_email, "platinum", f"DEFEAT THE CHAMPIONS ({mode.capitalize()} {period_key})", 1000, now_iso),
+        )
+
+    return {"bonus_xp": 1000, "period_key": period_key, "mode": mode}
