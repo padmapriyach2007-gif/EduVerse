@@ -1770,13 +1770,14 @@ elif section == "Settings":
                     st.session_state.confirm_reset_open = False
                     st.rerun()
 
-    nav_col, panel_col = st.columns([1, 2.5], gap="large")
-    with nav_col:
-        st.markdown("**Settings Categories**")
-        for cat_name, cat_icon in SETTINGS_CATEGORIES:
-            active_cat = st.session_state.settings_category == cat_name
+    # Horizontal Settings Categories bar at the top
+    st.markdown("**Settings Categories**")
+    cat_cols = st.columns(len(SETTINGS_CATEGORIES), gap="small")
+    for col, (cat_name, cat_icon) in zip(cat_cols, SETTINGS_CATEGORIES):
+        active_cat = st.session_state.settings_category == cat_name
+        with col:
             if st.button(
-                f"{cat_icon}  {cat_name}",
+                f"{cat_icon} {cat_name}",
                 key=f"set_cat_{cat_name}",
                 type="primary" if active_cat else "secondary",
                 use_container_width=True,
@@ -1784,6 +1785,8 @@ elif section == "Settings":
                 st.session_state.settings_category = cat_name
                 st.rerun()
 
+    st.divider()
+    panel_col = st.container()
     with panel_col:
         active_cat = st.session_state.settings_category
 
