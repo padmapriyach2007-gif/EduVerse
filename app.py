@@ -1027,121 +1027,125 @@ def _reset_countdown(mode: str) -> str:
 def _render_leaderboards():
     lb_stats = ach.get_or_sync_leaderboard_stats(st.session_state.user_email, 0)
     lvl_info = ach.get_level_info(st.session_state.xp)
-    lb_daily, lb_weekly = st.tabs(["⚡ Daily Champions", "🏆 Weekly Champions"])
+    mode = st.pills(
+        "Championship Arena",
+        ["daily", "weekly"],
+        default="daily",
+        format_func=lambda m: "⚡ Daily Champions · 24h Sprint" if m == "daily" else "🏆 Weekly Champions · 7d Grand Prix",
+    ) or "daily"
 
-    for tab, mode in ((lb_daily, "daily"), (lb_weekly, "weekly")):
-        with tab:
-            user_score = lb_stats["daily_xp"] if mode == "daily" else lb_stats["weekly_xp"]
-            max_bot = max(b["daily_xp"] if mode == "daily" else b["weekly_xp"] for b in ach.SIMULATED_COMPETITORS)
-            fire_mode = user_score > max_bot
+    if mode:
+        user_score = lb_stats["daily_xp"] if mode == "daily" else lb_stats["weekly_xp"]
+        max_bot = max(b["daily_xp"] if mode == "daily" else b["weekly_xp"] for b in ach.SIMULATED_COMPETITORS)
+        fire_mode = user_score > max_bot
 
-            entries = [
-                {
-                    "name": b["name"],
-                    "is_bot": True,
-                    "level": b["level"],
-                    "title": b["title"],
-                    "xp": b["daily_xp"] if mode == "daily" else b["weekly_xp"],
-                    "medals": b["medals"],
-                    "achievements": b["achievements"],
-                    "palette": b["avatar_palette"],
-                }
-                for b in ach.SIMULATED_COMPETITORS
-            ]
-            entries.append(
-                {
-                    "name": f"{st.session_state.user_name} (You)",
-                    "is_bot": False,
-                    "level": lvl_info["level"],
-                    "title": "Platinum Legend" if fire_mode else lvl_info["title"],
-                    "xp": user_score,
-                    "medals": (["💠"] if fire_mode else []) + (["🏆"] if st.session_state.unlocked_badges else []),
-                    "achievements": st.session_state.unlocked_badges[:3] or ["Start learning to unlock!"],
-                    "palette": ("#9B7BFF", "#56D9EE"),
-                }
-            )
-            entries.sort(key=lambda x: x["xp"], reverse=True)
-            for idx, e in enumerate(entries):
-                e["rank"] = idx + 1
+        entries = [
+            {
+                "name": b["name"],
+                "is_bot": True,
+                "level": b["level"],
+                "title": b["title"],
+                "xp": b["daily_xp"] if mode == "daily" else b["weekly_xp"],
+                "medals": b["medals"],
+                "achievements": b["achievements"],
+                "palette": b["avatar_palette"],
+            }
+            for b in ach.SIMULATED_COMPETITORS
+        ]
+        entries.append(
+            {
+                "name": f"{st.session_state.user_name} (You)",
+                "is_bot": False,
+                "level": lvl_info["level"],
+                "title": "Platinum Legend" if fire_mode else lvl_info["title"],
+                "xp": user_score,
+                "medals": (["💠"] if fire_mode else []) + (["🏆"] if st.session_state.unlocked_badges else []),
+                "achievements": st.session_state.unlocked_badges[:3] or ["Start learning to unlock!"],
+                "palette": ("#9B7BFF", "#56D9EE"),
+            }
+        )
+        entries.sort(key=lambda x: x["xp"], reverse=True)
+        for idx, e in enumerate(entries):
+            e["rank"] = idx + 1
 
-            my_entry = next(e for e in entries if not e["is_bot"])
-            above_entry = entries[my_entry["rank"] - 2] if my_entry["rank"] > 1 else None
+        my_entry = next(e for e in entries if not e["is_bot"])
+        above_entry = entries[my_entry["rank"] - 2] if my_entry["rank"] > 1 else None
 
-            # Header: Reset countdown & Challenge status
-            c_cd, c_ch = st.columns([1, 1.4])
-            with c_cd:
-                st.caption(f"⏱️ {_reset_countdown(mode)} · Personal Best: {lb_stats['personal_best_daily'] if mode == 'daily' else lb_stats['personal_best_weekly']:,} XP")
-            with c_ch:
-                if fire_mode:
-                    st.markdown(
-                        '<div style="text-align:right;font-weight:800;color:#FBBF24;text-shadow:0 0 14px rgba(251,146,60,0.8);">'
-                        '🔥 FIRE MODE: YOU ARE UNSTOPPABLE! 💠 Platinum Champion</div>',
-                        unsafe_allow_html=True,
-                    )
-                else:
-                    need_xp = (max_bot + 1) - user_score
-                    st.caption(f"⚔️ DEFEAT THE CHAMPIONS: Earn {need_xp:,} more XP to unlock Platinum Medal (+1,000 XP)")
-
-            # XP TO OVERTAKE bar
-            if above_entry:
-                gap = max(1, above_entry["xp"] - my_entry["xp"] + 1)
-                pct = min(98, int((my_entry["xp"] / max(1, above_entry["xp"])) * 100))
-                st.markdown(f"**XP TO OVERTAKE:** You need `{gap:,} XP` to overtake **#{above_entry['rank']} {above_entry['name']}**!")
-                st.progress(pct / 100)
+        # Header: Reset countdown & Challenge status
+        c_cd, c_ch = st.columns([1, 1.4])
+        with c_cd:
+            st.caption(f"⏱️ {_reset_countdown(mode)} · Personal Best: {lb_stats['personal_best_daily'] if mode == 'daily' else lb_stats['personal_best_weekly']:,} XP")
+        with c_ch:
+            if fire_mode:
+                st.markdown(
+                    '<div style="text-align:right;font-weight:800;color:#FBBF24;text-shadow:0 0 14px rgba(251,146,60,0.8);">'
+                    '🔥 FIRE MODE: YOU ARE UNSTOPPABLE! 💠 Platinum Champion</div>',
+                    unsafe_allow_html=True,
+                )
             else:
-                st.success("👑 You are #1 on this leaderboard! Keep defending your Platinum Crown!")
+                need_xp = (max_bot + 1) - user_score
+                st.caption(f"⚔️ DEFEAT THE CHAMPIONS: Earn {need_xp:,} more XP to unlock Platinum Medal (+1,000 XP)")
 
-            # 3D Cartoon Podium (2nd - 1st - 3rd)
-            p1, p2, p3 = entries[0], entries[1], entries[2]
-            podium_order = [(p2, "🥈", "#CBD5E1", "115px"), (p1, "💠👑" if fire_mode and not p1["is_bot"] else "👑 🥇", "#FBBF24", "150px"), (p3, "🥉", "#D97706", "90px")]
-            cols = st.columns(3, gap="medium")
-            for col, (ent, medal, color, height) in zip(cols, podium_order):
-                is_fire_card = fire_mode and not ent["is_bot"]
-                bg = "linear-gradient(180deg, rgba(251,146,60,0.32), rgba(16,22,41,0.9))" if is_fire_card else f"linear-gradient(180deg, {color}26, rgba(16,22,41,0.88))"
-                border_col = "#FB923C" if is_fire_card else color
-                bot_tag = '<span style="font-size:0.65rem;padding:2px 6px;border-radius:999px;background:rgba(155,123,255,0.2);color:#9B7BFF;">BOT</span>' if ent["is_bot"] else '<span style="font-size:0.65rem;padding:2px 6px;border-radius:999px;background:rgba(86,217,238,0.2);color:#56D9EE;">YOU</span>'
-                with col:
-                    st.markdown(
-                        f"""
-                        <div style="text-align:center;margin-top:{'0px' if ent['rank']==1 else '24px'};">
-                            <div style="font-size:1.35rem;margin-bottom:4px;">{'🔥 ' if is_fire_card else ''}{medal}</div>
-                            {_cartoon_avatar_svg(ent['palette'][0], ent['palette'][1], is_fire_card)}
-                            <div style="margin-top:6px;font-weight:700;font-size:0.92rem;color:#F4F6FF;">{ent['name']} {bot_tag}</div>
-                            <div style="font-size:0.75rem;color:#56D9EE;">Lv.{ent['level']} · {ent['xp']:,} XP</div>
-                            <div style="height:{height};margin-top:8px;border-radius:16px 16px 8px 8px;background:{bg};border:1.5px solid {border_col};display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:800;color:{border_col};box-shadow:0 12px 28px -8px {border_col}44;">
-                                #{ent['rank']}
-                            </div>
-                        </div>
-                        """,
-                        unsafe_allow_html=True,
-                    )
+        # XP TO OVERTAKE bar
+        if above_entry:
+            gap = max(1, above_entry["xp"] - my_entry["xp"] + 1)
+            pct = min(98, int((my_entry["xp"] / max(1, above_entry["xp"])) * 100))
+            st.markdown(f"**XP TO OVERTAKE:** You need `{gap:,} XP` to overtake **#{above_entry['rank']} {above_entry['name']}**!")
+            st.progress(pct / 100)
+        else:
+            st.success("👑 You are #1 on this leaderboard! Keep defending your Platinum Crown!")
 
-            # Remaining Community Participants
-            st.markdown("##### Community Participants")
-            for ent in entries[3:]:
-                bot_badge = "BOT · Practice Competitor" if ent["is_bot"] else "Real Student"
+        # 3D Cartoon Podium (2nd - 1st - 3rd)
+        p1, p2, p3 = entries[0], entries[1], entries[2]
+        podium_order = [(p2, "🥈", "#CBD5E1", "115px"), (p1, "💠👑" if fire_mode and not p1["is_bot"] else "👑 🥇", "#FBBF24", "150px"), (p3, "🥉", "#D97706", "90px")]
+        cols = st.columns(3, gap="medium")
+        for col, (ent, medal, color, height) in zip(cols, podium_order):
+            is_fire_card = fire_mode and not ent["is_bot"]
+            bg = "linear-gradient(180deg, rgba(251,146,60,0.32), rgba(16,22,41,0.9))" if is_fire_card else f"linear-gradient(180deg, {color}26, rgba(16,22,41,0.88))"
+            border_col = "#FB923C" if is_fire_card else color
+            bot_tag = '<span style="font-size:0.65rem;padding:2px 6px;border-radius:999px;background:rgba(155,123,255,0.2);color:#9B7BFF;">BOT</span>' if ent["is_bot"] else '<span style="font-size:0.65rem;padding:2px 6px;border-radius:999px;background:rgba(86,217,238,0.2);color:#56D9EE;">YOU</span>'
+            with col:
                 st.markdown(
                     f"""
-                    <div class="edu-card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;padding:0.9rem 1.1rem;">
-                        <div style="display:flex;align-items:center;gap:0.85rem;">
-                            <span style="font-weight:800;font-size:1.1rem;color:#9B7BFF;">#{ent['rank']}</span>
-                            {_cartoon_avatar_svg(ent['palette'][0], ent['palette'][1], False)}
-                            <div>
-                                <div style="font-weight:700;color:#F4F6FF;">{ent['name']} <span class="edu-badge">{bot_badge}</span></div>
-                                <div style="font-size:0.78rem;color:rgba(244,246,255,0.68);">Lv.{ent['level']} · {ent['title']} · Medals: {' '.join(ent['medals']) or '—'}</div>
-                                <div style="font-size:0.74rem;color:#56D9EE;">🏅 {' · '.join(ent['achievements'][:3])}</div>
-                            </div>
+                    <div style="text-align:center;margin-top:{'0px' if ent['rank']==1 else '24px'};">
+                        <div style="font-size:1.35rem;margin-bottom:4px;">{'🔥 ' if is_fire_card else ''}{medal}</div>
+                        {_cartoon_avatar_svg(ent['palette'][0], ent['palette'][1], is_fire_card)}
+                        <div style="margin-top:6px;font-weight:700;font-size:0.92rem;color:#F4F6FF;">{ent['name']} {bot_tag}</div>
+                        <div style="font-size:0.75rem;color:#56D9EE;">Lv.{ent['level']} · {ent['xp']:,} XP</div>
+                        <div style="height:{height};margin-top:8px;border-radius:16px 16px 8px 8px;background:{bg};border:1.5px solid {border_col};display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:800;color:{border_col};box-shadow:0 12px 28px -8px {border_col}44;">
+                            #{ent['rank']}
                         </div>
-                        <div style="font-family:monospace;font-weight:800;font-size:1rem;color:#56D9EE;">{ent['xp']:,} XP</div>
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
 
-            if lb_stats["victories"]:
-                with st.expander("🏅 Your Victory History"):
-                    for v in lb_stats["victories"]:
-                        st.markdown(f"• **{v['period_type']} ({v['period_key']})** — {v['medal_earned']} at `{v['xp_at_victory']:,} XP`")
+        # Remaining Community Participants
+        st.markdown("##### Community Participants")
+        for ent in entries[3:]:
+            bot_badge = "BOT · Practice Competitor" if ent["is_bot"] else "Real Student"
+            st.markdown(
+                f"""
+                <div class="edu-card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;padding:0.9rem 1.1rem;">
+                    <div style="display:flex;align-items:center;gap:0.85rem;">
+                        <span style="font-weight:800;font-size:1.1rem;color:#9B7BFF;">#{ent['rank']}</span>
+                        {_cartoon_avatar_svg(ent['palette'][0], ent['palette'][1], False)}
+                        <div>
+                            <div style="font-weight:700;color:#F4F6FF;">{ent['name']} <span class="edu-badge">{bot_badge}</span></div>
+                            <div style="font-size:0.78rem;color:rgba(244,246,255,0.68);">Lv.{ent['level']} · {ent['title']} · Medals: {' '.join(ent['medals']) or '—'}</div>
+                            <div style="font-size:0.74rem;color:#56D9EE;">🏅 {' · '.join(ent['achievements'][:3])}</div>
+                        </div>
+                    </div>
+                    <div style="font-family:monospace;font-weight:800;font-size:1rem;color:#56D9EE;">{ent['xp']:,} XP</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+        if lb_stats["victories"]:
+            with st.expander("🏅 Your Victory History"):
+                for v in lb_stats["victories"]:
+                    st.markdown(f"• **{v['period_type']} ({v['period_key']})** — {v['medal_earned']} at `{v['xp_at_victory']:,} XP`")
 
 
 # --- 1. Overview ---
