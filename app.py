@@ -133,6 +133,29 @@ st.markdown(
         text-align: left !important;
         box-shadow: 0 0 18px rgba(86, 217, 238, 0.18) !important;
     }
+    button[kind="pills"] {
+        background: rgba(16, 22, 41, 0.78) !important;
+        border: 1px solid rgba(155, 123, 255, 0.25) !important;
+        border-radius: 999px !important;
+        color: rgba(244, 246, 255, 0.8) !important;
+        padding: 0.4rem 0.95rem !important;
+        font-weight: 600 !important;
+        transition: all 0.2s ease !important;
+    }
+    button[kind="pills"]:hover {
+        border-color: #56D9EE !important;
+        color: #56D9EE !important;
+        transform: translateY(-1px);
+    }
+    button[kind="pillsActive"] {
+        background: linear-gradient(135deg, #9B7BFF 0%, #56D9EE 100%) !important;
+        border: none !important;
+        border-radius: 999px !important;
+        color: #080B16 !important;
+        font-weight: 700 !important;
+        padding: 0.4rem 0.95rem !important;
+        box-shadow: 0 6px 18px -4px rgba(86, 217, 238, 0.45) !important;
+    }
     .edu-card {
         background: linear-gradient(145deg, rgba(16, 22, 41, 0.92), rgba(11, 15, 29, 0.85));
         border: 1px solid rgba(155, 123, 255, 0.22);
@@ -1237,11 +1260,24 @@ elif section == "Achievements":
                 st.caption("🏅 " + " · ".join(p["achievements"]))
 
     st.divider()
-    ach_filter = st.radio(
-        "Filter Achievements",
-        ["All", "Common", "Rare", "Epic", "Legendary", "Unlocked", "In Progress", "Locked"],
-        horizontal=True,
-    )
+    filter_meta = [
+        ("All", f"✨ All ({len(items)})"),
+        ("Common", f"⚪ Common ({sum(1 for a in items if a['rarity'] == 'Common')})"),
+        ("Rare", f"💠 Rare ({sum(1 for a in items if a['rarity'] == 'Rare')})"),
+        ("Epic", f"🟣 Epic ({sum(1 for a in items if a['rarity'] == 'Epic')})"),
+        ("Legendary", f"👑 Legendary ({sum(1 for a in items if a['rarity'] == 'Legendary')})"),
+        ("Unlocked", f"🏆 Unlocked ({len(unlocked_items)})"),
+        ("In Progress", f"⏳ In Progress ({len(in_prog_items)})"),
+        ("Locked", f"🔒 Locked ({sum(1 for a in items if a['status'] == 'Locked')})"),
+    ]
+    filter_keys = [k for k, _ in filter_meta]
+    filter_labels = {k: lbl for k, lbl in filter_meta}
+    ach_filter = st.pills(
+        "Explore Achievements",
+        filter_keys,
+        default="All",
+        format_func=lambda k: filter_labels[k],
+    ) or "All"
 
     if ach_filter == "All":
         shown = items
