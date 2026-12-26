@@ -174,38 +174,52 @@ st.markdown(
     section[data-testid="stSidebarContent"] {
         background: transparent !important;
     }
+    section[data-testid="stSidebar"] .stButton > button,
     section[data-testid="stSidebar"] button[kind="secondary"] {
         background: transparent !important;
         border: 1px solid transparent !important;
-        color: #DCE3EF !important;
-        font-size: 1.02rem !important;
+        color: #CBD5E1 !important;
+        font-size: 1rem !important;
         justify-content: flex-start !important;
         text-align: left !important;
-        padding: 0.72rem 1rem !important;
+        padding: 0.62rem 0.9rem !important;
         border-radius: 12px !important;
         font-weight: 500 !important;
         box-shadow: none !important;
+        backdrop-filter: none !important;
     }
+    section[data-testid="stSidebar"] .stButton > button > div,
+    section[data-testid="stSidebar"] .stButton > button p {
+        width: 100% !important;
+        text-align: left !important;
+        justify-content: flex-start !important;
+        margin: 0 !important;
+    }
+    section[data-testid="stSidebar"] .stButton > button:hover,
     section[data-testid="stSidebar"] button[kind="secondary"]:hover {
-        background: rgba(255, 255, 255, 0.05) !important;
+        background: rgba(255, 255, 255, 0.04) !important;
         color: #F8FAFC !important;
-        border-color: rgba(255, 255, 255, 0.1) !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
         transform: none !important;
     }
     section[data-testid="stSidebar"] button[kind="primary"] {
-        background: rgba(103, 232, 249, 0.14) !important;
-        border: 1px solid rgba(103, 232, 249, 0.55) !important;
+        background: rgba(103, 232, 249, 0.12) !important;
+        border: 1px solid rgba(103, 232, 249, 0.5) !important;
         color: #67E8F9 !important;
-        font-size: 1.02rem !important;
+        font-size: 1rem !important;
         justify-content: flex-start !important;
         text-align: left !important;
-        padding: 0.72rem 1rem !important;
+        padding: 0.62rem 0.9rem !important;
         border-radius: 12px !important;
         font-weight: 600 !important;
-        box-shadow: 0 0 18px rgba(103, 232, 249, 0.18) !important;
+        box-shadow: 0 0 16px rgba(103, 232, 249, 0.14) !important;
+    }
+    section[data-testid="stSidebar"] button[kind="primary"] p {
+        color: #67E8F9 !important;
     }
     section[data-testid="stSidebar"] .stButton {
-        margin-bottom: -0.15rem;
+        margin-bottom: -0.35rem;
     }
     .stMain button[kind="primary"] {
         background: rgba(86, 217, 238, 0.14) !important;
@@ -1032,13 +1046,18 @@ NAV_ITEMS = [
 with st.sidebar:
     st.markdown(
         """
-        <div style="text-align: center; padding: 0.4rem 0 0.25rem 0;">
-            <div class="edu-gradient-text" style="font-size: 2rem; line-height: 1.15; letter-spacing: -0.02em; margin: 0; filter: drop-shadow(0 0 18px rgba(155, 123, 255, 0.45));">
-                ✨ Eduverse
+        <div style="display:flex;align-items:center;gap:0.85rem;padding:0.35rem 0.25rem 0.25rem 0.25rem;">
+            <div style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:1.5px solid #67E8F9;background:rgba(103,232,249,0.1);box-shadow:0 0 18px rgba(103,232,249,0.28);font-size:1.35rem;flex-shrink:0;">
+                ⚛️
             </div>
-            <p style="font-size: 0.72rem; color: #56D9EE; letter-spacing: 0.2em; font-weight: 700; margin: 0.35rem 0 0 0;">
-                LEARN · PLAY · EVOLVE
-            </p>
+            <div>
+                <div class="edu-gradient-text" style="font-size:1.45rem;line-height:1.15;letter-spacing:0.04em;margin:0;">
+                    EDUVERSE
+                </div>
+                <p style="font-size:0.68rem;color:#AAB6C8;letter-spacing:0.18em;font-weight:600;margin:0.2rem 0 0 0;">
+                    LEARN · PLAY · EVOLVE
+                </p>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
