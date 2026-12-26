@@ -133,11 +133,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
       <div className="relative z-10 flex w-full max-w-2xl flex-col items-center gap-8">
         {/* Centered Attractive Hero Header with Spark */}
         <div className="text-center max-w-2xl px-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#56D9EE]/40 bg-[#56D9EE]/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#56D9EE] shadow-[0_0_24px_rgba(86,217,238,0.24)] mb-5">
-            <span className="animate-spark-pulse inline-block text-[#F17BC4]">✦</span>
-            Next-Gen AI Learning Universe
-          </div>
-          <div className="relative inline-block">
+          <div className="relative inline-block mx-auto">
             <h1 className="font-display text-5xl sm:text-7xl font-extrabold tracking-tight neon-gradient-text drop-shadow-[0_0_32px_rgba(155,123,255,0.55)]">
               Eduverse
             </h1>

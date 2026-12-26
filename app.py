@@ -294,10 +294,7 @@ def render_auth():
     st.markdown(
         """
         <div style="text-align: center; max-width: 780px; margin: 1.5rem auto 2.25rem auto; padding: 0 1rem; position: relative; z-index: 1;">
-            <div style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.35rem 1rem; border-radius: 999px; border: 1px solid rgba(86, 217, 238, 0.4); background: rgba(86, 217, 238, 0.12); color: #56D9EE; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 1rem; box-shadow: 0 0 24px rgba(86, 217, 238, 0.24);">
-                <span class="edu-spark" style="color:#F17BC4;">✦</span> Next-Gen AI Learning Universe
-            </div>
-            <div style="position: relative; display: inline-block;">
+            <div style="position: relative; display: inline-block; margin: 0 auto;">
                 <h1 class="edu-gradient-text" style="font-size: 4.1rem; line-height: 1.06; margin: 0; letter-spacing: -0.02em; filter: drop-shadow(0 0 30px rgba(155, 123, 255, 0.55));">
                     Eduverse
                 </h1>
