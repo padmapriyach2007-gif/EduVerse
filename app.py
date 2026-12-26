@@ -139,6 +139,10 @@ st.markdown(
         text-align: left !important;
         box-shadow: 0 0 18px rgba(86, 217, 238, 0.18) !important;
     }
+    div[data-testid="stPills"] > div {
+        display: flex !important;
+        justify-content: center !important;
+    }
     button[kind="pills"] {
         background: rgba(16, 22, 41, 0.78) !important;
         border: 1px solid rgba(155, 123, 255, 0.25) !important;
