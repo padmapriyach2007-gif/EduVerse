@@ -44,6 +44,34 @@ export interface UserProfile {
     publicProfile: boolean;
     reducedMotion: boolean;
     preferredDifficulty: 'Beginner' | 'Intermediate' | 'Advanced';
+    avatar?: string;
+    language?: string;
+    learningStyle?: 'Visual' | 'Reading' | 'Video' | 'Hands-on';
+    learningPace?: 'Relaxed' | 'Normal' | 'Intensive';
+    weeklyGoalHours?: number;
+    reminderTime?: string;
+    pomodoroMinutes?: number;
+    breakMinutes?: number;
+    focusMode?: boolean;
+    notifAssignments?: boolean;
+    notifQuizzes?: boolean;
+    notifAchievements?: boolean;
+    notifWeeklyReport?: boolean;
+    notifEmail?: boolean;
+    notifPush?: boolean;
+    themeMode?: 'Dark' | 'Light' | 'System';
+    accentColor?: string;
+    fontSize?: 'Small' | 'Medium' | 'Large';
+    density?: 'Compact' | 'Comfortable' | 'Spacious';
+    quizQuestions?: number;
+    quizTimer?: boolean;
+    quizInstantAnswers?: boolean;
+    quizRetakes?: boolean;
+    quizRandomize?: boolean;
+    quizExplanations?: boolean;
+    quizPassingScore?: number;
+    twoFactor?: boolean;
+    profileVisibility?: 'Public' | 'Peers Only' | 'Private';
   };
 }
 

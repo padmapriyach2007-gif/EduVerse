@@ -1,6 +1,8 @@
+import json
 import os
 import secrets
 import time
+from pathlib import Path
 from urllib.parse import urlencode
 
 import requests
@@ -410,6 +412,36 @@ BADGES = [
 
 
 # --- Session State Initialization ---
+SETTINGS_STORE_PATH = Path(".streamlit/user_settings.json")
+
+
+def _load_persisted_settings():
+    if SETTINGS_STORE_PATH.exists():
+        try:
+            saved = json.loads(SETTINGS_STORE_PATH.read_text(encoding="utf-8"))
+            if isinstance(saved, dict):
+                st.session_state.user_name = saved.get("user_name", st.session_state.user_name)
+                st.session_state.user_email = saved.get("user_email", st.session_state.user_email)
+                st.session_state.user_role = saved.get("user_role", st.session_state.user_role)
+                st.session_state.daily_goal = int(saved.get("daily_goal", st.session_state.daily_goal))
+                if isinstance(saved.get("edu_settings"), dict):
+                    st.session_state.edu_settings.update(saved["edu_settings"])
+        except Exception:
+            pass
+
+
+def _save_persisted_settings():
+    SETTINGS_STORE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "user_name": st.session_state.user_name,
+        "user_email": st.session_state.user_email,
+        "user_role": st.session_state.user_role,
+        "daily_goal": st.session_state.daily_goal,
+        "edu_settings": st.session_state.edu_settings,
+    }
+    SETTINGS_STORE_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
 def init_state():
     defaults = {
         "authenticated": False,
@@ -422,6 +454,49 @@ def init_state():
         "skill_coins": 240,
         "daily_goal": 45,
         "daily_progress": 32,
+        "settings_category": "Profile & Account",
+        "active_sessions": [
+            {"id": "sess-1", "device": "Windows 11 · Chrome 131 (This device)", "location": "Hyderabad, IN", "last_active": "Active now"},
+            {"id": "sess-2", "device": "iPad Pro · Safari", "location": "Hyderabad, IN", "last_active": "2 hours ago"},
+        ],
+        "edu_settings": {
+            "avatar": "⚡",
+            "learning_level": "Intermediate",
+            "language": "English",
+            "learning_style": "Hands-on",
+            "difficulty": "Intermediate",
+            "subjects": ["Python", "TypeScript", "DSA"],
+            "learning_pace": "Normal",
+            "content_formats": ["HD Video", "Interactive Quizzes", "Code Snippets"],
+            "weekly_goal_hours": 8,
+            "daily_reminders": True,
+            "reminder_time": "19:30",
+            "pomodoro_minutes": 25,
+            "break_minutes": 5,
+            "focus_mode": False,
+            "notif_daily": True,
+            "notif_assignments": True,
+            "notif_quizzes": True,
+            "notif_achievements": True,
+            "notif_weekly_report": True,
+            "notif_email": True,
+            "notif_push": False,
+            "theme_mode": "Dark",
+            "accent_color": "#9B7BFF",
+            "font_size": "Medium",
+            "density": "Comfortable",
+            "animations": True,
+            "quiz_difficulty": "Intermediate",
+            "quiz_questions": 10,
+            "quiz_timer": True,
+            "quiz_instant_answers": True,
+            "quiz_retakes": True,
+            "quiz_randomize": True,
+            "quiz_explanations": True,
+            "quiz_passing_score": 70,
+            "two_factor": False,
+            "profile_visibility": "Public",
+        },
         "completed_lessons": ["vid-1-1", "vid-1-2", "vid-2-1", "vid-3-1"],
         "bookmarked_notes": ["note-dsa-1"],
         "unlocked_badges": ["first-spark", "streak-7", "quiz-master", "code-ninja"],
@@ -447,7 +522,40 @@ def init_state():
             st.session_state[k] = v
 
 
+SETTINGS_STORE_PATH = Path(".streamlit/user_settings.json")
+
+
+def _load_persisted_settings():
+    if SETTINGS_STORE_PATH.exists():
+        try:
+            saved = json.loads(SETTINGS_STORE_PATH.read_text(encoding="utf-8"))
+            if isinstance(saved, dict):
+                st.session_state.user_name = saved.get("user_name", st.session_state.user_name)
+                st.session_state.user_email = saved.get("user_email", st.session_state.user_email)
+                st.session_state.user_role = saved.get("user_role", st.session_state.user_role)
+                st.session_state.daily_goal = int(saved.get("daily_goal", st.session_state.daily_goal))
+                if isinstance(saved.get("edu_settings"), dict):
+                    st.session_state.edu_settings.update(saved["edu_settings"])
+        except Exception:
+            pass
+
+
+def _save_persisted_settings():
+    SETTINGS_STORE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "user_name": st.session_state.user_name,
+        "user_email": st.session_state.user_email,
+        "user_role": st.session_state.user_role,
+        "daily_goal": st.session_state.daily_goal,
+        "edu_settings": st.session_state.edu_settings,
+    }
+    SETTINGS_STORE_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
 init_state()
+if "settings_loaded" not in st.session_state:
+    _load_persisted_settings()
+    st.session_state.settings_loaded = True
 
 
 def _get_secret(key: str, default: str = "") -> str:
@@ -986,12 +1094,264 @@ elif section == "Achievements":
 
 # --- 11. Settings ---
 elif section == "Settings":
-    with st.form("settings_form"):
-        name = st.text_input("Display Name", value=st.session_state.user_name)
-        role = st.text_input("Learning Title", value=st.session_state.user_role)
-        goal = st.slider("Daily Goal (minutes)", 15, 180, st.session_state.daily_goal)
-        if st.form_submit_button("Save Preferences"):
-            st.session_state.user_name = name
-            st.session_state.user_role = role
-            st.session_state.daily_goal = goal
-            st.success("Preferences saved!")
+    cfg = st.session_state.edu_settings
+    SETTINGS_CATEGORIES = [
+        ("Profile & Account", "👤"),
+        ("Learning Preferences", "📚"),
+        ("Study Goals & Productivity", "🎯"),
+        ("Notifications", "🔔"),
+        ("Appearance & Customization", "🎨"),
+        ("Quiz & Assessment", "🧠"),
+        ("Privacy & Security", "🛡️"),
+    ]
+
+    nav_col, panel_col = st.columns([1, 2.5], gap="large")
+    with nav_col:
+        st.markdown('<div class="edu-card">', unsafe_allow_html=True)
+        st.markdown("**Settings Categories**")
+        for cat_name, cat_icon in SETTINGS_CATEGORIES:
+            active_cat = st.session_state.settings_category == cat_name
+            if st.button(
+                f"{cat_icon}  {cat_name}",
+                key=f"set_cat_{cat_name}",
+                type="primary" if active_cat else "secondary",
+                use_container_width=True,
+            ):
+                st.session_state.settings_category = cat_name
+                st.rerun()
+        st.divider()
+        if st.button("↺ Reset to Defaults", use_container_width=True):
+            if SETTINGS_STORE_PATH.exists():
+                SETTINGS_STORE_PATH.unlink()
+            for key in ("edu_settings", "settings_loaded"):
+                st.session_state.pop(key, None)
+            st.session_state.user_name = "Alex Mercer"
+            st.session_state.user_email = "alex@eduverse.io"
+            st.session_state.user_role = "Full-Stack Explorer"
+            st.session_state.daily_goal = 45
+            init_state()
+            st.success("All settings reset to default values.")
+            st.rerun()
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    with panel_col:
+        active_cat = st.session_state.settings_category
+
+        if active_cat == "Profile & Account":
+            with st.form("settings_profile_form"):
+                st.markdown("#### 👤 Profile & Account")
+                c1, c2 = st.columns([1, 3])
+                with c1:
+                    avatar = st.selectbox("Avatar", ["⚡", "🚀", "🧠", "🎓", "💻", "✨"], index=["⚡", "🚀", "🧠", "🎓", "💻", "✨"].index(cfg["avatar"]))
+                with c2:
+                    name = st.text_input("Display Name", value=st.session_state.user_name)
+                email = st.text_input("Email Address", value=st.session_state.user_email)
+                role = st.text_input("Learning Title", value=st.session_state.user_role)
+                l1, l2 = st.columns(2)
+                with l1:
+                    level = st.selectbox("Learning Level", ["Beginner", "Intermediate", "Advanced"], index=["Beginner", "Intermediate", "Advanced"].index(cfg["learning_level"]))
+                with l2:
+                    lang = st.selectbox("Preferred Language", ["English", "Spanish", "Hindi", "French", "German", "Japanese"], index=["English", "Spanish", "Hindi", "French", "German", "Japanese"].index(cfg["language"]))
+                if st.form_submit_button("Save Preferences", use_container_width=True):
+                    if len(name.strip()) < 2 or "@" not in email:
+                        st.error("Please enter a valid Display Name and Email Address.")
+                    else:
+                        with st.spinner("Saving profile..."):
+                            st.session_state.user_name = name.strip()
+                            st.session_state.user_email = email.strip()
+                            st.session_state.user_role = role.strip() or "Learner"
+                            cfg["avatar"] = avatar
+                            cfg["learning_level"] = level
+                            cfg["language"] = lang
+                            _save_persisted_settings()
+                        st.success("Profile & Account preferences saved!")
+
+        elif active_cat == "Learning Preferences":
+            with st.form("settings_learning_form"):
+                st.markdown("#### 📚 Learning Preferences")
+                c1, c2 = st.columns(2)
+                with c1:
+                    style = st.selectbox("Preferred Learning Style", ["Visual", "Reading", "Video", "Hands-on"], index=["Visual", "Reading", "Video", "Hands-on"].index(cfg["learning_style"]), help="Tailors recommended lessons and AI Tutor explanations.")
+                with c2:
+                    diff = st.selectbox("Difficulty Level", ["Beginner", "Intermediate", "Advanced"], index=["Beginner", "Intermediate", "Advanced"].index(cfg["difficulty"]))
+                subjects = st.multiselect(
+                    "Preferred Subjects / Technologies",
+                    ["Python", "TypeScript", "React", "DSA", "UI/UX Design", "System Design", "AI/ML", "Docker"],
+                    default=cfg["subjects"],
+                )
+                pace = st.select_slider("Learning Pace", options=["Relaxed", "Normal", "Intensive"], value=cfg["learning_pace"])
+                formats = st.multiselect(
+                    "Content Format Preferences",
+                    ["HD Video", "Interactive Quizzes", "Code Snippets", "Downloadable Notes"],
+                    default=cfg["content_formats"],
+                )
+                if st.form_submit_button("Save Preferences", use_container_width=True):
+                    cfg["learning_style"] = style
+                    cfg["difficulty"] = diff
+                    cfg["subjects"] = subjects
+                    cfg["learning_pace"] = pace
+                    cfg["content_formats"] = formats
+                    st.session_state.learn_skills = subjects[:4] or st.session_state.learn_skills
+                    _save_persisted_settings()
+                    st.success("Learning Preferences saved and synced!")
+
+        elif active_cat == "Study Goals & Productivity":
+            with st.form("settings_goals_form"):
+                st.markdown("#### 🎯 Study Goals & Productivity")
+                daily_goal = st.slider("Daily Learning Goal (minutes)", 15, 180, st.session_state.daily_goal, help="Synced directly with your Overview daily goal tracker.")
+                weekly_hours = st.slider("Weekly Learning Goal (hours)", 1, 40, cfg["weekly_goal_hours"])
+                c1, c2 = st.columns(2)
+                with c1:
+                    daily_rem = st.toggle("Daily Study Reminders", value=cfg["daily_reminders"])
+                with c2:
+                    rem_time = st.text_input("Study Reminder Time (24h)", value=cfg["reminder_time"])
+                p1, p2 = st.columns(2)
+                with p1:
+                    pomodoro = st.slider("Pomodoro Timer Duration (min)", 15, 60, cfg["pomodoro_minutes"])
+                with p2:
+                    brk = st.slider("Break Duration (min)", 5, 20, cfg["break_minutes"])
+                focus = st.toggle("Focus Mode", value=cfg["focus_mode"], help="Hides non-essential alerts during active lessons and practice.")
+                if st.form_submit_button("Save Preferences", use_container_width=True):
+                    st.session_state.daily_goal = daily_goal
+                    cfg["weekly_goal_hours"] = weekly_hours
+                    cfg["daily_reminders"] = daily_rem
+                    cfg["reminder_time"] = rem_time
+                    cfg["pomodoro_minutes"] = pomodoro
+                    cfg["break_minutes"] = brk
+                    cfg["focus_mode"] = focus
+                    _save_persisted_settings()
+                    st.success("Study Goals & Productivity settings saved!")
+
+        elif active_cat == "Notifications":
+            with st.form("settings_notif_form"):
+                st.markdown("#### 🔔 Notifications")
+                n_daily = st.toggle("Daily Learning Reminders", value=cfg["notif_daily"])
+                n_assign = st.toggle("Assignment Deadline Alerts", value=cfg["notif_assignments"])
+                n_quiz = st.toggle("Quiz and Test Reminders", value=cfg["notif_quizzes"])
+                n_ach = st.toggle("Achievement & Badge Notifications", value=cfg["notif_achievements"])
+                n_rep = st.toggle("Weekly Progress Reports", value=cfg["notif_weekly_report"])
+                st.divider()
+                c1, c2 = st.columns(2)
+                with c1:
+                    n_email = st.toggle("Email Notifications", value=cfg["notif_email"])
+                with c2:
+                    n_push = st.toggle("Push Notifications", value=cfg["notif_push"])
+                if st.form_submit_button("Save Preferences", use_container_width=True):
+                    cfg.update({
+                        "notif_daily": n_daily,
+                        "notif_assignments": n_assign,
+                        "notif_quizzes": n_quiz,
+                        "notif_achievements": n_ach,
+                        "notif_weekly_report": n_rep,
+                        "notif_email": n_email,
+                        "notif_push": n_push,
+                    })
+                    _save_persisted_settings()
+                    st.success("Notification preferences saved!")
+
+        elif active_cat == "Appearance & Customization":
+            with st.form("settings_appearance_form"):
+                st.markdown("#### 🎨 Appearance & Customization")
+                c1, c2 = st.columns(2)
+                with c1:
+                    theme_mode = st.selectbox("Theme Mode", ["Dark", "Light", "System"], index=["Dark", "Light", "System"].index(cfg["theme_mode"]))
+                with c2:
+                    accent = st.selectbox("Accent Color", ["#9B7BFF", "#56D9EE", "#F17BC4", "#34D399"], index=["#9B7BFF", "#56D9EE", "#F17BC4", "#34D399"].index(cfg["accent_color"]))
+                d1, d2 = st.columns(2)
+                with d1:
+                    font_size = st.selectbox("Font Size", ["Small", "Medium", "Large"], index=["Small", "Medium", "Large"].index(cfg["font_size"]))
+                with d2:
+                    density = st.selectbox("Interface Density", ["Compact", "Comfortable", "Spacious"], index=["Compact", "Comfortable", "Spacious"].index(cfg["density"]))
+                anims = st.toggle("Enable Animation Effects", value=cfg["animations"], help="Toggle floating study icons and smooth transitions.")
+                if st.form_submit_button("Save Preferences", use_container_width=True):
+                    cfg.update({
+                        "theme_mode": theme_mode,
+                        "accent_color": accent,
+                        "font_size": font_size,
+                        "density": density,
+                        "animations": anims,
+                    })
+                    _save_persisted_settings()
+                    st.success("Appearance preferences saved!")
+
+        elif active_cat == "Quiz & Assessment":
+            with st.form("settings_quiz_form"):
+                st.markdown("#### 🧠 Quiz & Assessment Preferences")
+                c1, c2 = st.columns(2)
+                with c1:
+                    q_diff = st.selectbox("Default Quiz Difficulty", ["Beginner", "Intermediate", "Advanced"], index=["Beginner", "Intermediate", "Advanced"].index(cfg["quiz_difficulty"]))
+                with c2:
+                    q_count = st.slider("Questions Per Quiz", 5, 30, cfg["quiz_questions"])
+                q_pass = st.slider("Passing Score Percentage (%)", 50, 95, cfg["quiz_passing_score"])
+                q_timer = st.toggle("Enable Quiz Timer", value=cfg["quiz_timer"])
+                q_inst = st.toggle("Show Correct Answers Immediately", value=cfg["quiz_instant_answers"])
+                q_retake = st.toggle("Allow Quiz Retakes", value=cfg["quiz_retakes"])
+                q_rand = st.toggle("Randomize Questions", value=cfg["quiz_randomize"])
+                q_exp = st.toggle("Show Answer Explanations", value=cfg["quiz_explanations"])
+                if st.form_submit_button("Save Preferences", use_container_width=True):
+                    cfg.update({
+                        "quiz_difficulty": q_diff,
+                        "quiz_questions": q_count,
+                        "quiz_passing_score": q_pass,
+                        "quiz_timer": q_timer,
+                        "quiz_instant_answers": q_inst,
+                        "quiz_retakes": q_retake,
+                        "quiz_randomize": q_rand,
+                        "quiz_explanations": q_exp,
+                    })
+                    _save_persisted_settings()
+                    st.success("Quiz & Assessment preferences saved!")
+
+        elif active_cat == "Privacy & Security":
+            st.markdown("#### 🛡️ Privacy & Security")
+            with st.form("settings_password_form"):
+                st.markdown("**Change Password**")
+                cur_pw = st.text_input("Current Password", type="password")
+                new_pw = st.text_input("New Password", type="password")
+                conf_pw = st.text_input("Confirm New Password", type="password")
+                if st.form_submit_button("Update Password"):
+                    if not cur_pw or len(new_pw) < 8 or new_pw != conf_pw:
+                        st.error("New password must be at least 8 characters and match confirmation.")
+                    else:
+                        st.success("Password updated securely!")
+
+            with st.form("settings_privacy_form"):
+                two_fa = st.toggle("Two-Factor Authentication (2FA)", value=cfg["two_factor"], help="Requires a verification code on new device sign-ins.")
+                vis = st.selectbox("Profile Visibility", ["Public", "Peers Only", "Private"], index=["Public", "Peers Only", "Private"].index(cfg["profile_visibility"]))
+                if st.form_submit_button("Save Privacy Settings", use_container_width=True):
+                    cfg["two_factor"] = two_fa
+                    cfg["profile_visibility"] = vis
+                    _save_persisted_settings()
+                    st.success("Privacy & Security settings saved!")
+
+            st.markdown("**Active Sessions / Devices**")
+            for sess in st.session_state.active_sessions:
+                s1, s2 = st.columns([3, 1])
+                with s1:
+                    st.write(f"💻 **{sess['device']}** — {sess['location']} ({sess['last_active']})")
+                with s2:
+                    if sess["last_active"] != "Active now" and st.button("Revoke", key=f"rev_{sess['id']}"):
+                        st.session_state.active_sessions = [s for s in st.session_state.active_sessions if s["id"] != sess["id"]]
+                        st.rerun()
+
+            st.divider()
+            export_data = json.dumps(
+                {
+                    "user": {"name": st.session_state.user_name, "email": st.session_state.user_email, "role": st.session_state.user_role, "xp": st.session_state.xp},
+                    "settings": cfg,
+                    "quiz_history": st.session_state.quiz_history,
+                },
+                indent=2,
+            )
+            st.download_button("⬇️ Export My Data (JSON)", export_data, file_name="eduverse_export.json", mime="application/json", use_container_width=True)
+
+            confirm_del = st.checkbox("I understand deleting my account is permanent.")
+            if st.button("Delete Account", type="secondary", use_container_width=True):
+                if not confirm_del:
+                    st.error("Please confirm account deletion first.")
+                else:
+                    if SETTINGS_STORE_PATH.exists():
+                        SETTINGS_STORE_PATH.unlink()
+                    st.session_state.authenticated = False
+                    st.warning("Account deleted and session ended.")
+                    st.rerun()

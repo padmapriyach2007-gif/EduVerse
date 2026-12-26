@@ -5,3 +5,4 @@ server/data/
 *.local
 __pycache__/
 *.pyc
+.streamlit/user_settings.json
