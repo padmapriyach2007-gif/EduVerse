@@ -125,6 +125,14 @@ st.markdown(
     section[data-testid="stSidebar"] .stButton {
         margin-bottom: -0.35rem;
     }
+    .stMain button[kind="primary"] {
+        background: rgba(86, 217, 238, 0.14) !important;
+        border: 1px solid rgba(86, 217, 238, 0.55) !important;
+        color: #56D9EE !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        box-shadow: 0 0 18px rgba(86, 217, 238, 0.18) !important;
+    }
     .edu-card {
         background: linear-gradient(145deg, rgba(16, 22, 41, 0.92), rgba(11, 15, 29, 0.85));
         border: 1px solid rgba(155, 123, 255, 0.22);
@@ -1247,7 +1255,6 @@ elif section == "Settings":
 
     nav_col, panel_col = st.columns([1, 2.5], gap="large")
     with nav_col:
-        st.markdown('<div class="edu-card">', unsafe_allow_html=True)
         st.markdown("**Settings Categories**")
         for cat_name, cat_icon in SETTINGS_CATEGORIES:
             active_cat = st.session_state.settings_category == cat_name
@@ -1259,7 +1266,6 @@ elif section == "Settings":
             ):
                 st.session_state.settings_category = cat_name
                 st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
 
     with panel_col:
         active_cat = st.session_state.settings_category
