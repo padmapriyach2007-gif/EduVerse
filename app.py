@@ -1,4 +1,9 @@
+import os
+import secrets
 import time
+from urllib.parse import urlencode
+
+import requests
 import streamlit as st
 
 st.set_page_config(
@@ -444,6 +449,150 @@ def init_state():
 
 init_state()
 
+
+def _get_secret(key: str, default: str = "") -> str:
+    val = os.getenv(key, "").strip()
+    if val:
+        return val
+    try:
+        return str(st.secrets.get(key, default)).strip()
+    except Exception:
+        return default
+
+
+def _oauth_redirect_uri() -> str:
+    return _get_secret("STREAMLIT_REDIRECT_URI", "http://localhost:8501").rstrip("/")
+
+
+def _build_google_auth_url() -> str | None:
+    cid = _get_secret("GOOGLE_CLIENT_ID")
+    csec = _get_secret("GOOGLE_CLIENT_SECRET")
+    if not (cid and csec):
+        return None
+    state = f"google_{secrets.token_urlsafe(16)}"
+    st.session_state["oauth_state"] = state
+    params = urlencode(
+        {
+            "client_id": cid,
+            "redirect_uri": _oauth_redirect_uri(),
+            "response_type": "code",
+            "scope": "openid email profile",
+            "access_type": "offline",
+            "prompt": "consent select_account",
+            "state": state,
+        }
+    )
+    return f"https://accounts.google.com/o/oauth2/v2/auth?{params}"
+
+
+def _build_github_auth_url() -> str | None:
+    cid = _get_secret("GITHUB_CLIENT_ID")
+    csec = _get_secret("GITHUB_CLIENT_SECRET")
+    if not (cid and csec):
+        return None
+    state = f"github_{secrets.token_urlsafe(16)}"
+    st.session_state["oauth_state"] = state
+    params = urlencode(
+        {
+            "client_id": cid,
+            "redirect_uri": _oauth_redirect_uri(),
+            "scope": "read:user user:email",
+            "state": state,
+        }
+    )
+    return f"https://github.com/login/oauth/authorize?{params}"
+
+
+def _handle_oauth_callback() -> None:
+    params = st.query_params
+    code = params.get("code")
+    state = params.get("state", "")
+    if not code or st.session_state.authenticated:
+        return
+
+    if state.startswith("google_"):
+        cid = _get_secret("GOOGLE_CLIENT_ID")
+        csec = _get_secret("GOOGLE_CLIENT_SECRET")
+        if not (cid and csec):
+            st.error("Google OAuth credentials are not configured.")
+            return
+        token_res = requests.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "code": code,
+                "client_id": cid,
+                "client_secret": csec,
+                "redirect_uri": _oauth_redirect_uri(),
+                "grant_type": "authorization_code",
+            },
+            timeout=15,
+        )
+        if token_res.status_code != 200:
+            st.error("Google OAuth token exchange failed. Please try again.")
+            st.query_params.clear()
+            return
+        access_token = token_res.json().get("access_token")
+        info_res = requests.get(
+            "https://www.googleapis.com/oauth2/v3/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=15,
+        )
+        if info_res.status_code == 200:
+            info = info_res.json()
+            st.session_state.user_email = info.get("email", st.session_state.user_email)
+            st.session_state.user_name = info.get("name", st.session_state.user_name)
+            st.session_state.authenticated = True
+            st.query_params.clear()
+            st.rerun()
+        else:
+            st.error("Unable to fetch Google user profile.")
+            st.query_params.clear()
+
+    elif state.startswith("github_"):
+        cid = _get_secret("GITHUB_CLIENT_ID")
+        csec = _get_secret("GITHUB_CLIENT_SECRET")
+        if not (cid and csec):
+            st.error("GitHub OAuth credentials are not configured.")
+            return
+        token_res = requests.post(
+            "https://github.com/login/oauth/access_token",
+            headers={"Accept": "application/json"},
+            data={
+                "client_id": cid,
+                "client_secret": csec,
+                "code": code,
+                "redirect_uri": _oauth_redirect_uri(),
+            },
+            timeout=15,
+        )
+        access_token = token_res.json().get("access_token") if token_res.status_code == 200 else None
+        if not access_token:
+            st.error("GitHub OAuth token exchange failed. Please try again.")
+            st.query_params.clear()
+            return
+        headers = {"Authorization": f"Bearer {access_token}", "Accept": "application/json"}
+        prof_res = requests.get("https://api.github.com/user", headers=headers, timeout=15)
+        emails_res = requests.get("https://api.github.com/user/emails", headers=headers, timeout=15)
+        if prof_res.status_code == 200:
+            prof = prof_res.json()
+            email = prof.get("email") or ""
+            if not email and emails_res.status_code == 200:
+                primary = next((e for e in emails_res.json() if e.get("primary") and e.get("verified")), None)
+                if primary:
+                    email = primary["email"]
+            st.session_state.user_name = prof.get("name") or prof.get("login") or st.session_state.user_name
+            if email:
+                st.session_state.user_email = email
+            st.session_state.authenticated = True
+            st.query_params.clear()
+            st.rerun()
+        else:
+            st.error("Unable to fetch GitHub user profile.")
+            st.query_params.clear()
+
+
+_handle_oauth_callback()
+
 if st.session_state.authenticated:
     st.markdown(
         """
@@ -507,12 +656,28 @@ def render_auth():
             o1, o2 = st.columns(2)
             with o1:
                 if st.button("Continue with Google", use_container_width=True):
-                    st.session_state.authenticated = True
-                    st.rerun()
+                    google_url = _build_google_auth_url()
+                    if google_url:
+                        st.markdown(f'<meta http-equiv="refresh" content="0;url={google_url}">', unsafe_allow_html=True)
+                        st.info(f"Redirecting to Google permissions... [Click here if not redirected]({google_url})")
+                    else:
+                        st.error(
+                            "Google OAuth is not configured. Set `GOOGLE_CLIENT_ID` and "
+                            "`GOOGLE_CLIENT_SECRET` in environment variables or `.streamlit/secrets.toml` "
+                            f"(redirect URI: `{_oauth_redirect_uri()}`)."
+                        )
             with o2:
                 if st.button("Continue with GitHub", use_container_width=True):
-                    st.session_state.authenticated = True
-                    st.rerun()
+                    github_url = _build_github_auth_url()
+                    if github_url:
+                        st.markdown(f'<meta http-equiv="refresh" content="0;url={github_url}">', unsafe_allow_html=True)
+                        st.info(f"Redirecting to GitHub permissions... [Click here if not redirected]({github_url})")
+                    else:
+                        st.error(
+                            "GitHub OAuth is not configured. Set `GITHUB_CLIENT_ID` and "
+                            "`GITHUB_CLIENT_SECRET` in environment variables or `.streamlit/secrets.toml` "
+                            f"(redirect URI: `{_oauth_redirect_uri()}`)."
+                        )
 
         with tab_signup:
             with st.form("signup_form"):
