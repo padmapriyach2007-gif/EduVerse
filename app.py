@@ -83,8 +83,39 @@ st.markdown(
         66% { transform: translate(46px, -14px) rotate(-9deg); }
     }
     section[data-testid="stSidebar"] {
-        background-color: #0B0F1F;
-        border-right: 1px solid rgba(155, 123, 255, 0.18);
+        background-color: #080B16;
+        border-right: 1px solid rgba(155, 123, 255, 0.16);
+    }
+    section[data-testid="stSidebar"] button[kind="secondary"] {
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        color: rgba(244, 246, 255, 0.72) !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        padding: 0.6rem 0.9rem !important;
+        border-radius: 12px !important;
+        font-weight: 500 !important;
+        box-shadow: none !important;
+    }
+    section[data-testid="stSidebar"] button[kind="secondary"]:hover {
+        background: rgba(255, 255, 255, 0.04) !important;
+        color: #F4F6FF !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+        transform: none !important;
+    }
+    section[data-testid="stSidebar"] button[kind="primary"] {
+        background: rgba(86, 217, 238, 0.12) !important;
+        border: 1px solid rgba(86, 217, 238, 0.52) !important;
+        color: #56D9EE !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        padding: 0.6rem 0.9rem !important;
+        border-radius: 12px !important;
+        font-weight: 600 !important;
+        box-shadow: 0 0 18px rgba(86, 217, 238, 0.16) !important;
+    }
+    section[data-testid="stSidebar"] .stButton {
+        margin-bottom: -0.35rem;
     }
     .edu-card {
         background: linear-gradient(145deg, rgba(16, 22, 41, 0.92), rgba(11, 15, 29, 0.85));
@@ -377,6 +408,7 @@ BADGES = [
 def init_state():
     defaults = {
         "authenticated": False,
+        "active_section": "Overview",
         "user_name": "Alex Mercer",
         "user_email": "alex@eduverse.io",
         "user_role": "Full-Stack Explorer",
@@ -511,18 +543,18 @@ if not st.session_state.authenticated:
 
 # --- Sidebar Navigation ---
 NAV_ITEMS = [
-    "Overview",
-    "Video Learning",
-    "Study Notes",
-    "Practice Arena",
-    "QuizVerse",
-    "Game Arena",
-    "Skill Exchange",
-    "AI Tutor",
-    "Community",
-    "Achievements",
-    "Settings",
-    "Logout",
+    ("Overview", "❖"),
+    ("Video Learning", "▷"),
+    ("Study Notes", "📖"),
+    ("Practice Arena", "01"),
+    ("QuizVerse", "◎"),
+    ("Game Arena", "◈"),
+    ("Skill Exchange", "⇄"),
+    ("AI Tutor", "🤖"),
+    ("Community", "◈"),
+    ("Achievements", "★"),
+    ("Settings", "⚙"),
+    ("Logout", "↩"),
 ]
 
 with st.sidebar:
@@ -532,7 +564,17 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     st.divider()
-    section = st.radio("Navigation", NAV_ITEMS, label_visibility="collapsed")
+    for label, icon in NAV_ITEMS:
+        is_active = st.session_state.active_section == label
+        if st.button(
+            f"{icon}   {label}",
+            key=f"nav_{label}",
+            type="primary" if is_active else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state.active_section = label
+            st.rerun()
+    section = st.session_state.active_section
     st.divider()
     st.caption(f"🔥 {st.session_state.streak}-day streak · ⚡ {st.session_state.xp:,} XP · 🪙 {st.session_state.skill_coins} Coins")
 
