@@ -1819,14 +1819,9 @@ elif section == "Settings":
                         rand_cfg = {
                             **draft,
                             "body_style": _pick_diff(["Classic", "Athletic", "Chibi", "Cyber"], draft["body_style"]),
-                            "skin_tone": _pick_diff(["#FDE2C8", "#F6C6A5", "#E0A882", "#C6865C", "#8D5524", "#5C381C"], draft["skin_tone"]),
-                            "face_shape": _pick_diff(["Oval", "Round", "Square"], draft["face_shape"]),
-                            "eye_style": _pick_diff(["Bright", "Happy", "Focused", "Starry"], draft["eye_style"]),
-                            "mouth_style": _pick_diff(["Smile", "Grin", "Cool", "Cheerful"], draft["mouth_style"]),
-                            "hair_style": _pick_diff(["ShortWave", "Spiky", "Bob", "Curly", "Ponytail", "Buzz"], draft["hair_style"]),
-                            "hair_color": _pick_diff(["#1E1B4B", "#3B2F2F", "#92400E", "#D97706", "#9B7BFF", "#56D9EE", "#F17BC4"], draft["hair_color"]),
+                            "eye_color": _pick_diff(["#93C5FD", "#38BDF8", "#34D399", "#A78BFA", "#F472B6", "#FBBF24"], draft.get("eye_color", "#93C5FD")),
                             "clothing": _pick_diff([k for k in ["T-Shirt", "Hoodie", "Jacket", "StudentUniform", "GamingJersey", "CodeNinjaHoodie"] if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0]], draft["clothing"]),
-                            "clothing_color": _pick_diff(["#7C3AED", "#2563EB", "#0EA5E9", "#EC4899", "#10B981", "#1E293B"], draft["clothing_color"]),
+                            "clothing_color": _pick_diff(["#7C3AED", "#2563EB", "#0EA5E9", "#EC4899", "#10B981", "#1E293B", "#EF4444", "#F97316", "#22C55E"], draft["clothing_color"]),
                             "accessory": _pick_diff([k for k in ["None", "Glasses", "Sunglasses", "Headphones", "Cap", "Backpack", "ScholarGlasses", "LightningHeadphones"] if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0]], draft["accessory"]),
                             "special": _pick_diff([k for k in ["None", "SilverCrown", "GamingWings", "MagicalSparkles", "FireAura", "AchievementMedal", "GoldenCrown", "PlatinumCrown", "PlatinumFireAura"] if av.is_item_unlocked(k, unlocked_ids, user_lvl)[0]], draft["special"]),
                         }
@@ -1957,8 +1952,9 @@ elif section == "Settings":
                             st.session_state.user_role = role.strip() or "Learner"
                             cfg["learning_level"] = level
                             cfg["language"] = lang
+                            cfg["avatar_config"] = dict(st.session_state.avatar_draft)
                             _save_persisted_settings()
-                        st.success("Profile & Account preferences saved!")
+                        st.success("Profile, Avatar, and Account preferences saved!")
 
         elif active_cat == "Learning Preferences":
             with st.form("settings_learning_form"):
