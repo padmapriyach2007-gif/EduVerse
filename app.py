@@ -168,23 +168,39 @@ st.markdown(
         box-shadow: 0 0 0 2px rgba(86, 217, 238, 0.22) !important;
     }
     div[data-baseweb="tab-list"] {
-        gap: 1.25rem;
-        border-bottom: 1px solid rgba(155, 123, 255, 0.22) !important;
-        padding-bottom: 0.15rem;
+        display: inline-flex !important;
+        gap: 0.45rem !important;
+        background: rgba(16, 22, 41, 0.78) !important;
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(155, 123, 255, 0.28) !important;
+        border-radius: 14px !important;
+        padding: 5px !important;
+        margin-bottom: 1rem !important;
+        box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.6) !important;
     }
     button[data-baseweb="tab"] {
-        color: rgba(244, 246, 255, 0.65) !important;
+        color: rgba(244, 246, 255, 0.72) !important;
         font-weight: 600 !important;
-        padding: 0.55rem 0.25rem !important;
-        transition: color 0.2s ease !important;
+        font-size: 0.92rem !important;
+        padding: 0.5rem 1.35rem !important;
+        border-radius: 10px !important;
+        border: none !important;
+        background: transparent !important;
+        transition: all 0.22s ease !important;
+    }
+    button[data-baseweb="tab"]:hover {
+        color: #56D9EE !important;
+        background: rgba(86, 217, 238, 0.08) !important;
     }
     button[data-baseweb="tab"][aria-selected="true"] {
-        color: #56D9EE !important;
+        background: linear-gradient(135deg, #9B7BFF 0%, #56D9EE 100%) !important;
+        color: #080B16 !important;
+        font-weight: 700 !important;
+        box-shadow: 0 6px 18px -4px rgba(155, 123, 255, 0.55) !important;
     }
-    div[data-baseweb="tab-highlight"] {
-        background: linear-gradient(90deg, #9B7BFF, #56D9EE) !important;
-        height: 2.5px !important;
-        border-radius: 999px !important;
+    div[data-baseweb="tab-highlight"],
+    div[data-baseweb="tab-border"] {
+        display: none !important;
     }
     </style>
     <div class="study-bg-layer" aria-hidden="true">
@@ -219,6 +235,30 @@ st.markdown(
         <!-- Sparkles / AI -->
         <div class="study-float study-float-purple" style="top:80%;left:76%;width:50px;height:50px;animation:st-drift-2 23s ease-in-out -3s infinite;">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        </div>
+        <!-- Compass / Learning Path -->
+        <div class="study-float study-float-cyan" style="top:20%;left:24%;width:46px;height:46px;animation:st-drift-3 24s ease-in-out -6s infinite;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        </div>
+        <!-- Pen / Study Notes -->
+        <div class="study-float study-float-pink" style="top:44%;left:22%;width:46px;height:46px;animation:st-drift-1 22s ease-in-out -10s infinite;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </div>
+        <!-- Laptop / Practice -->
+        <div class="study-float study-float-purple" style="top:42%;left:74%;width:52px;height:52px;animation:st-drift-2 26s ease-in-out -8s infinite;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/></svg>
+        </div>
+        <!-- Target / Daily Goal -->
+        <div class="study-float study-float-cyan" style="top:68%;left:70%;width:48px;height:48px;animation:st-drift-3 20s ease-in-out -12s infinite;">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        </div>
+        <!-- Layers / Flashcards & Modules -->
+        <div class="study-float study-float-pink" style="top:88%;left:8%;width:48px;height:48px;animation:st-drift-1 23s ease-in-out -4s infinite;">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        </div>
+        <!-- Flame / Streak -->
+        <div class="study-float study-float-purple" style="top:88%;left:88%;width:48px;height:48px;animation:st-drift-2 19s ease-in-out -7s infinite;">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
         </div>
     </div>
     """,

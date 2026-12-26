@@ -81,51 +81,55 @@ body {
   color: var(--accent-cyan);
 }
 
-/* Tabs Bar matching screenshot */
+/* Segmented Pill Tabs matching futuristic background */
 .auth-tabs {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 1.5rem;
-  border-bottom: 1px solid var(--border-subtle);
-  margin-bottom: 1.25rem;
+  align-self: flex-start;
+  gap: 0.4rem;
+  background: rgba(21, 23, 40, 0.8);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  border-radius: 14px;
+  padding: 5px;
+  margin-bottom: 1.15rem;
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.6);
 }
 
 .auth-tab {
   position: relative;
   background: transparent;
   border: none;
-  padding: 0.65rem 0.15rem;
+  padding: 0.55rem 1.35rem;
+  border-radius: 10px;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: color var(--transition-fast);
+  transition: color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .auth-tab:hover {
-  color: var(--text-main);
+  color: var(--accent-cyan);
+  background: rgba(103, 232, 249, 0.08);
 }
 
 .auth-tab:focus-visible {
   outline: 2px solid var(--accent-cyan);
-  outline-offset: 4px;
-  border-radius: 4px;
+  outline-offset: 2px;
 }
 
 .auth-tab--active {
-  color: var(--accent-purple);
+  background: linear-gradient(135deg, var(--accent-purple) 0%, var(--accent-cyan) 100%);
+  color: #080B16;
+  font-weight: 700;
+  box-shadow: 0 6px 18px -4px rgba(167, 139, 250, 0.55);
 }
 
-.auth-tab--active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: linear-gradient(90deg, var(--accent-purple), var(--accent-cyan));
-  border-radius: 999px;
+.auth-tab--active:hover {
+  color: #080B16;
+  background: linear-gradient(135deg, var(--accent-purple) 0%, var(--accent-cyan) 100%);
 }
 
 /* Glassmorphism Form Card */
