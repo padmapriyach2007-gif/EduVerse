@@ -116,6 +116,20 @@ def _conn():
     return c
 
 
+def reset_user_progress(user_email: str) -> None:
+    """Clear all achievement, mission, XP, and leaderboard records for a fresh user."""
+    with _conn() as c:
+        for tbl in (
+            "student_achievements",
+            "achievement_progress",
+            "xp_transactions",
+            "leaderboard_stats",
+            "victory_history",
+            "mission_claims",
+        ):
+            c.execute(f"DELETE FROM {tbl} WHERE user_email = ?", (user_email,))
+
+
 def init_db():
     with _conn() as c:
         c.executescript(

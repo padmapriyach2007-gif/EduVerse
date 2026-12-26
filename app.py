@@ -900,8 +900,22 @@ def render_auth():
                     elif not terms:
                         st.error("Please accept the Terms and Conditions.")
                     else:
+                        clean_email = new_email.strip().lower()
+                        ach.reset_user_progress(clean_email)
                         st.session_state.user_name = full_name.strip()
-                        st.session_state.user_email = new_email.strip()
+                        st.session_state.user_email = clean_email
+                        st.session_state.user_role = "Learner"
+                        st.session_state.xp = 0
+                        st.session_state.daily_xp = 0
+                        st.session_state.streak = 0
+                        st.session_state.skill_coins = 0
+                        st.session_state.challenges_solved = 0
+                        st.session_state.daily_progress = 0
+                        st.session_state.completed_lessons = []
+                        st.session_state.bookmarked_notes = []
+                        st.session_state.unlocked_badges = []
+                        st.session_state.quiz_history = []
+                        st.session_state.skill_requests = []
                         st.session_state.authenticated = True
                         st.rerun()
 
@@ -955,7 +969,23 @@ with st.sidebar:
     section = st.session_state.active_section
 
 if section == "Logout":
-    st.session_state.authenticated = False
+    for k in (
+        "authenticated",
+        "xp",
+        "daily_xp",
+        "streak",
+        "skill_coins",
+        "challenges_solved",
+        "daily_progress",
+        "completed_lessons",
+        "bookmarked_notes",
+        "unlocked_badges",
+        "quiz_history",
+        "skill_requests",
+        "settings_loaded",
+    ):
+        st.session_state.pop(k, None)
+    init_state()
     st.rerun()
 
 
