@@ -1500,32 +1500,6 @@ def render_auth():
                         st.session_state.user_email = clean_email
                         st.rerun()
 
-            o1, o2 = st.columns(2)
-            with o1:
-                if st.button("Continue with Google", use_container_width=True):
-                    google_url = _build_google_auth_url()
-                    if google_url:
-                        st.markdown(f'<meta http-equiv="refresh" content="0;url={google_url}">', unsafe_allow_html=True)
-                        st.info(f"Redirecting to Google permissions... [Click here if not redirected]({google_url})")
-                    else:
-                        st.error(
-                            "Google OAuth is not configured. Set `GOOGLE_CLIENT_ID` and "
-                            "`GOOGLE_CLIENT_SECRET` in environment variables or `.streamlit/secrets.toml` "
-                            f"(redirect URI: `{_oauth_redirect_uri()}`)."
-                        )
-            with o2:
-                if st.button("Continue with GitHub", use_container_width=True):
-                    github_url = _build_github_auth_url()
-                    if github_url:
-                        st.markdown(f'<meta http-equiv="refresh" content="0;url={github_url}">', unsafe_allow_html=True)
-                        st.info(f"Redirecting to GitHub permissions... [Click here if not redirected]({github_url})")
-                    else:
-                        st.error(
-                            "GitHub OAuth is not configured. Set `GITHUB_CLIENT_ID` and "
-                            "`GITHUB_CLIENT_SECRET` in environment variables or `.streamlit/secrets.toml` "
-                            f"(redirect URI: `{_oauth_redirect_uri()}`)."
-                        )
-
         with tab_signup:
             qstep = st.session_state.quest_step
             st.caption(f"Quest Progress: Step {qstep} of 3")

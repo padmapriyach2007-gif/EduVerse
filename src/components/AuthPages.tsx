@@ -7,8 +7,6 @@ import {
   User,
   ArrowRight,
   ArrowLeft,
-  Github,
-  Chrome,
   CheckCircle2,
   AlertCircle,
   Zap,
@@ -710,34 +708,6 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
               )}
             </form>
           )}
-
-          {/* OAuth Row (Google & GitHub) */}
-          <div className="my-5 flex items-center gap-3">
-            <div className="h-px flex-1 bg-white/10" />
-            <span className="text-xs text-[#AAB6C8]">or continue with</span>
-            <div className="h-px flex-1 bg-white/10" />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => handleOAuth('google')}
-              disabled={loading || portalOpen}
-              className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] py-2.5 text-sm font-semibold text-[#F8FAFC] hover:border-[#67E8F9]/50 transition"
-            >
-              <Chrome className="h-4 w-4 text-[#67E8F9]" />
-              Google
-            </button>
-            <button
-              type="button"
-              onClick={() => handleOAuth('github')}
-              disabled={loading || portalOpen}
-              className="flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] py-2.5 text-sm font-semibold text-[#F8FAFC] hover:border-[#A78BFA]/50 transition"
-            >
-              <Github className="h-4 w-4 text-[#A78BFA]" />
-              GitHub
-            </button>
-          </div>
         </div>
       </div>
 
