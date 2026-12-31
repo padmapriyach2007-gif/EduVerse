@@ -1487,6 +1487,8 @@ def render_auth():
         st.session_state.quest_name = ""
     if "quest_subjects" not in st.session_state:
         st.session_state.quest_subjects = ["Web Dev", "Python"]
+    if "quest_custom_course" not in st.session_state:
+        st.session_state.quest_custom_course = ""
     if "auth_error" not in st.session_state:
         st.session_state.auth_error = ""
 
@@ -1644,6 +1646,23 @@ def render_auth():
             transform: translateY(-2px);
             border-color: #9B7BFF !important;
         }
+        /* Balanced 3-column grid for Top Courses pills */
+        div[data-testid="stPills"] div[role="listbox"],
+        div[data-testid="stPills"] > div > div {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            width: 100% !important;
+        }
+        div[data-testid="stPills"] button {
+            width: 100% !important;
+            justify-content: center !important;
+            border-radius: 12px !important;
+            padding: 8px 10px !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
         button:disabled {
             background: #262C4A !important;
             color: #AAB2D0 !important;
@@ -1768,13 +1787,25 @@ def render_auth():
                         st.rerun()
 
             elif qstep == 2:
+                top_courses = ["Web Dev", "DSA & Algorithms", "AI & ML", "UI/UX Design", "Python", "System Design"]
+                preset_defaults = [s for s in st.session_state.quest_subjects if s in top_courses]
                 picked = st.pills(
-                    "Tap the Subject Planets you want to explore",
-                    ["Web Dev", "DSA & Algorithms", "AI & ML", "UI/UX Design", "Python", "System Design"],
+                    "Top Courses (select one or more)",
+                    top_courses,
                     selection_mode="multi",
-                    default=st.session_state.quest_subjects,
+                    default=preset_defaults,
                 )
-                st.session_state.quest_subjects = list(picked) if picked else []
+                custom_course = st.text_input(
+                    "Write your preferred course",
+                    value=st.session_state.quest_custom_course,
+                    placeholder="e.g., Cloud & DevOps, Robotics, Cybersecurity...",
+                )
+                st.session_state.quest_custom_course = custom_course
+                merged = list(picked) if picked else []
+                for extra in [c.strip() for c in custom_course.split(",") if c.strip()]:
+                    if extra not in merged:
+                        merged.append(extra)
+                st.session_state.quest_subjects = merged
                 b_col, n_col = st.columns(2)
                 with b_col:
                     if st.button("← Back", use_container_width=True):

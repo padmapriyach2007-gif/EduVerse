@@ -77,6 +77,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
   const [buddy, setBuddy] = useState<BuddyId>('lumi');
   const [name, setName] = useState('');
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>(['Web Dev', 'Python']);
+  const [customCourse, setCustomCourse] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showConfirm, setShowConfirm] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
@@ -217,9 +218,14 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
       // Connect to real backend signup API (POST /api/auth/signup)
       const res = await api.signup(name.trim(), email.trim(), password);
       setStoredToken(res.token);
-      // Save chosen subjects into user profile if supported
-      if (selectedSubjects.length > 0) {
-        await api.updateSkillProfile(['JavaScript'], selectedSubjects).catch(() => undefined);
+      // Save chosen subjects + custom course into user profile if supported
+      const extraCourses = customCourse
+        .split(',')
+        .map((c) => c.trim())
+        .filter((c) => c.length > 0 && !selectedSubjects.includes(c));
+      const allSkills = [...selectedSubjects, ...extraCourses];
+      if (allSkills.length > 0) {
+        await api.updateSkillProfile(['JavaScript'], allSkills).catch(() => undefined);
       }
       launchDashboardPortal(res.user, true);
     } catch (err) {
@@ -587,8 +593,8 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
               {questStep === 2 && (
                 <div className="space-y-4">
                   <div>
-                    <p className="text-sm font-medium text-[#F8FAFC] mb-2">
-                      Tap the planets you want to explore
+                    <p className="text-sm font-medium text-[#AAB2D0] mb-2">
+                      Top Courses (select one or more)
                     </p>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                       {SUBJECT_PLANETS.map((planet) => {
@@ -599,8 +605,8 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
                             type="button"
                             onClick={() => toggleSubject(planet.id)}
                             aria-pressed={active}
-                            className={`rounded-xl border p-3 text-left text-xs sm:text-sm font-semibold transition ${
-                              active ? planet.color : 'border-white/10 bg-[#080B16]/70 text-[#CBD5E1]'
+                            className={`rounded-xl border p-3 text-center text-xs sm:text-sm font-semibold transition ${
+                              active ? planet.color : 'border-[#3A4270] bg-[#171D33] text-[#CBD5E1]'
                             }`}
                           >
                             <span className="mr-1.5">{planet.emoji}</span>
@@ -609,6 +615,20 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
                         );
                       })}
                     </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="custom-course" className="block text-sm font-medium text-[#AAB2D0] mb-1.5">
+                      Write your preferred course
+                    </label>
+                    <input
+                      id="custom-course"
+                      type="text"
+                      value={customCourse}
+                      onChange={(e) => setCustomCourse(e.target.value)}
+                      placeholder="e.g., Cloud & DevOps, Robotics, Cybersecurity..."
+                      className="edu-input w-full px-4 text-sm"
+                    />
                   </div>
 
                   <div className="flex gap-2.5">
