@@ -915,44 +915,125 @@ if st.session_state.authenticated:
     )
 
 
+# --- Study Buddy Mascot SVG ---
+def _render_study_buddy_svg(buddy: str, mood: str, speech: str, power_level: int = 0) -> str:
+    palettes = {
+        "lumi": ("#7C3AED", "#EDE9FE", "#67E8F9"),
+        "pip": ("#0284C7", "#E0F2FE", "#A78BFA"),
+        "nova": ("#DB2777", "#FCE7F3", "#67E8F9"),
+    }
+    body, belly, accent = palettes.get(buddy, palettes["lumi"])
+    ears = ""
+    if buddy == "lumi":
+        ears = f'<path d="M44 40 L34 20 L56 32 Z" fill="{body}" stroke="#080B16" stroke-width="3"/><path d="M116 40 L126 20 L104 32 Z" fill="{body}" stroke="#080B16" stroke-width="3"/>'
+    elif buddy == "nova":
+        ears = f'<path d="M42 42 L32 16 L60 32 Z" fill="{body}" stroke="#080B16" stroke-width="3"/><path d="M118 42 L128 16 L100 32 Z" fill="{body}" stroke="#080B16" stroke-width="3"/>'
+    else:
+        ears = f'<line x1="80" y1="28" x2="80" y2="14" stroke="#67E8F9" stroke-width="3.5" stroke-linecap="round"/><circle cx="80" cy="12" r="5" fill="#67E8F9"/>'
+
+    aura = (
+        f'<ellipse cx="80" cy="76" rx="{54 + power_level * 3}" ry="{46 + power_level * 2}" fill="rgba(103,232,249,0.12)" stroke="{accent}" stroke-width="1.8" stroke-dasharray="6 4"/>'
+        if (mood == "success" or power_level >= 2)
+        else ""
+    )
+    brow = (
+        '<line x1="52" y1="45" x2="70" y2="49" stroke="#080B16" stroke-width="3" stroke-linecap="round"/>'
+        '<line x1="90" y1="49" x2="108" y2="44" stroke="#080B16" stroke-width="3" stroke-linecap="round"/>'
+        '<text x="128" y="34" fill="#FB7185" font-size="18" font-weight="bold">?</text>'
+        if mood == "error"
+        else ""
+    )
+    mouth = (
+        '<path d="M71 74 Q80 86 89 74 Z" fill="#FBBF24" stroke="#080B16" stroke-width="2"/>'
+        if mood == "success"
+        else ('<path d="M73 79 Q80 73 87 79" stroke="#080B16" stroke-width="2.5" fill="none" stroke-linecap="round"/>' if mood == "error" else '<path d="M73 74 Q80 81 87 74" stroke="#080B16" stroke-width="2.5" fill="none" stroke-linecap="round"/>')
+    )
+    bubble_border = "rgba(251,113,133,0.55)" if mood == "error" else ("rgba(74,222,128,0.55)" if mood == "success" else "rgba(103,232,249,0.38)")
+    bubble_bg = "rgba(251,113,133,0.14)" if mood == "error" else ("rgba(74,222,128,0.14)" if mood == "success" else "rgba(17,24,39,0.88)")
+
+    return (
+        f'<div style="display:flex;flex-direction:column;align-items:center;margin-bottom:0.75rem;">'
+        f'<div style="padding:0.45rem 1rem;border-radius:16px;border:1px solid {bubble_border};background:{bubble_bg};color:#F8FAFC;font-size:0.86rem;font-weight:500;margin-bottom:0.4rem;">{speech}</div>'
+        f'<svg width="144" height="124" viewBox="0 0 160 140" xmlns="http://www.w3.org/2000/svg">'
+        f'{aura}<ellipse cx="80" cy="126" rx="40" ry="8" fill="rgba(0,0,0,0.45)"/>{ears}'
+        f'<rect x="38" y="28" width="84" height="90" rx="40" fill="{body}" stroke="#080B16" stroke-width="4"/>'
+        f'<ellipse cx="80" cy="90" rx="26" ry="22" fill="{belly}" opacity="0.92"/>'
+        f'<circle cx="62" cy="60" r="12" fill="#F8FAFC" stroke="#080B16" stroke-width="2.5"/>'
+        f'<circle cx="98" cy="60" r="12" fill="#F8FAFC" stroke="#080B16" stroke-width="2.5"/>'
+        f'<circle cx="62" cy="60" r="5.5" fill="#0F172A"/><circle cx="98" cy="60" r="5.5" fill="#0F172A"/>'
+        f'<circle cx="63.5" cy="58" r="2" fill="#67E8F9"/><circle cx="99.5" cy="58" r="2" fill="#67E8F9"/>'
+        f'{brow}{mouth}'
+        f'<ellipse cx="44" cy="88" rx="9" ry="11" fill="{belly}" stroke="#080B16" stroke-width="3"/>'
+        f'<ellipse cx="116" cy="88" rx="9" ry="11" fill="{belly}" stroke="#080B16" stroke-width="3"/>'
+        f'</svg></div>'
+    )
+
+
 # --- Authentication View ---
 def render_auth():
+    if "auth_reduce_motion" not in st.session_state:
+        st.session_state.auth_reduce_motion = False
+    if "quest_step" not in st.session_state:
+        st.session_state.quest_step = 1
+    if "quest_buddy" not in st.session_state:
+        st.session_state.quest_buddy = "lumi"
+    if "quest_name" not in st.session_state:
+        st.session_state.quest_name = ""
+    if "quest_subjects" not in st.session_state:
+        st.session_state.quest_subjects = ["Web Dev", "Python"]
+    if "auth_error" not in st.session_state:
+        st.session_state.auth_error = ""
+
+    # Top-right useful Motion toggle (replaces decorative floating icon)
+    _, top_r = st.columns([4.5, 1])
+    with top_r:
+        if st.button("Motion: Reduced" if st.session_state.auth_reduce_motion else "Motion: On", use_container_width=True):
+            st.session_state.auth_reduce_motion = not st.session_state.auth_reduce_motion
+            st.rerun()
+
+    if st.session_state.auth_reduce_motion:
+        st.markdown("<style>.study-bg-layer, .edu-spark-1, .edu-spark-2, .edu-spark-3, .edu-spark-4 { display:none !important; }</style>", unsafe_allow_html=True)
+
     st.markdown(
         """
-        <div style="text-align: center; max-width: 780px; margin: 1.5rem auto 2.25rem auto; padding: 0 1rem; position: relative; z-index: 1;">
+        <div style="text-align: center; max-width: 780px; margin: 0.25rem auto 0.75rem auto; padding: 0 1rem; position: relative; z-index: 1;">
             <div style="position: relative; display: inline-block; margin: 0 auto;">
-                <div role="heading" aria-level="1" class="edu-gradient-text" style="font-size: 4.1rem; line-height: 1.06; margin: 0; letter-spacing: -0.02em; filter: drop-shadow(0 0 30px rgba(155, 123, 255, 0.55));">
+                <div role="heading" aria-level="1" class="edu-gradient-text" style="font-size: 3.7rem; line-height: 1.06; margin: 0; letter-spacing: -0.02em; filter: drop-shadow(0 0 30px rgba(155, 123, 255, 0.55));">
                     Eduverse
                 </div>
-                <span class="edu-spark-1" style="position: absolute; top: -6px; left: -10px; font-size: 1.35rem; color: #FFFFFF; text-shadow: 0 0 12px #56D9EE, 0 0 22px #9B7BFF; pointer-events: none;">✦</span>
-                <span class="edu-spark-2" style="position: absolute; top: 4px; left: 46%; font-size: 1.1rem; color: #56D9EE; text-shadow: 0 0 12px #56D9EE; pointer-events: none;">✧</span>
-                <span class="edu-spark-3" style="position: absolute; top: 6px; right: -10px; font-size: 1.45rem; color: #F17BC4; text-shadow: 0 0 14px #F17BC4, 0 0 24px #9B7BFF; pointer-events: none;">✦</span>
-                <span class="edu-spark-4" style="position: absolute; bottom: 4px; left: 22%; font-size: 0.95rem; color: #F4F6FF; text-shadow: 0 0 10px #9B7BFF; pointer-events: none;">✦</span>
+                <span class="edu-spark-1" style="position: absolute; top: -6px; left: -10px; font-size: 1.25rem; color: #FFFFFF; text-shadow: 0 0 12px #56D9EE; pointer-events: none;">✦</span>
+                <span class="edu-spark-2" style="position: absolute; top: 4px; left: 46%; font-size: 1rem; color: #56D9EE; pointer-events: none;">✧</span>
+                <span class="edu-spark-3" style="position: absolute; top: 6px; right: -10px; font-size: 1.35rem; color: #F17BC4; pointer-events: none;">✦</span>
             </div>
-            <p style="background: linear-gradient(90deg, #56D9EE, #9B7BFF, #F17BC4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.28em; font-size: 0.9rem; font-weight: 700; margin-top: 0.8rem; margin-bottom: 0.95rem;">
+            <p style="background: linear-gradient(90deg, #56D9EE, #9B7BFF, #F17BC4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.28em; font-size: 0.88rem; font-weight: 700; margin-top: 0.5rem;">
                 LEARN. PLAY. PRACTICE. EVOLVE.
             </p>
-            <div style="width: 110px; height: 2px; margin: 0 auto; border-radius: 999px; background: linear-gradient(90deg, transparent, #56D9EE, transparent); opacity: 0.75;"></div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    _, col_center, _ = st.columns([1, 1.35, 1])
+    mood = "error" if st.session_state.auth_error else "idle"
+    speech = st.session_state.auth_error or "Ready to learn? Sign in or start your 3-step Sign-Up Quest!"
+    st.markdown(_render_study_buddy_svg(st.session_state.quest_buddy, mood, speech), unsafe_allow_html=True)
+
+    _, col_center, _ = st.columns([1, 1.45, 1])
     with col_center:
-        tab_login, tab_signup = st.tabs(["Login", "Sign Up"])
+        tab_login, tab_signup = st.tabs(["Login", "Sign Up Quest"])
         with tab_login:
             with st.form("login_form"):
                 email = st.text_input("Email Address", value="alex@eduverse.io")
                 password = st.text_input("Password", type="password", value="Password123!")
-                c1, c2 = st.columns(2)
+                c1, _ = st.columns(2)
                 with c1:
                     st.checkbox("Remember me", value=True)
                 submitted = st.form_submit_button("Login to Eduverse", use_container_width=True)
                 if submitted:
                     if "@" not in email or not password:
-                        st.error("Please enter a valid email and password.")
+                        st.session_state.auth_error = "Enter a valid email and password to unlock the door."
+                        st.rerun()
                     else:
+                        st.session_state.auth_error = ""
                         clean_email = email.strip().lower()
                         if st.session_state.xp == 0 and not st.session_state.completed_lessons and not st.session_state.quiz_history:
                             ach.reset_user_progress(clean_email)
@@ -987,39 +1068,97 @@ def render_auth():
                         )
 
         with tab_signup:
-            with st.form("signup_form"):
-                full_name = st.text_input("Full Name", placeholder="Alex Mercer")
-                new_email = st.text_input("Email Address", placeholder="you@eduverse.io")
-                pw1 = st.text_input("Password", type="password")
-                pw2 = st.text_input("Confirm Password", type="password")
-                terms = st.checkbox("I accept the Terms and Conditions")
-                create_btn = st.form_submit_button("Create Account", use_container_width=True)
-                if create_btn:
-                    if len(full_name.strip()) < 2 or "@" not in new_email:
-                        st.error("Please enter a valid name and email address.")
-                    elif len(pw1) < 6 or pw1 != pw2:
-                        st.error("Passwords must match and be at least 6 characters.")
-                    elif not terms:
-                        st.error("Please accept the Terms and Conditions.")
-                    else:
-                        clean_email = new_email.strip().lower()
-                        ach.reset_user_progress(clean_email)
-                        st.session_state.user_name = full_name.strip()
-                        st.session_state.user_email = clean_email
-                        st.session_state.user_role = "Learner"
-                        st.session_state.xp = 0
-                        st.session_state.daily_xp = 0
-                        st.session_state.streak = 0
-                        st.session_state.skill_coins = 0
-                        st.session_state.challenges_solved = 0
-                        st.session_state.daily_progress = 0
-                        st.session_state.completed_lessons = []
-                        st.session_state.bookmarked_notes = []
-                        st.session_state.unlocked_badges = []
-                        st.session_state.quiz_history = []
-                        st.session_state.skill_requests = []
-                        st.session_state.authenticated = True
+            qstep = st.session_state.quest_step
+            st.caption(f"Quest Progress: Step {qstep} of 3")
+            st.progress(qstep / 3)
+
+            if qstep == 1:
+                buddy_choice = st.pills(
+                    "Choose your Study Buddy",
+                    ["lumi", "pip", "nova"],
+                    default=st.session_state.quest_buddy,
+                    format_func=lambda b: {"lumi": "🦉 Lumi (Owl)", "pip": "🤖 Pip (Astro-Bot)", "nova": "🦊 Nova (Fox)"}[b],
+                ) or "lumi"
+                if buddy_choice != st.session_state.quest_buddy:
+                    st.session_state.quest_buddy = buddy_choice
+                    st.rerun()
+                nick = st.text_input("Your Nickname / Full Name", value=st.session_state.quest_name, placeholder="Alex Mercer")
+                if st.button("Next: Pick Subjects →", type="primary", use_container_width=True):
+                    if len(nick.strip()) < 2:
+                        st.session_state.auth_error = "Your nickname needs at least 2 characters!"
                         st.rerun()
+                    else:
+                        st.session_state.auth_error = ""
+                        st.session_state.quest_name = nick.strip()
+                        st.session_state.quest_step = 2
+                        st.rerun()
+
+            elif qstep == 2:
+                picked = st.pills(
+                    "Tap the Subject Planets you want to explore",
+                    ["Web Dev", "DSA & Algorithms", "AI & ML", "UI/UX Design", "Python", "System Design"],
+                    selection_mode="multi",
+                    default=st.session_state.quest_subjects,
+                )
+                st.session_state.quest_subjects = list(picked) if picked else []
+                b_col, n_col = st.columns(2)
+                with b_col:
+                    if st.button("← Back", use_container_width=True):
+                        st.session_state.quest_step = 1
+                        st.rerun()
+                with n_col:
+                    if st.button("Next: Create Passkey →", type="primary", use_container_width=True):
+                        st.session_state.auth_error = ""
+                        st.session_state.quest_step = 3
+                        st.rerun()
+
+            elif qstep == 3:
+                with st.form("signup_quest_form"):
+                    new_email = st.text_input("Email Address", placeholder="you@eduverse.io")
+                    pw1 = st.text_input("Password (powers up your buddy!)", type="password")
+                    pw2 = st.text_input("Confirm Password", type="password")
+                    terms = st.checkbox("I accept the Terms and Conditions")
+                    b_col, s_col = st.columns([1, 2])
+                    with b_col:
+                        back_clicked = st.form_submit_button("← Back", use_container_width=True)
+                    with s_col:
+                        create_btn = st.form_submit_button("Complete Quest & Enter", use_container_width=True)
+
+                    if back_clicked:
+                        st.session_state.quest_step = 2
+                        st.rerun()
+                    if create_btn:
+                        if "@" not in new_email:
+                            st.session_state.auth_error = "Enter a valid email address."
+                            st.rerun()
+                        elif len(pw1) < 6 or pw1 != pw2:
+                            st.session_state.auth_error = "Passwords must match and be at least 6 characters."
+                            st.rerun()
+                        elif not terms:
+                            st.session_state.auth_error = "Please accept the Terms and Conditions."
+                            st.rerun()
+                        else:
+                            st.session_state.auth_error = ""
+                            clean_email = new_email.strip().lower()
+                            ach.reset_user_progress(clean_email)
+                            st.session_state.user_name = st.session_state.quest_name or "Scholar"
+                            st.session_state.user_email = clean_email
+                            st.session_state.user_role = "Learner"
+                            st.session_state.learn_skills = list(st.session_state.quest_subjects)
+                            st.session_state.xp = 0
+                            st.session_state.daily_xp = 0
+                            st.session_state.streak = 0
+                            st.session_state.skill_coins = 0
+                            st.session_state.challenges_solved = 0
+                            st.session_state.daily_progress = 0
+                            st.session_state.completed_lessons = []
+                            st.session_state.bookmarked_notes = []
+                            st.session_state.unlocked_badges = []
+                            st.session_state.quiz_history = []
+                            st.session_state.skill_requests = []
+                            st.session_state.authenticated = True
+                            st.toast("🏆 First Badge: Quest Starter! Opening Eduverse...")
+                            st.rerun()
 
 
 if not st.session_state.authenticated:
