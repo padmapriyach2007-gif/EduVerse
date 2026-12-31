@@ -1557,9 +1557,10 @@ def render_auth():
             -webkit-text-fill-color: #F4F6FF !important;
             caret-color: #F4F6FF !important;
         }
-        /* Main Buttons (Login, Next, Complete Quest) */
+        /* Primary & Secondary BaseButton selectors for Streamlit 1.40+ */
         div[data-testid="stFormSubmitButton"] button,
-        button[kind="primary"] {
+        button[kind="primary"],
+        button[data-testid="stBaseButton-primary"] {
             position: relative !important;
             overflow: hidden !important;
             height: 52px !important;
@@ -1576,12 +1577,14 @@ def render_auth():
             transition: transform 0.18s ease, box-shadow 0.2s ease !important;
         }
         div[data-testid="stFormSubmitButton"] button *,
-        button[kind="primary"] * {
+        button[kind="primary"] *,
+        button[data-testid="stBaseButton-primary"] * {
             color: #FFFFFF !important;
             font-weight: 700 !important;
         }
         div[data-testid="stFormSubmitButton"] button::after,
-        button[kind="primary"]::after {
+        button[kind="primary"]::after,
+        button[data-testid="stBaseButton-primary"]::after {
             content: "" !important;
             position: absolute !important;
             top: 0; left: -120%; width: 70%; height: 100%;
@@ -1590,35 +1593,43 @@ def render_auth():
             pointer-events: none !important;
         }
         div[data-testid="stFormSubmitButton"] button:hover,
-        button[kind="primary"]:hover {
+        button[kind="primary"]:hover,
+        button[data-testid="stBaseButton-primary"]:hover {
             transform: translateY(-2px) !important;
             box-shadow: 0 12px 28px rgba(90, 216, 236, 0.38) !important;
         }
         div[data-testid="stFormSubmitButton"] button:hover::after,
-        button[kind="primary"]:hover::after {
+        button[kind="primary"]:hover::after,
+        button[data-testid="stBaseButton-primary"]:hover::after {
             left: 140% !important;
         }
         div[data-testid="stFormSubmitButton"] button:active,
-        button[kind="primary"]:active {
+        button[kind="primary"]:active,
+        button[data-testid="stBaseButton-primary"]:active {
             transform: translateY(1px) scale(0.99) !important;
         }
         div[data-testid="stFormSubmitButton"] button:focus-visible,
         button[kind="primary"]:focus-visible,
-        button[kind="secondary"]:focus-visible {
+        button[data-testid="stBaseButton-primary"]:focus-visible,
+        button[kind="secondary"]:focus-visible,
+        button[data-testid="stBaseButton-secondary"]:focus-visible {
             outline: 2px solid #5AD8EC !important;
             outline-offset: 2px !important;
         }
         /* Secondary / Back Button */
-        button[kind="secondary"] {
+        button[kind="secondary"],
+        button[data-testid="stBaseButton-secondary"] {
             height: 52px !important;
             min-height: 52px !important;
+            margin-top: 0.35rem !important;
             border-radius: 14px !important;
             background: transparent !important;
             border: 1.5px solid #9B7BFF !important;
             color: #F4F6FF !important;
             font-weight: 600 !important;
         }
-        button[kind="secondary"]:hover {
+        button[kind="secondary"]:hover,
+        button[data-testid="stBaseButton-secondary"]:hover {
             background: rgba(155, 123, 255, 0.14) !important;
             border-color: #5AD8EC !important;
         }
@@ -1645,23 +1656,6 @@ def render_auth():
         div[data-testid="stColumn"]:has(.buddy-card-item):hover .buddy-card-item {
             transform: translateY(-2px);
             border-color: #9B7BFF !important;
-        }
-        /* Balanced 3-column grid for Top Courses pills */
-        div[data-testid="stPills"] div[role="listbox"],
-        div[data-testid="stPills"] > div > div {
-            display: grid !important;
-            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-            gap: 8px !important;
-            width: 100% !important;
-        }
-        div[data-testid="stPills"] button {
-            width: 100% !important;
-            justify-content: center !important;
-            border-radius: 12px !important;
-            padding: 8px 10px !important;
-            white-space: nowrap !important;
-            overflow: hidden !important;
-            text-overflow: ellipsis !important;
         }
         button:disabled {
             background: #262C4A !important;
@@ -1787,25 +1781,33 @@ def render_auth():
                         st.rerun()
 
             elif qstep == 2:
+                st.markdown('<p style="color:#AAB2D0;font-size:0.88rem;font-weight:600;margin:0 0 0.35rem 0;">Top Courses (select one or more)</p>', unsafe_allow_html=True)
                 top_courses = ["Web Dev", "DSA & Algorithms", "AI & ML", "UI/UX Design", "Python", "System Design"]
-                preset_defaults = [s for s in st.session_state.quest_subjects if s in top_courses]
-                picked = st.pills(
-                    "Top Courses (select one or more)",
-                    top_courses,
-                    selection_mode="multi",
-                    default=preset_defaults,
-                )
+                for row_start in (0, 3):
+                    r_cols = st.columns(3)
+                    for idx, course in enumerate(top_courses[row_start:row_start + 3]):
+                        is_on = course in st.session_state.quest_subjects
+                        with r_cols[idx]:
+                            if st.button(
+                                f"✓ {course}" if is_on else course,
+                                key=f"course_pick_{course}",
+                                type="primary" if is_on else "secondary",
+                                use_container_width=True,
+                            ):
+                                if is_on:
+                                    st.session_state.quest_subjects = [s for s in st.session_state.quest_subjects if s != course]
+                                else:
+                                    st.session_state.quest_subjects = st.session_state.quest_subjects + [course]
+                                st.rerun()
                 custom_course = st.text_input(
                     "Write your preferred course",
                     value=st.session_state.quest_custom_course,
                     placeholder="e.g., Cloud & DevOps, Robotics, Cybersecurity...",
                 )
                 st.session_state.quest_custom_course = custom_course
-                merged = list(picked) if picked else []
                 for extra in [c.strip() for c in custom_course.split(",") if c.strip()]:
-                    if extra not in merged:
-                        merged.append(extra)
-                st.session_state.quest_subjects = merged
+                    if extra not in st.session_state.quest_subjects:
+                        st.session_state.quest_subjects.append(extra)
                 b_col, n_col = st.columns(2)
                 with b_col:
                     if st.button("← Back", use_container_width=True):
