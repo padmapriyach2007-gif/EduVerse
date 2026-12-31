@@ -1458,8 +1458,8 @@ def render_auth():
         <style>
         header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important; background: transparent !important; }
         .main .block-container { padding-top: 0.45rem !important; padding-bottom: 0.4rem !important; }
-        [data-testid="stVerticalBlock"] { gap: 0.3rem !important; }
-        div[data-testid="stForm"] { padding: 0.85rem 1.15rem !important; }
+        [data-testid="stVerticalBlock"] { gap: 0.5rem !important; }
+        div[data-testid="stForm"] { padding: 0.95rem 1.2rem !important; }
         iframe[title="streamlit_components_v1.html_v1"] { margin-bottom: -6px !important; }
         @media (min-height: 640px) {
             html, body, [data-testid="stAppViewContainer"] { overflow: hidden !important; height: 100vh !important; }
@@ -1525,19 +1525,21 @@ def render_auth():
             overflow: hidden !important;
             height: 52px !important;
             min-height: 52px !important;
+            margin-top: 0.35rem !important;
             border-radius: 14px !important;
             border: none !important;
             background: linear-gradient(135deg, #9B7BFF 0%, #5AD8EC 100%) !important;
-            color: #0B1020 !important;
-            font-weight: 800 !important;
+            color: #FFFFFF !important;
+            font-weight: 700 !important;
             font-size: 0.98rem !important;
+            text-shadow: 0 1px 2px rgba(11, 16, 32, 0.35) !important;
             box-shadow: 0 8px 22px rgba(155, 123, 255, 0.32) !important;
             transition: transform 0.18s ease, box-shadow 0.2s ease !important;
         }
         div[data-testid="stFormSubmitButton"] button *,
         button[kind="primary"] * {
-            color: #0B1020 !important;
-            font-weight: 800 !important;
+            color: #FFFFFF !important;
+            font-weight: 700 !important;
         }
         div[data-testid="stFormSubmitButton"] button::after,
         button[kind="primary"]::after {
@@ -1655,8 +1657,8 @@ def render_auth():
                 for s, lbl in dot_labels
             )
             st.markdown(
-                f'<div style="margin-bottom:0.55rem;">'
-                f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">{dots_html}</div>'
+                f'<div style="margin-bottom:0.95rem;">'
+                f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">{dots_html}</div>'
                 f'<div style="height:6px;border-radius:999px;background:#171D33;border:1px solid #3A4270;overflow:hidden;">'
                 f'<div style="height:100%;width:{pct}%;border-radius:999px;background:linear-gradient(90deg,#9B7BFF,#5AD8EC);transition:width 0.3s ease;"></div>'
                 f'</div></div>',

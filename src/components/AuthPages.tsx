@@ -473,7 +473,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
                   className="edu-btn-main w-full text-sm sm:text-base flex items-center justify-center gap-2"
                 >
                   {(loading || portalOpen) && (
-                    <span className="h-4 w-4 rounded-full border-2 border-[#0B1020]/30 border-t-[#0B1020] animate-spin" />
+                    <span className="h-4 w-4 rounded-full border-2 border-white/35 border-t-white animate-spin" />
                   )}
                   <span>{portalOpen || loading ? 'Entering...' : 'Login to Eduverse'}</span>
                   {!loading && !portalOpen && <ArrowRight className="h-4 w-4" />}
@@ -733,7 +733,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
                       className="edu-btn-main flex-1 text-sm flex items-center justify-center gap-2"
                     >
                       {(loading || portalOpen) ? (
-                        <span className="h-4 w-4 rounded-full border-2 border-[#0B1020]/30 border-t-[#0B1020] animate-spin" />
+                        <span className="h-4 w-4 rounded-full border-2 border-white/35 border-t-white animate-spin" />
                       ) : (
                         <Sparkles className="h-4 w-4" />
                       )}
