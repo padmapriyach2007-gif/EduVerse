@@ -1002,7 +1002,6 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
           <circle cx="99" cy="62" r="2" fill="#FFF"/>
         </svg>
       </div>
-      <script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js"></script>
       <script>
       (function () {{
         const stage = document.getElementById('stage');
@@ -1017,26 +1016,31 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
           fallback.style.display = 'block';
         }}
 
-        if (typeof THREE === 'undefined') {{
-          showFallback();
-          return;
-        }}
+        function bootThree() {{
+          if (typeof THREE === 'undefined') {{
+            showFallback();
+            return;
+          }}
 
-        let renderer;
-        try {{
-          renderer = new THREE.WebGLRenderer({{ antialias: true, alpha: true, powerPreference: 'high-performance' }});
-        }} catch (e) {{
-          showFallback();
-          return;
-        }}
+          let renderer;
+          try {{
+            renderer = new THREE.WebGLRenderer({{ antialias: true, alpha: true, powerPreference: 'high-performance' }});
+          }} catch (e) {{
+            showFallback();
+            return;
+          }}
 
-        const W = 180, H = 136;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(W, H);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.08;
-        stage.appendChild(renderer.domElement);
+          const W = 180, H = 136;
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(W, H);
+          if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {{
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+          }} else if (THREE.sRGBEncoding) {{
+            renderer.outputEncoding = THREE.sRGBEncoding;
+          }}
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.08;
+          stage.appendChild(renderer.domElement);
 
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(34, W / H, 0.1, 30);
@@ -1228,7 +1232,13 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
         let twitchEnd = 0;
         let twitchSide = 1;
 
+        let talkUntil = performance.now() + 1800;
+        let lastBubbleText = defaultSpeech;
         function setBubble(text, cls) {{
+          if (text !== lastBubbleText) {{
+            lastBubbleText = text;
+            talkUntil = performance.now() + 1800;
+          }}
           bubble.textContent = text;
           bubble.className = 'bubble' + (cls ? ' ' + cls : '');
         }}
@@ -1237,7 +1247,7 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
           lastActivity = performance.now();
           if (isSleepy) {{
             isSleepy = false;
-            setBubble("I'm awake! Let's keep learning ✨", '');
+            setBubble("Oh, I'm up! What did I miss? Ready when you are!", '');
           }}
         }}
 
@@ -1268,11 +1278,11 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
               trackedPwInput = el;
               activeKind = 'password';
               mood = el.type === 'text' ? 'password-peek' : 'password';
-              setBubble(mood === 'password-peek' ? 'Peeking while you check your password! 👀' : 'Not looking! Your password is safe 🙈', '');
+              setBubble(mood === 'password-peek' ? 'Checking for a typo? I will just take a tiny peek!' : "I'm covering my eyes — go ahead, your secret is safe with me!", '');
             }} else if (aria.includes('email')) {{
               activeKind = 'email';
               mood = 'email';
-              setBubble('Typing your email... I am all ears!', '');
+              setBubble('Sure thing! Type your email right there and I will check it.', '');
             }}
           }}, true);
 
@@ -1296,7 +1306,7 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
               const ok = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(el.value || '');
               if (ok && !lastValidEmail) {{
                 nodUntil = performance.now() + 900;
-                setBubble('Nice! That email looks valid ✓', '');
+                setBubble('Awesome, that email looks good! Now pop in your password.', '');
               }}
               lastValidEmail = ok;
             }}
@@ -1308,7 +1318,7 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
             if (trackedPwInput && activeKind === 'password') {{
               setTimeout(() => {{
                 mood = trackedPwInput.type === 'text' ? 'password-peek' : 'password';
-                setBubble(mood === 'password-peek' ? 'Peeking while you check your password! 👀' : 'Not looking! Your password is safe 🙈', '');
+                setBubble(mood === 'password-peek' ? 'Checking for a typo? I will just take a tiny peek!' : "I'm covering my eyes — go ahead, your secret is safe with me!", '');
               }}, 30);
             }}
           }}, true);
@@ -1329,7 +1339,7 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
           if (!isSleepy && mood === 'idle' && now - lastActivity > 30000) {{
             isSleepy = true;
             currentAction = 'none';
-            setBubble('Zzz... getting sleepy. Move to wake me!', '');
+            setBubble('Yawn... getting a bit sleepy here. Move or tap if you need me!', '');
           }}
 
           if (!isSleepy && mood === 'idle' && now > actionEnd) {{
@@ -1340,17 +1350,24 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
             if (now > nextActionAt && !reduceMotion) {{
               const choices = ['look', 'wave', 'stretch', 'read', 'hop'];
               currentAction = choices[Math.floor(Math.random() * choices.length)];
-              actionEnd = now + (currentAction === 'hop' ? 1200 : 2800);
+              actionEnd = now + (currentAction === 'hop' ? 1200 : 3200);
               nextActionAt = now + 5200 + Math.random() * 4200;
               tinyBook.visible = currentAction === 'read';
-              if (currentAction === 'wave') setBubble('You got this! 👋', '');
-              else if (currentAction === 'read') setBubble('Reviewing study notes... 📖', '');
-              else if (currentAction === 'stretch') setBubble('Quick stretch break!', '');
-              else if (currentAction === 'hop') setBubble('Ready when you are! ✨', '');
-              else setBubble(defaultSpeech, '');
+              if (currentAction === 'wave') setBubble('Hey! Take your time — I am right here with you.', '');
+              else if (currentAction === 'read') setBubble('Ooh, I was just reading ahead in your notes — looks fun!', '');
+              else if (currentAction === 'stretch') setBubble('Quick stretch! Sitting too long is tough on the shoulders.', '');
+              else if (currentAction === 'hop') setBubble('By the way, what are we learning today? Let us dive in!', '');
+              else setBubble('Just looking around... let me know when you are ready!', '');
             }}
           }} else if (mood !== 'idle') {{
             tinyBook.visible = false;
+          }}
+
+          // Talking mouth animation when speaking
+          if (now < talkUntil && !reduceMotion) {{
+            smile.scale.y = 0.7 + Math.abs(Math.sin(t * 16)) * 1.1;
+          }} else {{
+            smile.scale.y += (1 - smile.scale.y) * 0.2;
           }}
 
           const breath = Math.sin(t * 2.2) * 0.028 * mScale;
@@ -1438,6 +1455,20 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
           rafId = requestAnimationFrame(animate);
         }}
         rafId = requestAnimationFrame(animate);
+        }}
+
+        // Load UMD Three.js 0.149.0 (with unpkg fallback) so 3D renders reliably
+        const s1 = document.createElement('script');
+        s1.src = 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js';
+        s1.onload = bootThree;
+        s1.onerror = function () {{
+          const s2 = document.createElement('script');
+          s2.src = 'https://unpkg.com/three@0.149.0/build/three.min.js';
+          s2.onload = bootThree;
+          s2.onerror = showFallback;
+          document.head.appendChild(s2);
+        }};
+        document.head.appendChild(s1);
       }})();
       </script>
     </body>
@@ -1622,7 +1653,7 @@ def render_auth():
     )
 
     mood = "error" if st.session_state.auth_error else "idle"
-    speech = st.session_state.auth_error or "Hey there! Ready to learn? ✨"
+    speech = st.session_state.auth_error or "Hey! Good to see you — ready for a quick study session?"
     _render_study_buddy_3d(st.session_state.quest_buddy, mood, speech)
 
     _, col_center, _ = st.columns([1, 1.45, 1])

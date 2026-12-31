@@ -440,7 +440,7 @@ export const StudyBuddyMascot: React.FC<StudyBuddyMascotProps> = ({
       if (!isSleepy && s.mood === 'idle' && now - s.lastActivity > 30000) {
         isSleepy = true;
         currentAction = 'none';
-        setAutoSpeech('Zzz... getting sleepy. Move to wake me!');
+        setAutoSpeech('Yawn... getting a bit sleepy here. Move or tap if you need me!');
       }
 
       // Random idle action scheduler
@@ -452,17 +452,24 @@ export const StudyBuddyMascot: React.FC<StudyBuddyMascotProps> = ({
         if (now > nextActionAt && !s.reduceMotion) {
           const choices: IdleAction[] = ['look', 'wave', 'stretch', 'read', 'hop'];
           currentAction = choices[Math.floor(Math.random() * choices.length)];
-          actionEnd = now + (currentAction === 'hop' ? 1200 : 2800);
+          actionEnd = now + (currentAction === 'hop' ? 1200 : 3200);
           nextActionAt = now + 5200 + Math.random() * 4200;
           tinyBook.visible = currentAction === 'read';
-          if (currentAction === 'wave') setAutoSpeech('You got this! 👋');
-          else if (currentAction === 'read') setAutoSpeech('Reviewing study notes... 📖');
-          else if (currentAction === 'stretch') setAutoSpeech('Quick stretch break!');
-          else if (currentAction === 'hop') setAutoSpeech('Ready when you are! ✨');
-          else setAutoSpeech('Guarding the Eduverse door...');
+          if (currentAction === 'wave') setAutoSpeech('Hey! Take your time — I am right here with you.');
+          else if (currentAction === 'read') setAutoSpeech('Ooh, I was just reading ahead in your notes — looks fun!');
+          else if (currentAction === 'stretch') setAutoSpeech('Quick stretch! Sitting too long is tough on the shoulders.');
+          else if (currentAction === 'hop') setAutoSpeech('By the way, what are we learning today? Let us dive in!');
+          else setAutoSpeech('Just looking around... let me know when you are ready!');
         }
       } else if (s.mood !== 'idle') {
         tinyBook.visible = false;
+      }
+
+      // Talking mouth animation when speaking
+      if (currentAction !== 'none' && !s.reduceMotion) {
+        smile.scale.y = 0.7 + Math.abs(Math.sin(t * 14)) * 0.9;
+      } else {
+        smile.scale.y = THREE.MathUtils.lerp(smile.scale.y, 1, 0.2);
       }
 
       // Breathing
