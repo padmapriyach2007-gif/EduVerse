@@ -926,6 +926,12 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
     )
     is_err = "true" if mood == "error" else "false"
     is_ok = "true" if mood == "success" else "false"
+    buddy_colors = {
+        "lumi": ("0xf472b6", "0xfdf2f8", "0xfbcfe8", "#F472B6", "#FDF2F8"),
+        "pip": ("0x38bdf8", "0xe0f2fe", "0x7dd3fc", "#38BDF8", "#E0F2FE"),
+        "nova": ("0xa78bfa", "0xede9fe", "0xc4b5fd", "#A78BFA", "#EDE9FE"),
+    }
+    c_body, c_belly, c_ear, hex_body, hex_belly = buddy_colors.get(buddy, buddy_colors["lumi"])
     html = f"""
     <!DOCTYPE html>
     <html>
@@ -984,10 +990,10 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
       <div id="stage">
         <svg id="fallback-svg" width="160" height="140" viewBox="0 0 160 140" role="img" aria-label="Eduverse Study Buddy">
           <ellipse cx="80" cy="126" rx="40" ry="8" fill="rgba(0,0,0,0.45)"/>
-          <path d="M44 42 L34 16 L60 32 Z" fill="#F472B6" stroke="#080B16" stroke-width="3"/>
-          <path d="M116 42 L126 16 L100 32 Z" fill="#F472B6" stroke="#080B16" stroke-width="3"/>
-          <circle cx="80" cy="76" r="44" fill="#F472B6" stroke="#080B16" stroke-width="3.5"/>
-          <ellipse cx="80" cy="90" rx="26" ry="22" fill="#FDF2F8"/>
+          <path d="M44 42 L34 16 L60 32 Z" fill="{hex_body}" stroke="#080B16" stroke-width="3"/>
+          <path d="M116 42 L126 16 L100 32 Z" fill="{hex_body}" stroke="#080B16" stroke-width="3"/>
+          <circle cx="80" cy="76" r="44" fill="{hex_body}" stroke="#080B16" stroke-width="3.5"/>
+          <ellipse cx="80" cy="90" rx="26" ry="22" fill="{hex_belly}"/>
           <circle cx="63" cy="64" r="11" fill="#FFF"/>
           <circle cx="97" cy="64" r="11" fill="#FFF"/>
           <circle cx="63" cy="64" r="5.5" fill="#0F172A"/>
@@ -1084,15 +1090,15 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
 
         const {{ bumpMap, roughnessMap }} = makeVelvetTextures();
         const bodyMat = new THREE.MeshPhysicalMaterial({{
-          color: 0xf472b6, roughness: 0.78, metalness: 0.0,
-          sheen: 0.85, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xfbcfe8),
+          color: {c_body}, roughness: 0.78, metalness: 0.0,
+          sheen: 0.85, sheenRoughness: 0.55, sheenColor: new THREE.Color({c_ear}),
           bumpMap, bumpScale: 0.015, roughnessMap
         }});
         const bellyMat = new THREE.MeshPhysicalMaterial({{
-          color: 0xfdf2f8, roughness: 0.82, sheen: 0.7, sheenRoughness: 0.6,
+          color: {c_belly}, roughness: 0.82, sheen: 0.7, sheenRoughness: 0.6,
           sheenColor: new THREE.Color(0xffffff), bumpMap, bumpScale: 0.01
         }});
-        const earInnerMat = new THREE.MeshStandardMaterial({{ color: 0xfbcfe8, roughness: 0.7 }});
+        const earInnerMat = new THREE.MeshStandardMaterial({{ color: {c_ear}, roughness: 0.7 }});
         const scleraMat = new THREE.MeshPhysicalMaterial({{ color: 0xffffff, roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.05 }});
         const irisMat = new THREE.MeshPhysicalMaterial({{ color: 0x0f172a, roughness: 0.04, clearcoat: 1.0, clearcoatRoughness: 0.02 }});
         const catchMat = new THREE.MeshBasicMaterial({{ color: 0xffffff }});
@@ -1666,15 +1672,35 @@ def render_auth():
             )
 
             if qstep == 1:
-                buddy_choice = st.pills(
-                    "Choose your Study Buddy",
-                    ["lumi", "pip", "nova"],
-                    default=st.session_state.quest_buddy,
-                    format_func=lambda b: {"lumi": "🦉 Lumi (Owl)", "pip": "🤖 Pip (Astro-Bot)", "nova": "🦊 Nova (Fox)"}[b],
-                ) or "lumi"
-                if buddy_choice != st.session_state.quest_buddy:
-                    st.session_state.quest_buddy = buddy_choice
-                    st.rerun()
+                st.markdown('<p style="color:#AAB2D0;font-size:0.88rem;font-weight:600;margin:0 0 0.35rem 0;">Choose your Study Buddy</p>', unsafe_allow_html=True)
+                buddy_cards = [
+                    ("lumi", "#F472B6", "#FDF2F8", '<path d="M22 28 L14 8 L34 20 Z" fill="#F472B6" stroke="#0B1020" stroke-width="2.5"/><path d="M58 28 L66 8 L46 20 Z" fill="#F472B6" stroke="#0B1020" stroke-width="2.5"/>'),
+                    ("pip", "#38BDF8", "#E0F2FE", '<line x1="40" y1="16" x2="40" y2="5" stroke="#5AD8EC" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="5" r="4" fill="#5AD8EC"/>'),
+                    ("nova", "#A78BFA", "#EDE9FE", '<path d="M20 30 L12 6 L34 19 Z" fill="#A78BFA" stroke="#0B1020" stroke-width="2.5"/><path d="M60 30 L68 6 L46 19 Z" fill="#A78BFA" stroke="#0B1020" stroke-width="2.5"/>'),
+                ]
+                b_cols = st.columns(3)
+                for idx, (bid, b_col, b_belly, b_ears) in enumerate(buddy_cards):
+                    is_sel = st.session_state.quest_buddy == bid
+                    border_css = "2px solid #5AD8EC" if is_sel else "1.5px solid #3A4270"
+                    bg_css = "rgba(90, 216, 236, 0.14)" if is_sel else "#171D33"
+                    shadow_css = "0 0 18px rgba(90, 216, 236, 0.28)" if is_sel else "none"
+                    with b_cols[idx]:
+                        st.markdown(
+                            f'<div style="display:flex;justify-content:center;align-items:center;padding:8px 4px;border-radius:14px;border:{border_css};background:{bg_css};box-shadow:{shadow_css};margin-bottom:4px;">'
+                            f'<svg width="64" height="58" viewBox="0 0 80 72" xmlns="http://www.w3.org/2000/svg">'
+                            f'{b_ears}'
+                            f'<circle cx="40" cy="40" r="24" fill="{b_col}" stroke="#0B1020" stroke-width="2.5"/>'
+                            f'<ellipse cx="40" cy="47" rx="14" ry="11" fill="{b_belly}"/>'
+                            f'<circle cx="31" cy="34" r="5.5" fill="#FFF"/><circle cx="49" cy="34" r="5.5" fill="#FFF"/>'
+                            f'<circle cx="31" cy="34" r="2.8" fill="#0F172A"/><circle cx="49" cy="34" r="2.8" fill="#0F172A"/>'
+                            f'<circle cx="32" cy="33" r="1.1" fill="#FFF"/><circle cx="50" cy="33" r="1.1" fill="#FFF"/>'
+                            f'<path d="M36 42 Q40 46 44 42" stroke="#0B1020" stroke-width="2" fill="none" stroke-linecap="round"/>'
+                            f'</svg></div>',
+                            unsafe_allow_html=True,
+                        )
+                        if st.button("✓" if is_sel else "Select", key=f"pick_{bid}", use_container_width=True):
+                            st.session_state.quest_buddy = bid
+                            st.rerun()
                 nick = st.text_input("Your Nickname / Full Name", value=st.session_state.quest_name, placeholder="Alex Mercer")
                 if st.button("Next: Pick Subjects →", type="primary", use_container_width=True):
                     if len(nick.strip()) < 2:

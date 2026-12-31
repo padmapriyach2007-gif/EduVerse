@@ -501,25 +501,47 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
               {questStep === 1 && (
                 <div className="space-y-4">
                   <div>
-                    <p className="text-sm font-medium text-[#F8FAFC] mb-2">Choose your Study Buddy</p>
+                    <p className="text-sm font-medium text-[#AAB2D0] mb-2">Choose your Study Buddy</p>
                     <div className="grid grid-cols-3 gap-2.5">
                       {[
-                        { id: 'lumi' as BuddyId, name: 'Lumi', role: 'Owl' },
-                        { id: 'pip' as BuddyId, name: 'Pip', role: 'Astro-Bot' },
-                        { id: 'nova' as BuddyId, name: 'Nova', role: 'Fox' },
+                        { id: 'lumi' as BuddyId, label: 'Pink Plush Buddy', body: '#F472B6', belly: '#FDF2F8', ears: 'pointed' },
+                        { id: 'pip' as BuddyId, label: 'Cyan Astro Buddy', body: '#38BDF8', belly: '#E0F2FE', ears: 'antenna' },
+                        { id: 'nova' as BuddyId, label: 'Violet Fox Buddy', body: '#A78BFA', belly: '#EDE9FE', ears: 'fox' },
                       ].map((b) => (
                         <button
                           key={b.id}
                           type="button"
+                          aria-label={b.label}
+                          aria-pressed={buddy === b.id}
                           onClick={() => setBuddy(b.id)}
-                          className={`rounded-xl border p-3 text-center transition ${
+                          className={`rounded-2xl border p-2.5 flex items-center justify-center transition ${
                             buddy === b.id
-                              ? 'border-[#67E8F9] bg-[#67E8F9]/15 text-[#F8FAFC]'
-                              : 'border-white/10 bg-[#080B16]/70 text-[#CBD5E1] hover:border-white/25'
+                              ? 'border-[#5AD8EC] bg-[#5AD8EC]/15 shadow-[0_0_16px_rgba(90,216,236,0.28)]'
+                              : 'border-[#3A4270] bg-[#171D33] hover:border-[#9B7BFF]'
                           }`}
                         >
-                          <p className="font-bold text-sm">{b.name}</p>
-                          <p className="text-xs text-[#AAB6C8]">{b.role}</p>
+                          <svg width="58" height="52" viewBox="0 0 80 72" aria-hidden="true">
+                            {b.ears === 'antenna' ? (
+                              <>
+                                <line x1="40" y1="16" x2="40" y2="5" stroke="#5AD8EC" strokeWidth="3" strokeLinecap="round" />
+                                <circle cx="40" cy="5" r="4" fill="#5AD8EC" />
+                              </>
+                            ) : (
+                              <>
+                                <path d="M22 28 L14 8 L34 20 Z" fill={b.body} stroke="#0B1020" strokeWidth="2.5" />
+                                <path d="M58 28 L66 8 L46 20 Z" fill={b.body} stroke="#0B1020" strokeWidth="2.5" />
+                              </>
+                            )}
+                            <circle cx="40" cy="40" r="24" fill={b.body} stroke="#0B1020" strokeWidth="2.5" />
+                            <ellipse cx="40" cy="47" rx="14" ry="11" fill={b.belly} />
+                            <circle cx="31" cy="34" r="5.5" fill="#FFF" />
+                            <circle cx="49" cy="34" r="5.5" fill="#FFF" />
+                            <circle cx="31" cy="34" r="2.8" fill="#0F172A" />
+                            <circle cx="49" cy="34" r="2.8" fill="#0F172A" />
+                            <circle cx="32" cy="33" r="1.1" fill="#FFF" />
+                            <circle cx="50" cy="33" r="1.1" fill="#FFF" />
+                            <path d="M36 42 Q40 46 44 42" stroke="#0B1020" strokeWidth="2" fill="none" strokeLinecap="round" />
+                          </svg>
                         </button>
                       ))}
                     </div>
