@@ -85,7 +85,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
   const [questBadgeAwarded, setQuestBadgeAwarded] = useState(false);
 
   // Accessibility & UI controls (sound OFF by default; respects OS reduced-motion)
-  const [reduceMotion, setReduceMotion] = useState(() =>
+  const [reduceMotion] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   );
   const [soundEnabled, setSoundEnabled] = useState(false);
@@ -264,16 +264,8 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
     <div className="relative min-h-screen w-full overflow-hidden bg-transparent flex flex-col items-center justify-center p-4 sm:p-6">
       {!reduceMotion && <StudyBackground />}
 
-      {/* Top-Right Accessibility Controls (Sound OFF by default + Reduce Motion) */}
+      {/* Top-Right Sound Control (OFF by default) */}
       <div className="fixed top-4 right-4 z-30 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setReduceMotion((v) => !v)}
-          aria-pressed={reduceMotion}
-          className="rounded-xl border border-white/15 bg-[#101629]/85 backdrop-blur-md px-3 py-1.5 text-xs font-medium text-[#CBD5E1] hover:border-[#67E8F9]/50 hover:text-[#F8FAFC] transition"
-        >
-          {reduceMotion ? 'Motion: Reduced' : 'Motion: On'}
-        </button>
         <button
           type="button"
           onClick={() => setSoundEnabled((v) => !v)}

@@ -971,8 +971,6 @@ def _render_study_buddy_svg(buddy: str, mood: str, speech: str, power_level: int
 
 # --- Authentication View ---
 def render_auth():
-    if "auth_reduce_motion" not in st.session_state:
-        st.session_state.auth_reduce_motion = False
     if "quest_step" not in st.session_state:
         st.session_state.quest_step = 1
     if "quest_buddy" not in st.session_state:
@@ -983,16 +981,6 @@ def render_auth():
         st.session_state.quest_subjects = ["Web Dev", "Python"]
     if "auth_error" not in st.session_state:
         st.session_state.auth_error = ""
-
-    # Top-right useful Motion toggle (replaces decorative floating icon)
-    _, top_r = st.columns([4.5, 1])
-    with top_r:
-        if st.button("Motion: Reduced" if st.session_state.auth_reduce_motion else "Motion: On", use_container_width=True):
-            st.session_state.auth_reduce_motion = not st.session_state.auth_reduce_motion
-            st.rerun()
-
-    if st.session_state.auth_reduce_motion:
-        st.markdown("<style>.study-bg-layer, .edu-spark-1, .edu-spark-2, .edu-spark-3, .edu-spark-4 { display:none !important; }</style>", unsafe_allow_html=True)
 
     st.markdown(
         """
