@@ -6,4 +6,5 @@ server/data/
 __pycache__/
 *.pyc
 .streamlit/user_settings.json
+.streamlit/secrets.toml
 .streamlit/*.db
