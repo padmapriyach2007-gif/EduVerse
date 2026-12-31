@@ -1620,6 +1620,30 @@ def render_auth():
             background: rgba(155, 123, 255, 0.14) !important;
             border-color: #5AD8EC !important;
         }
+        /* Clickable Cartoon Character Cards (no separate Select button) */
+        div[data-testid="stColumn"]:has(.buddy-card-item) > div > div[data-testid="stVerticalBlock"] {
+            position: relative !important;
+            gap: 0 !important;
+        }
+        div[data-testid="stColumn"]:has(.buddy-card-item) div[data-testid="stButton"] {
+            position: absolute !important;
+            inset: 0 !important;
+            z-index: 10 !important;
+            margin: 0 !important;
+        }
+        div[data-testid="stColumn"]:has(.buddy-card-item) div[data-testid="stButton"] button {
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 76px !important;
+            opacity: 0 !important;
+            cursor: pointer !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        div[data-testid="stColumn"]:has(.buddy-card-item):hover .buddy-card-item {
+            transform: translateY(-2px);
+            border-color: #9B7BFF !important;
+        }
         button:disabled {
             background: #262C4A !important;
             color: #AAB2D0 !important;
@@ -1717,7 +1741,7 @@ def render_auth():
                     shadow_css = "0 0 18px rgba(90, 216, 236, 0.28)" if is_sel else "none"
                     with b_cols[idx]:
                         st.markdown(
-                            f'<div style="display:flex;justify-content:center;align-items:center;padding:8px 4px;border-radius:14px;border:{border_css};background:{bg_css};box-shadow:{shadow_css};margin-bottom:4px;">'
+                            f'<div class="buddy-card-item" style="display:flex;justify-content:center;align-items:center;padding:8px 4px;border-radius:14px;border:{border_css};background:{bg_css};box-shadow:{shadow_css};transition:transform 0.16s ease, border-color 0.16s ease;">'
                             f'<svg width="64" height="58" viewBox="0 0 80 72" xmlns="http://www.w3.org/2000/svg">'
                             f'{b_ears}'
                             f'<circle cx="40" cy="40" r="24" fill="{b_col}" stroke="#0B1020" stroke-width="2.5"/>'
@@ -1729,7 +1753,7 @@ def render_auth():
                             f'</svg></div>',
                             unsafe_allow_html=True,
                         )
-                        if st.button("✓" if is_sel else "Select", key=f"pick_{bid}", use_container_width=True):
+                        if st.button(f"Select {bid}", key=f"pick_{bid}", use_container_width=True):
                             st.session_state.quest_buddy = bid
                             st.rerun()
                 nick = st.text_input("Your Nickname / Full Name", value=st.session_state.quest_name, placeholder="Alex Mercer")
