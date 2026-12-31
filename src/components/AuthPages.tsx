@@ -297,6 +297,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
           powerLevel={mode === 'signup' ? passwordStrength : 0}
           speech={mascotSpeech}
           reduceMotion={reduceMotion}
+          emailValid={/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)}
         />
 
         {/* Auth Card */}

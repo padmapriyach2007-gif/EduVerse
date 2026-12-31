@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
 import achievements_engine as ach
 import avatar_studio as av
 
@@ -915,58 +916,528 @@ if st.session_state.authenticated:
     )
 
 
-# --- Study Buddy Mascot SVG ---
-def _render_study_buddy_svg(buddy: str, mood: str, speech: str, power_level: int = 0) -> str:
-    palettes = {
-        "lumi": ("#7C3AED", "#EDE9FE", "#67E8F9"),
-        "pip": ("#0284C7", "#E0F2FE", "#A78BFA"),
-        "nova": ("#DB2777", "#FCE7F3", "#67E8F9"),
-    }
-    body, belly, accent = palettes.get(buddy, palettes["lumi"])
-    ears = ""
-    if buddy == "lumi":
-        ears = f'<path d="M44 40 L34 20 L56 32 Z" fill="{body}" stroke="#080B16" stroke-width="3"/><path d="M116 40 L126 20 L104 32 Z" fill="{body}" stroke="#080B16" stroke-width="3"/>'
-    elif buddy == "nova":
-        ears = f'<path d="M42 42 L32 16 L60 32 Z" fill="{body}" stroke="#080B16" stroke-width="3"/><path d="M118 42 L128 16 L100 32 Z" fill="{body}" stroke="#080B16" stroke-width="3"/>'
-    else:
-        ears = f'<line x1="80" y1="28" x2="80" y2="14" stroke="#67E8F9" stroke-width="3.5" stroke-linecap="round"/><circle cx="80" cy="12" r="5" fill="#67E8F9"/>'
+# --- Living 3D Study Buddy (Three.js + Static SVG Fallback) ---
+def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = "") -> None:
+    safe_speech = (
+        speech.replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
+    is_err = "true" if mood == "error" else "false"
+    is_ok = "true" if mood == "success" else "false"
+    html = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8" />
+      <style>
+        * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+        html, body {{
+          background: transparent;
+          overflow: hidden;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          height: 250px;
+          user-select: none;
+        }}
+        .bubble {{
+          max-width: 420px;
+          padding: 8px 16px;
+          border-radius: 16px;
+          font-size: 13.5px;
+          font-weight: 500;
+          text-align: center;
+          color: #F8FAFC;
+          background: rgba(17, 24, 39, 0.9);
+          border: 1px solid rgba(103, 232, 249, 0.38);
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+          margin-bottom: 4px;
+          transition: all 0.25s ease;
+        }}
+        .bubble.error {{
+          border-color: rgba(251, 113, 133, 0.6);
+          background: rgba(251, 113, 133, 0.16);
+          color: #FFE4E6;
+        }}
+        .bubble.success {{
+          border-color: rgba(74, 222, 128, 0.6);
+          background: rgba(74, 222, 128, 0.16);
+          color: #DCFCE7;
+        }}
+        #stage {{
+          width: 230px;
+          height: 192px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          pointer-events: none;
+        }}
+        #fallback-svg {{ display: none; }}
+      </style>
+    </head>
+    <body>
+      <div id="speech" class="bubble {"error" if mood == "error" else ("success" if mood == "success" else "")}">{safe_speech}</div>
+      <div id="stage">
+        <svg id="fallback-svg" width="160" height="140" viewBox="0 0 160 140" role="img" aria-label="Eduverse Study Buddy">
+          <ellipse cx="80" cy="126" rx="40" ry="8" fill="rgba(0,0,0,0.45)"/>
+          <path d="M44 42 L34 16 L60 32 Z" fill="#F472B6" stroke="#080B16" stroke-width="3"/>
+          <path d="M116 42 L126 16 L100 32 Z" fill="#F472B6" stroke="#080B16" stroke-width="3"/>
+          <circle cx="80" cy="76" r="44" fill="#F472B6" stroke="#080B16" stroke-width="3.5"/>
+          <ellipse cx="80" cy="90" rx="26" ry="22" fill="#FDF2F8"/>
+          <circle cx="63" cy="64" r="11" fill="#FFF"/>
+          <circle cx="97" cy="64" r="11" fill="#FFF"/>
+          <circle cx="63" cy="64" r="5.5" fill="#0F172A"/>
+          <circle cx="97" cy="64" r="5.5" fill="#0F172A"/>
+          <circle cx="65" cy="62" r="2" fill="#FFF"/>
+          <circle cx="99" cy="62" r="2" fill="#FFF"/>
+        </svg>
+      </div>
+      <script src="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.min.js"></script>
+      <script>
+      (function () {{
+        const stage = document.getElementById('stage');
+        const bubble = document.getElementById('speech');
+        const fallback = document.getElementById('fallback-svg');
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const initialError = {is_err};
+        const initialSuccess = {is_ok};
+        const defaultSpeech = "{safe_speech}";
 
-    aura = (
-        f'<ellipse cx="80" cy="76" rx="{54 + power_level * 3}" ry="{46 + power_level * 2}" fill="rgba(103,232,249,0.12)" stroke="{accent}" stroke-width="1.8" stroke-dasharray="6 4"/>'
-        if (mood == "success" or power_level >= 2)
-        else ""
-    )
-    brow = (
-        '<line x1="52" y1="45" x2="70" y2="49" stroke="#080B16" stroke-width="3" stroke-linecap="round"/>'
-        '<line x1="90" y1="49" x2="108" y2="44" stroke="#080B16" stroke-width="3" stroke-linecap="round"/>'
-        '<text x="128" y="34" fill="#FB7185" font-size="18" font-weight="bold">?</text>'
-        if mood == "error"
-        else ""
-    )
-    mouth = (
-        '<path d="M71 74 Q80 86 89 74 Z" fill="#FBBF24" stroke="#080B16" stroke-width="2"/>'
-        if mood == "success"
-        else ('<path d="M73 79 Q80 73 87 79" stroke="#080B16" stroke-width="2.5" fill="none" stroke-linecap="round"/>' if mood == "error" else '<path d="M73 74 Q80 81 87 74" stroke="#080B16" stroke-width="2.5" fill="none" stroke-linecap="round"/>')
-    )
-    bubble_border = "rgba(251,113,133,0.55)" if mood == "error" else ("rgba(74,222,128,0.55)" if mood == "success" else "rgba(103,232,249,0.38)")
-    bubble_bg = "rgba(251,113,133,0.14)" if mood == "error" else ("rgba(74,222,128,0.14)" if mood == "success" else "rgba(17,24,39,0.88)")
+        function showFallback() {{
+          fallback.style.display = 'block';
+        }}
 
-    return (
-        f'<div style="display:flex;flex-direction:column;align-items:center;margin-bottom:0.75rem;">'
-        f'<div style="padding:0.45rem 1rem;border-radius:16px;border:1px solid {bubble_border};background:{bubble_bg};color:#F8FAFC;font-size:0.86rem;font-weight:500;margin-bottom:0.4rem;">{speech}</div>'
-        f'<svg width="144" height="124" viewBox="0 0 160 140" xmlns="http://www.w3.org/2000/svg">'
-        f'{aura}<ellipse cx="80" cy="126" rx="40" ry="8" fill="rgba(0,0,0,0.45)"/>{ears}'
-        f'<rect x="38" y="28" width="84" height="90" rx="40" fill="{body}" stroke="#080B16" stroke-width="4"/>'
-        f'<ellipse cx="80" cy="90" rx="26" ry="22" fill="{belly}" opacity="0.92"/>'
-        f'<circle cx="62" cy="60" r="12" fill="#F8FAFC" stroke="#080B16" stroke-width="2.5"/>'
-        f'<circle cx="98" cy="60" r="12" fill="#F8FAFC" stroke="#080B16" stroke-width="2.5"/>'
-        f'<circle cx="62" cy="60" r="5.5" fill="#0F172A"/><circle cx="98" cy="60" r="5.5" fill="#0F172A"/>'
-        f'<circle cx="63.5" cy="58" r="2" fill="#67E8F9"/><circle cx="99.5" cy="58" r="2" fill="#67E8F9"/>'
-        f'{brow}{mouth}'
-        f'<ellipse cx="44" cy="88" rx="9" ry="11" fill="{belly}" stroke="#080B16" stroke-width="3"/>'
-        f'<ellipse cx="116" cy="88" rx="9" ry="11" fill="{belly}" stroke="#080B16" stroke-width="3"/>'
-        f'</svg></div>'
-    )
+        if (typeof THREE === 'undefined') {{
+          showFallback();
+          return;
+        }}
+
+        let renderer;
+        try {{
+          renderer = new THREE.WebGLRenderer({{ antialias: true, alpha: true, powerPreference: 'high-performance' }});
+        }} catch (e) {{
+          showFallback();
+          return;
+        }}
+
+        const W = 230, H = 192;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(W, H);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        stage.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(34, W / H, 0.1, 30);
+        camera.position.set(0, 0.32, 4.35);
+
+        // Soft Pixar-like lighting
+        scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e1b4b, 1.15));
+        const keyLight = new THREE.DirectionalLight(0xfff1f2, 1.75);
+        keyLight.position.set(2.4, 3.2, 3.4);
+        scene.add(keyLight);
+        const fillLight = new THREE.DirectionalLight(0x67e8f9, 0.72);
+        fillLight.position.set(-2.8, 1.2, 2.2);
+        scene.add(fillLight);
+        const rimLight = new THREE.DirectionalLight(0xa78bfa, 0.95);
+        rimLight.position.set(0.2, 2.5, -3.2);
+        scene.add(rimLight);
+
+        // Procedural velvet/short-fur texture
+        function makeVelvetTextures() {{
+          const sz = 128;
+          const bC = document.createElement('canvas'); bC.width = sz; bC.height = sz;
+          const bCtx = bC.getContext('2d'); const bImg = bCtx.createImageData(sz, sz);
+          const rC = document.createElement('canvas'); rC.width = sz; rC.height = sz;
+          const rCtx = rC.getContext('2d'); const rImg = rCtx.createImageData(sz, sz);
+          for (let i = 0; i < sz * sz; i++) {{
+            const n = Math.floor(110 + Math.random() * 55);
+            const r = Math.floor(185 + Math.random() * 45);
+            const k = i * 4;
+            bImg.data[k] = bImg.data[k+1] = bImg.data[k+2] = n; bImg.data[k+3] = 255;
+            rImg.data[k] = rImg.data[k+1] = rImg.data[k+2] = r; rImg.data[k+3] = 255;
+          }}
+          bCtx.putImageData(bImg, 0, 0);
+          rCtx.putImageData(rImg, 0, 0);
+          const bumpMap = new THREE.CanvasTexture(bC);
+          bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(4, 4);
+          const roughnessMap = new THREE.CanvasTexture(rC);
+          roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping; roughnessMap.repeat.set(4, 4);
+          return {{ bumpMap, roughnessMap }};
+        }}
+
+        function makeShadowTexture() {{
+          const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+          const ctx = c.getContext('2d');
+          const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+          g.addColorStop(0, 'rgba(3,6,18,0.62)');
+          g.addColorStop(0.55, 'rgba(3,6,18,0.28)');
+          g.addColorStop(1, 'rgba(3,6,18,0)');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+          return new THREE.CanvasTexture(c);
+        }}
+
+        const {{ bumpMap, roughnessMap }} = makeVelvetTextures();
+        const bodyMat = new THREE.MeshPhysicalMaterial({{
+          color: 0xf472b6, roughness: 0.78, metalness: 0.0,
+          sheen: 0.85, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xfbcfe8),
+          bumpMap, bumpScale: 0.015, roughnessMap
+        }});
+        const bellyMat = new THREE.MeshPhysicalMaterial({{
+          color: 0xfdf2f8, roughness: 0.82, sheen: 0.7, sheenRoughness: 0.6,
+          sheenColor: new THREE.Color(0xffffff), bumpMap, bumpScale: 0.01
+        }});
+        const earInnerMat = new THREE.MeshStandardMaterial({{ color: 0xfbcfe8, roughness: 0.7 }});
+        const scleraMat = new THREE.MeshPhysicalMaterial({{ color: 0xffffff, roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.05 }});
+        const irisMat = new THREE.MeshPhysicalMaterial({{ color: 0x0f172a, roughness: 0.04, clearcoat: 1.0, clearcoatRoughness: 0.02 }});
+        const catchMat = new THREE.MeshBasicMaterial({{ color: 0xffffff }});
+        const blushMat = new THREE.MeshBasicMaterial({{ color: 0xfb7185, transparent: true, opacity: 0.42 }});
+
+        const shadowMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.75, 1.75),
+          new THREE.MeshBasicMaterial({{ map: makeShadowTexture(), transparent: true, depthWrite: false }})
+        );
+        shadowMesh.rotation.x = -Math.PI / 2;
+        shadowMesh.position.set(0, -0.92, 0);
+        scene.add(shadowMesh);
+
+        const buddyGroup = new THREE.Group();
+        scene.add(buddyGroup);
+
+        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.84, 36, 32), bodyMat);
+        torso.scale.set(1.04, 0.98, 0.96);
+        buddyGroup.add(torso);
+
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 24), bellyMat);
+        belly.position.set(0, -0.15, 0.42);
+        belly.scale.set(0.92, 0.88, 0.62);
+        buddyGroup.add(belly);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 0.14, 0);
+        buddyGroup.add(headGroup);
+
+        function makeEar(side) {{
+          const piv = new THREE.Group();
+          piv.position.set(side * 0.56, 0.62, -0.02);
+          piv.rotation.z = side * -0.42;
+          const outer = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.58, 24), bodyMat);
+          outer.position.y = 0.24;
+          const inner = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.36, 18), earInnerMat);
+          inner.position.set(0, 0.2, 0.08);
+          piv.add(outer, inner);
+          return piv;
+        }}
+        const leftEar = makeEar(-1), rightEar = makeEar(1);
+        headGroup.add(leftEar, rightEar);
+
+        function makeEye(side) {{
+          const eg = new THREE.Group();
+          eg.position.set(side * 0.29, 0.14, 0.72);
+          const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.2, 24, 24), scleraMat);
+          sclera.scale.set(0.95, 1.05, 0.55);
+          eg.add(sclera);
+
+          const pupilGroup = new THREE.Group();
+          pupilGroup.position.z = 0.085;
+          const iris = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 20), irisMat);
+          iris.scale.set(1, 1.05, 0.5);
+          const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), catchMat);
+          s1.position.set(0.04, 0.045, 0.055);
+          const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), catchMat);
+          s2.position.set(-0.035, -0.03, 0.052);
+          pupilGroup.add(iris, s1, s2);
+          eg.add(pupilGroup);
+
+          const lid = new THREE.Mesh(
+            new THREE.SphereGeometry(0.212, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+            bodyMat
+          );
+          lid.scale.set(0.98, 1.06, 0.6);
+          lid.rotation.x = -Math.PI * 0.48;
+          eg.add(lid);
+          return {{ eg, pupilGroup, lid }};
+        }}
+        const leftEye = makeEye(-1), rightEye = makeEye(1);
+        headGroup.add(leftEye.eg, rightEye.eg);
+
+        const leftCheek = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 16), blushMat);
+        leftCheek.position.set(-0.48, -0.04, 0.68);
+        leftCheek.scale.set(1.2, 0.72, 0.35);
+        const rightCheek = leftCheek.clone(); rightCheek.position.x = 0.48;
+        headGroup.add(leftCheek, rightCheek);
+
+        const smile = new THREE.Mesh(
+          new THREE.TorusGeometry(0.095, 0.022, 12, 24, Math.PI),
+          new THREE.MeshStandardMaterial({{ color: 0x3b0764, roughness: 0.4 }})
+        );
+        smile.position.set(0, -0.04, 0.79);
+        smile.rotation.z = Math.PI;
+        headGroup.add(smile);
+
+        function makeHand(side) {{
+          const piv = new THREE.Group();
+          piv.position.set(side * 0.84, -0.14, 0.22);
+          const paw = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 20), bellyMat);
+          paw.scale.set(0.92, 1.05, 0.88);
+          piv.add(paw);
+          return piv;
+        }}
+        const leftHand = makeHand(-1), rightHand = makeHand(1);
+        buddyGroup.add(leftHand, rightHand);
+
+        // Tiny 3D book for reading idle animation
+        const tinyBook = new THREE.Group();
+        const coverMat = new THREE.MeshStandardMaterial({{ color: 0x67e8f9, roughness: 0.45 }});
+        const pageMat = new THREE.MeshStandardMaterial({{ color: 0xf8fafc, roughness: 0.8 }});
+        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.03, 0.42), pageMat);
+        pL.position.set(-0.15, 0.015, 0); pL.rotation.z = 0.24;
+        const pR = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.03, 0.42), pageMat);
+        pR.position.set(0.15, 0.015, 0); pR.rotation.z = -0.24;
+        const spine = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.025, 0.45), coverMat);
+        tinyBook.add(spine, pL, pR);
+        tinyBook.position.set(0, -0.34, 0.88);
+        tinyBook.rotation.x = 0.45;
+        tinyBook.visible = false;
+        buddyGroup.add(tinyBook);
+
+        // Interactive state from parent Streamlit DOM
+        let mood = initialError ? 'error' : (initialSuccess ? 'success' : 'idle');
+        let lookX = 0, lookY = 0;
+        let lastActivity = performance.now();
+        let nodUntil = 0;
+        let lastValidEmail = false;
+        let isSleepy = false;
+        let currentAction = 'greet';
+        let actionEnd = performance.now() + 2600;
+        let nextActionAt = performance.now() + 5500;
+        let nextBlinkAt = performance.now() + 2300;
+        let blinkProgress = 0;
+        let nextTwitchAt = performance.now() + 3000;
+        let twitchEnd = 0;
+        let twitchSide = 1;
+
+        function setBubble(text, cls) {{
+          bubble.textContent = text;
+          bubble.className = 'bubble' + (cls ? ' ' + cls : '');
+        }}
+
+        function wakeUp() {{
+          lastActivity = performance.now();
+          if (isSleepy) {{
+            isSleepy = false;
+            setBubble("I'm awake! Let's keep learning ✨", '');
+          }}
+        }}
+
+        // Hook parent Streamlit document safely for cursor + password/email reactions
+        try {{
+          const pDoc = window.parent.document;
+          const onPointer = (e) => {{
+            wakeUp();
+            const pt = e.touches ? e.touches[0] : e;
+            if (!pt) return;
+            const w = window.parent.innerWidth || 1200;
+            const h = window.parent.innerHeight || 800;
+            lookX = Math.max(-1, Math.min(1, (pt.clientX / w - 0.5) * 2));
+            lookY = Math.max(-1, Math.min(1, (pt.clientY / h - 0.5) * 2));
+          }};
+          pDoc.addEventListener('pointermove', onPointer, {{ passive: true }});
+          pDoc.addEventListener('touchstart', onPointer, {{ passive: true }});
+          pDoc.addEventListener('keydown', wakeUp, {{ passive: true }});
+
+          let activeKind = 'none';
+          let trackedPwInput = null;
+          pDoc.addEventListener('focusin', (e) => {{
+            wakeUp();
+            const el = e.target;
+            if (!el || el.tagName !== 'INPUT') return;
+            const aria = (el.getAttribute('aria-label') || '').toLowerCase();
+            if (el.type === 'password' || aria.includes('password')) {{
+              trackedPwInput = el;
+              activeKind = 'password';
+              mood = el.type === 'text' ? 'password-peek' : 'password';
+              setBubble(mood === 'password-peek' ? 'Peeking while you check your password! 👀' : 'Not looking! Your password is safe 🙈', '');
+            }} else if (aria.includes('email')) {{
+              activeKind = 'email';
+              mood = 'email';
+              setBubble('Typing your email... I am all ears!', '');
+            }}
+          }}, true);
+
+          pDoc.addEventListener('focusout', () => {{
+            setTimeout(() => {{
+              const ae = pDoc.activeElement;
+              if (!ae || ae.tagName !== 'INPUT') {{
+                activeKind = 'none';
+                mood = initialError ? 'error' : (initialSuccess ? 'success' : 'idle');
+                setBubble(defaultSpeech, initialError ? 'error' : (initialSuccess ? 'success' : ''));
+              }}
+            }}, 120);
+          }}, true);
+
+          pDoc.addEventListener('input', (e) => {{
+            wakeUp();
+            const el = e.target;
+            if (!el || el.tagName !== 'INPUT') return;
+            const aria = (el.getAttribute('aria-label') || '').toLowerCase();
+            if (aria.includes('email')) {{
+              const ok = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(el.value || '');
+              if (ok && !lastValidEmail) {{
+                nodUntil = performance.now() + 900;
+                setBubble('Nice! That email looks valid ✓', '');
+              }}
+              lastValidEmail = ok;
+            }}
+          }}, true);
+
+          // Detect Streamlit's Show/Hide Password eye button click
+          pDoc.addEventListener('click', () => {{
+            wakeUp();
+            if (trackedPwInput && activeKind === 'password') {{
+              setTimeout(() => {{
+                mood = trackedPwInput.type === 'text' ? 'password-peek' : 'password';
+                setBubble(mood === 'password-peek' ? 'Peeking while you check your password! 👀' : 'Not looking! Your password is safe 🙈', '');
+              }}, 30);
+            }}
+          }}, true);
+        }} catch (err) {{}}
+
+        let rafId = 0;
+        let hidden = document.hidden;
+        document.addEventListener('visibilitychange', () => {{
+          hidden = document.hidden;
+          if (!hidden && !rafId) rafId = requestAnimationFrame(animate);
+        }});
+
+        function animate(now) {{
+          if (hidden) {{ rafId = 0; return; }}
+          const mScale = reduceMotion ? 0.25 : 1.0;
+          const t = now * 0.001;
+
+          if (!isSleepy && mood === 'idle' && now - lastActivity > 30000) {{
+            isSleepy = true;
+            currentAction = 'none';
+            setBubble('Zzz... getting sleepy. Move to wake me!', '');
+          }}
+
+          if (!isSleepy && mood === 'idle' && now > actionEnd) {{
+            if (currentAction !== 'none') {{
+              currentAction = 'none';
+              tinyBook.visible = false;
+            }}
+            if (now > nextActionAt && !reduceMotion) {{
+              const choices = ['look', 'wave', 'stretch', 'read', 'hop'];
+              currentAction = choices[Math.floor(Math.random() * choices.length)];
+              actionEnd = now + (currentAction === 'hop' ? 1200 : 2800);
+              nextActionAt = now + 5200 + Math.random() * 4200;
+              tinyBook.visible = currentAction === 'read';
+              if (currentAction === 'wave') setBubble('You got this! 👋', '');
+              else if (currentAction === 'read') setBubble('Reviewing study notes... 📖', '');
+              else if (currentAction === 'stretch') setBubble('Quick stretch break!', '');
+              else if (currentAction === 'hop') setBubble('Ready when you are! ✨', '');
+              else setBubble(defaultSpeech, '');
+            }}
+          }} else if (mood !== 'idle') {{
+            tinyBook.visible = false;
+          }}
+
+          const breath = Math.sin(t * 2.2) * 0.028 * mScale;
+          buddyGroup.scale.set(1 + breath * 0.6, 1 - breath * 0.5, 1 + breath * 0.6);
+
+          let hopY = 0;
+          if (mood === 'success') {{
+            hopY = Math.abs(Math.sin(t * 7.5)) * 0.24 * mScale;
+            buddyGroup.rotation.z = Math.sin(t * 7.5) * 0.14 * mScale;
+          }} else if (currentAction === 'hop') {{
+            hopY = Math.abs(Math.sin(t * 6.5)) * 0.18 * mScale;
+            buddyGroup.rotation.z = 0;
+          }} else if (currentAction === 'stretch') {{
+            buddyGroup.scale.y = 1.09;
+            buddyGroup.scale.x = 0.94;
+          }} else {{
+            buddyGroup.rotation.z += (0 - buddyGroup.rotation.z) * 0.1;
+          }}
+          buddyGroup.position.y = hopY;
+          shadowMesh.scale.setScalar(1 - hopY * 0.9);
+
+          let targetYaw = lookX * 0.38;
+          let targetPitch = lookY * 0.24;
+          if (currentAction === 'look' && mood === 'idle') targetYaw = Math.sin(t * 2.0) * 0.38;
+          else if (currentAction === 'read') targetPitch = 0.28;
+          else if (isSleepy) targetPitch = 0.22 + Math.sin(t * 1.1) * 0.05;
+          if (now < nodUntil) targetPitch += Math.sin(t * 14) * 0.18;
+
+          const targetRoll = mood === 'error' ? 0.22 : 0;
+          headGroup.rotation.y += (targetYaw - headGroup.rotation.y) * 0.12;
+          headGroup.rotation.x += (targetPitch - headGroup.rotation.x) * 0.12;
+          headGroup.rotation.z += (targetRoll - headGroup.rotation.z) * 0.12;
+
+          leftEye.pupilGroup.position.x += (targetYaw * 0.09 - leftEye.pupilGroup.position.x) * 0.18;
+          leftEye.pupilGroup.position.y += (-targetPitch * 0.08 - leftEye.pupilGroup.position.y) * 0.18;
+          rightEye.pupilGroup.position.x = leftEye.pupilGroup.position.x;
+          rightEye.pupilGroup.position.y = leftEye.pupilGroup.position.y;
+
+          if (now > nextBlinkAt) {{
+            blinkProgress = 1;
+            nextBlinkAt = now + 2600 + Math.random() * 3200;
+          }}
+          if (blinkProgress > 0) blinkProgress = Math.max(0, blinkProgress - 0.14);
+          const blinkClosed = Math.sin(blinkProgress * Math.PI);
+          const lidTarget = isSleepy ? 0.12 : -Math.PI * 0.48 + blinkClosed * 1.45;
+          leftEye.lid.rotation.x += (lidTarget - leftEye.lid.rotation.x) * 0.35;
+          rightEye.lid.rotation.x += ((mood === 'password-peek' ? -Math.PI * 0.48 : lidTarget) - rightEye.lid.rotation.x) * 0.35;
+
+          if (now > nextTwitchAt) {{
+            twitchSide = Math.random() > 0.5 ? 1 : -1;
+            twitchEnd = now + 240;
+            nextTwitchAt = now + 2800 + Math.random() * 3800;
+          }}
+          const twitchOff = now < twitchEnd ? Math.sin(t * 40) * 0.16 * mScale : 0;
+          leftEar.rotation.z = 0.42 + (twitchSide === -1 ? twitchOff : 0);
+          rightEar.rotation.z = -0.42 + (twitchSide === 1 ? twitchOff : 0);
+
+          let lx = -0.84, ly = -0.14, lz = 0.22;
+          let rx = 0.84, ry = -0.14, rz = 0.22;
+          if (mood === 'password') {{
+            lx = -0.3; ly = 0.26; lz = 0.84;
+            rx = 0.3; ry = 0.26; rz = 0.84;
+          }} else if (mood === 'password-peek') {{
+            lx = -0.3; ly = 0.26; lz = 0.84;
+            rx = 0.58; ry = 0.02; rz = 0.64;
+          }} else if (mood === 'success') {{
+            ly = 0.28 + Math.sin(t * 10) * 0.2;
+            ry = 0.28 - Math.sin(t * 10) * 0.2;
+          }} else if (currentAction === 'greet' || currentAction === 'wave') {{
+            rx = 0.92; ry = 0.38 + Math.sin(t * 9) * 0.16 * mScale;
+          }} else if (currentAction === 'stretch') {{
+            lx = -0.62; ly = 0.55; rx = 0.62; ry = 0.55;
+          }} else if (currentAction === 'read') {{
+            lx = -0.34; ly = -0.32; lz = 0.8; rx = 0.34; ry = -0.32; lz = 0.8;
+          }}
+
+          leftHand.position.x += (lx - leftHand.position.x) * 0.16;
+          leftHand.position.y += (ly - leftHand.position.y) * 0.16;
+          leftHand.position.z += (lz - leftHand.position.z) * 0.16;
+          rightHand.position.x += (rx - rightHand.position.x) * 0.16;
+          rightHand.position.y += (ry - rightHand.position.y) * 0.16;
+          rightHand.position.z += (rz - rightHand.position.z) * 0.16;
+
+          renderer.render(scene, camera);
+          rafId = requestAnimationFrame(animate);
+        }}
+        rafId = requestAnimationFrame(animate);
+      }})();
+      </script>
+    </body>
+    </html>
+    """
+    components.html(html, height=255, scrolling=False)
 
 
 # --- Authentication View ---
@@ -1002,8 +1473,8 @@ def render_auth():
     )
 
     mood = "error" if st.session_state.auth_error else "idle"
-    speech = st.session_state.auth_error or "Ready to learn? Sign in or start your 3-step Sign-Up Quest!"
-    st.markdown(_render_study_buddy_svg(st.session_state.quest_buddy, mood, speech), unsafe_allow_html=True)
+    speech = st.session_state.auth_error or "Hey there! Ready to learn? ✨"
+    _render_study_buddy_3d(st.session_state.quest_buddy, mood, speech)
 
     _, col_center, _ = st.columns([1, 1.45, 1])
     with col_center:
