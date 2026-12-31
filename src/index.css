@@ -177,3 +177,105 @@ input::placeholder, textarea::placeholder { color: #AAB6C8 !important; opacity: 
   33% { transform: translate(-30px, -40px) rotate(9deg); }
   66% { transform: translate(44px, -14px) rotate(-11deg); }
 }
+
+/* --- Eduverse Auth Restyled Inputs & Buttons --- */
+.edu-input {
+  height: 52px;
+  border-radius: 14px;
+  border: 1.5px solid #3A4270;
+  background-color: #171D33;
+  color: #F4F6FF;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.edu-input::placeholder {
+  color: #AAB2D0;
+  opacity: 0.78;
+}
+.edu-input:focus {
+  outline: none;
+  border-color: #9B7BFF;
+  box-shadow: 0 0 0 3px rgba(155, 123, 255, 0.25), 0 0 18px rgba(155, 123, 255, 0.22);
+}
+.edu-input-error {
+  border-color: #FF7A9C !important;
+  box-shadow: 0 0 0 3px rgba(255, 122, 156, 0.18) !important;
+}
+.edu-input-valid {
+  border-color: #5EE6A8;
+}
+.edu-input:-webkit-autofill,
+.edu-input:-webkit-autofill:hover,
+.edu-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #171D33 inset !important;
+  -webkit-text-fill-color: #F4F6FF !important;
+  caret-color: #F4F6FF !important;
+}
+
+.edu-btn-main {
+  position: relative;
+  overflow: hidden;
+  height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #9B7BFF 0%, #5AD8EC 100%);
+  color: #0B1020;
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgba(155, 123, 255, 0.32);
+  transition: transform 180ms ease, box-shadow 200ms ease, opacity 180ms ease;
+}
+.edu-btn-main::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  transition: left 550ms ease;
+  pointer-events: none;
+}
+.edu-btn-main:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(90, 216, 236, 0.38);
+}
+.edu-btn-main:hover:not(:disabled)::after {
+  left: 140%;
+}
+.edu-btn-main:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+.edu-btn-main:disabled {
+  background: #262C4A;
+  color: #AAB2D0;
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.edu-btn-back {
+  height: 52px;
+  border-radius: 14px;
+  border: 1.5px solid #9B7BFF;
+  background: transparent;
+  color: #F4F6FF;
+  font-weight: 600;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+.edu-btn-back:hover:not(:disabled) {
+  background: rgba(155, 123, 255, 0.14);
+  border-color: #5AD8EC;
+}
+.edu-btn-main:focus-visible,
+.edu-btn-back:focus-visible {
+  outline: 2px solid #5AD8EC;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edu-btn-main,
+  .edu-btn-back,
+  .edu-input {
+    transition: none;
+  }
+  .edu-btn-main::after {
+    display: none;
+  }
+}

@@ -328,16 +328,29 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
             </div>
 
             {mode === 'signup' && (
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#67E8F9]" aria-label={`Step ${questStep} of 3`}>
-                {[1, 2, 3].map((step) => (
-                  <span
-                    key={step}
-                    className={`h-2.5 w-7 rounded-full transition ${
-                      questStep >= step ? 'bg-gradient-to-r from-[#A78BFA] to-[#67E8F9]' : 'bg-white/10'
-                    }`}
-                  />
-                ))}
-                <span className="ml-1">{questStep}/3</span>
+              <div className="flex items-center gap-2 text-xs font-semibold" aria-label={`Step ${questStep} of 3`}>
+                {[
+                  { step: 1, label: 'Buddy' },
+                  { step: 2, label: 'Subjects' },
+                  { step: 3, label: 'Account' },
+                ].map(({ step, label }) => {
+                  const done = questBadgeAwarded || questStep > step;
+                  const active = !questBadgeAwarded && questStep === step;
+                  return (
+                    <div key={step} className="flex items-center gap-1.5">
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full transition ${
+                          done
+                            ? 'bg-[#5EE6A8] shadow-[0_0_8px_#5EE6A8]'
+                            : active
+                            ? 'bg-[#5AD8EC] shadow-[0_0_10px_#5AD8EC]'
+                            : 'bg-[#2A3154]'
+                        }`}
+                      />
+                      <span className={done || active ? 'text-[#F4F6FF]' : 'text-[#AAB2D0]'}>{label}</span>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -371,11 +384,11 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
             <>
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="login-email" className="block text-sm font-medium text-[#F8FAFC] mb-1.5">
+                  <label htmlFor="login-email" className="block text-sm font-medium text-[#AAB2D0] mb-1.5">
                     Email Address
                   </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A78BFA]" />
+                  <div className="relative group">
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#AAB2D0] group-focus-within:text-[#5AD8EC] transition-colors" />
                     <input
                       id="login-email"
                       name="email"
@@ -386,17 +399,29 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
                       onBlur={() => setActiveField('idle')}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="alex@eduverse.io"
-                      className="w-full rounded-xl border border-white/15 bg-[#080B16]/85 pl-10 pr-4 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#AAB6C8]/60 focus:border-[#67E8F9] focus:outline-none focus:ring-2 focus:ring-[#67E8F9]/30"
+                      className={`edu-input w-full pl-10 pr-10 text-sm ${
+                        email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+                          ? 'edu-input-valid'
+                          : email && !email.includes('@')
+                          ? 'edu-input-error'
+                          : ''
+                      }`}
                     />
+                    {email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && (
+                      <CheckCircle2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5EE6A8]" aria-label="Valid email" />
+                    )}
                   </div>
+                  {email && !email.includes('@') && (
+                    <p className="mt-1 text-xs text-[#FF7A9C]">Include an @ symbol in your email address.</p>
+                  )}
                 </div>
 
                 <div>
-                  <label htmlFor="login-password" className="block text-sm font-medium text-[#F8FAFC] mb-1.5">
+                  <label htmlFor="login-password" className="block text-sm font-medium text-[#AAB2D0] mb-1.5">
                     Password
                   </label>
-                  <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A78BFA]" />
+                  <div className="relative group">
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#AAB2D0] group-focus-within:text-[#5AD8EC] transition-colors" />
                     <input
                       id="login-password"
                       name="password"
@@ -407,13 +432,15 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
                       onBlur={() => setActiveField('idle')}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full rounded-xl border border-white/15 bg-[#080B16]/85 pl-10 pr-11 py-2.5 text-sm text-[#F8FAFC] placeholder:text-[#AAB6C8]/60 focus:border-[#67E8F9] focus:outline-none focus:ring-2 focus:ring-[#67E8F9]/30"
+                      className={`edu-input w-full pl-10 pr-11 text-sm ${
+                        password.length >= 6 ? 'edu-input-valid' : ''
+                      }`}
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#AAB6C8] hover:text-[#67E8F9]"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#AAB2D0] hover:text-[#5AD8EC]"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -421,19 +448,19 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
                 </div>
 
                 <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <label className="flex items-center gap-2 cursor-pointer text-[#CBD5E1]">
+                  <label className="flex items-center gap-2 cursor-pointer text-[#AAB2D0]">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="h-4 w-4 rounded accent-[#A78BFA]"
+                      className="h-4 w-4 rounded accent-[#9B7BFF]"
                     />
                     Remember me
                   </label>
                   <button
                     type="button"
                     onClick={() => setShowForgot(true)}
-                    className="text-[#67E8F9] hover:underline font-medium"
+                    className="text-[#5AD8EC] hover:underline font-medium"
                   >
                     Forgot password?
                   </button>
@@ -443,10 +470,13 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
                 <button
                   type="submit"
                   disabled={loading || portalOpen}
-                  className="neon-btn w-full rounded-xl py-3 text-sm sm:text-base font-bold text-[#080B16] flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="edu-btn-main w-full text-sm sm:text-base flex items-center justify-center gap-2"
                 >
-                  <span>{portalOpen ? 'Entering Eduverse...' : loading ? 'Signing in...' : 'Login to Eduverse'}</span>
-                  <ArrowRight className="h-4 w-4" />
+                  {(loading || portalOpen) && (
+                    <span className="h-4 w-4 rounded-full border-2 border-[#0B1020]/30 border-t-[#0B1020] animate-spin" />
+                  )}
+                  <span>{portalOpen || loading ? 'Entering...' : 'Login to Eduverse'}</span>
+                  {!loading && !portalOpen && <ArrowRight className="h-4 w-4" />}
                 </button>
               </form>
 
@@ -632,16 +662,18 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                     </div>
-                    <div className="mt-2 grid grid-cols-4 gap-1.5">
+                    <div className="mt-2 grid grid-cols-4 gap-1.5" aria-label="Password strength">
                       {[1, 2, 3, 4].map((bar) => (
                         <span
                           key={bar}
-                          className={`h-1.5 rounded-full transition ${
+                          className={`h-1.5 rounded-full transition-colors ${
                             passwordStrength >= bar
                               ? passwordStrength >= 3
-                                ? 'bg-[#4ADE80]'
-                                : 'bg-[#67E8F9]'
-                              : 'bg-white/10'
+                                ? 'bg-[#5EE6A8]'
+                                : passwordStrength === 2
+                                ? 'bg-[#5AD8EC]'
+                                : 'bg-[#FF7A9C]'
+                              : 'bg-[#262C4A]'
                           }`}
                         />
                       ))}
@@ -691,17 +723,21 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
                     <button
                       type="button"
                       onClick={() => setQuestStep(2)}
-                      className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-[#CBD5E1] hover:text-[#F8FAFC] flex items-center gap-1"
+                      className="edu-btn-back px-4 text-sm flex items-center gap-1"
                     >
                       <ArrowLeft className="h-4 w-4" /> Back
                     </button>
                     <button
                       type="submit"
                       disabled={loading || portalOpen}
-                      className="neon-btn flex-1 rounded-xl py-2.5 text-sm font-bold text-[#080B16] flex items-center justify-center gap-2 disabled:opacity-60"
+                      className="edu-btn-main flex-1 text-sm flex items-center justify-center gap-2"
                     >
-                      <Sparkles className="h-4 w-4" />
-                      <span>{loading ? 'Creating...' : 'Complete Quest & Enter'}</span>
+                      {(loading || portalOpen) ? (
+                        <span className="h-4 w-4 rounded-full border-2 border-[#0B1020]/30 border-t-[#0B1020] animate-spin" />
+                      ) : (
+                        <Sparkles className="h-4 w-4" />
+                      )}
+                      <span>{loading || portalOpen ? 'Entering...' : 'Complete Quest & Enter'}</span>
                     </button>
                   </div>
                 </div>

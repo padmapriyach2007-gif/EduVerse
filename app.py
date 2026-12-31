@@ -1464,6 +1464,137 @@ def render_auth():
         @media (min-height: 640px) {
             html, body, [data-testid="stAppViewContainer"] { overflow: hidden !important; height: 100vh !important; }
         }
+        /* --- Restyled Auth Text Boxes & Buttons --- */
+        div[data-testid="stTextInput"] label p {
+            color: #AAB2D0 !important;
+            font-size: 0.88rem !important;
+            font-weight: 600 !important;
+        }
+        div[data-testid="stTextInput"] div[data-baseweb="input"] {
+            height: 52px !important;
+            min-height: 52px !important;
+            border-radius: 14px !important;
+            border: 1.5px solid #3A4270 !important;
+            background-color: #171D33 !important;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+        }
+        div[data-testid="stTextInput"] div[data-baseweb="input"]:focus-within {
+            border-color: #9B7BFF !important;
+            box-shadow: 0 0 0 3px rgba(155, 123, 255, 0.25), 0 0 18px rgba(155, 123, 255, 0.22) !important;
+        }
+        div[data-testid="stTextInput"] input {
+            height: 48px !important;
+            background: transparent !important;
+            color: #F4F6FF !important;
+            font-size: 0.96rem !important;
+            padding-left: 42px !important;
+            background-repeat: no-repeat !important;
+            background-position: 14px center !important;
+            background-size: 18px 18px !important;
+        }
+        div[data-testid="stTextInput"] input::placeholder {
+            color: #AAB2D0 !important;
+            opacity: 0.78 !important;
+        }
+        /* Envelope icon for Email */
+        div[data-testid="stTextInput"] input[aria-label*="Email"] {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23AAB2D0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='16' x='2' y='4' rx='2'/%3E%3Cpath d='m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7'/%3E%3C/svg%3E") !important;
+        }
+        div[data-testid="stTextInput"] input[aria-label*="Email"]:focus {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235AD8EC' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='20' height='16' x='2' y='4' rx='2'/%3E%3Cpath d='m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7'/%3E%3C/svg%3E") !important;
+        }
+        /* Lock icon for Password */
+        div[data-testid="stTextInput"] input[aria-label*="Password"] {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23AAB2D0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E") !important;
+        }
+        div[data-testid="stTextInput"] input[aria-label*="Password"]:focus {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%235AD8EC' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E") !important;
+        }
+        /* Dark theme browser autofill override */
+        div[data-testid="stTextInput"] input:-webkit-autofill,
+        div[data-testid="stTextInput"] input:-webkit-autofill:hover,
+        div[data-testid="stTextInput"] input:-webkit-autofill:focus {
+            -webkit-box-shadow: 0 0 0 1000px #171D33 inset !important;
+            -webkit-text-fill-color: #F4F6FF !important;
+            caret-color: #F4F6FF !important;
+        }
+        /* Main Buttons (Login, Next, Complete Quest) */
+        div[data-testid="stFormSubmitButton"] button,
+        button[kind="primary"] {
+            position: relative !important;
+            overflow: hidden !important;
+            height: 52px !important;
+            min-height: 52px !important;
+            border-radius: 14px !important;
+            border: none !important;
+            background: linear-gradient(135deg, #9B7BFF 0%, #5AD8EC 100%) !important;
+            color: #0B1020 !important;
+            font-weight: 800 !important;
+            font-size: 0.98rem !important;
+            box-shadow: 0 8px 22px rgba(155, 123, 255, 0.32) !important;
+            transition: transform 0.18s ease, box-shadow 0.2s ease !important;
+        }
+        div[data-testid="stFormSubmitButton"] button *,
+        button[kind="primary"] * {
+            color: #0B1020 !important;
+            font-weight: 800 !important;
+        }
+        div[data-testid="stFormSubmitButton"] button::after,
+        button[kind="primary"]::after {
+            content: "" !important;
+            position: absolute !important;
+            top: 0; left: -120%; width: 70%; height: 100%;
+            background: linear-gradient(105deg, transparent, rgba(255,255,255,0.42), transparent) !important;
+            transition: left 0.55s ease !important;
+            pointer-events: none !important;
+        }
+        div[data-testid="stFormSubmitButton"] button:hover,
+        button[kind="primary"]:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 12px 28px rgba(90, 216, 236, 0.38) !important;
+        }
+        div[data-testid="stFormSubmitButton"] button:hover::after,
+        button[kind="primary"]:hover::after {
+            left: 140% !important;
+        }
+        div[data-testid="stFormSubmitButton"] button:active,
+        button[kind="primary"]:active {
+            transform: translateY(1px) scale(0.99) !important;
+        }
+        div[data-testid="stFormSubmitButton"] button:focus-visible,
+        button[kind="primary"]:focus-visible,
+        button[kind="secondary"]:focus-visible {
+            outline: 2px solid #5AD8EC !important;
+            outline-offset: 2px !important;
+        }
+        /* Secondary / Back Button */
+        button[kind="secondary"] {
+            height: 52px !important;
+            min-height: 52px !important;
+            border-radius: 14px !important;
+            background: transparent !important;
+            border: 1.5px solid #9B7BFF !important;
+            color: #F4F6FF !important;
+            font-weight: 600 !important;
+        }
+        button[kind="secondary"]:hover {
+            background: rgba(155, 123, 255, 0.14) !important;
+            border-color: #5AD8EC !important;
+        }
+        button:disabled {
+            background: #262C4A !important;
+            color: #AAB2D0 !important;
+            opacity: 0.55 !important;
+            cursor: not-allowed !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            div[data-testid="stFormSubmitButton"] button,
+            button[kind="primary"] { transition: none !important; }
+            div[data-testid="stFormSubmitButton"] button::after,
+            button[kind="primary"]::after { display: none !important; }
+        }
         </style>
         <div style="text-align: center; max-width: 780px; margin: 0 auto 0.15rem auto; padding: 0 1rem; position: relative; z-index: 1;">
             <div style="position: relative; display: inline-block; margin: 0 auto;">
@@ -1512,8 +1643,25 @@ def render_auth():
 
         with tab_signup:
             qstep = st.session_state.quest_step
-            st.caption(f"Quest Progress: Step {qstep} of 3")
-            st.progress(qstep / 3)
+            pct = {1: 22, 2: 54, 3: 82}.get(qstep, 22)
+            dot_labels = [(1, "Buddy"), (2, "Subjects"), (3, "Account")]
+            dots_html = "".join(
+                f'<div style="display:flex;align-items:center;gap:6px;">'
+                f'<span style="width:11px;height:11px;border-radius:999px;display:inline-block;'
+                f'background:{"#5EE6A8" if s < qstep else ("#5AD8EC" if s == qstep else "#2A3154")};'
+                f'box-shadow:{"0 0 10px #5AD8EC" if s == qstep else ("0 0 8px #5EE6A8" if s < qstep else "none")};"></span>'
+                f'<span style="font-size:12px;font-weight:600;color:{"#F4F6FF" if s <= qstep else "#AAB2D0"};">{lbl}</span>'
+                f'</div>'
+                for s, lbl in dot_labels
+            )
+            st.markdown(
+                f'<div style="margin-bottom:0.55rem;">'
+                f'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">{dots_html}</div>'
+                f'<div style="height:6px;border-radius:999px;background:#171D33;border:1px solid #3A4270;overflow:hidden;">'
+                f'<div style="height:100%;width:{pct}%;border-radius:999px;background:linear-gradient(90deg,#9B7BFF,#5AD8EC);transition:width 0.3s ease;"></div>'
+                f'</div></div>',
+                unsafe_allow_html=True,
+            )
 
             if qstep == 1:
                 buddy_choice = st.pills(
