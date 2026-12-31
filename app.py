@@ -2085,6 +2085,27 @@ def _render_leaderboards():
         else:
             st.success("👑 You are #1 on this leaderboard! Keep defending your Platinum Crown!")
 
+        def _participant_avatar_html(ent_obj: dict, av_size: int = 70, is_fire: bool = False) -> str:
+            if not ent_obj["is_bot"]:
+                cfg = dict(st.session_state.edu_settings.get("avatar_config") or av.DEFAULT_AVATAR)
+                if is_fire:
+                    cfg["special"] = "PlatinumFireAura"
+                return av.render_avatar_svg(cfg, size=av_size)
+            suit_colors = list(av.SUIT_PALETTES.keys())
+            accessories = ["Headphones", "Cap", "Glasses", "Sunglasses", "Watch", "None"]
+            body_styles = ["Classic", "Athletic", "Chibi"]
+            clothes = ["Hoodie", "StudentUniform", "GamingOutfit", "TShirt"]
+            seed = sum(ord(ch) for ch in ent_obj["name"])
+            cfg = {
+                **av.DEFAULT_AVATAR,
+                "clothing_color": suit_colors[seed % len(suit_colors)],
+                "accessory": accessories[(seed // 3) % len(accessories)],
+                "body_style": body_styles[(seed // 5) % len(body_styles)],
+                "clothing": clothes[(seed // 7) % len(clothes)],
+                "special": "GamingWings" if ent_obj.get("rank", 9) <= 3 else "None",
+            }
+            return av.render_avatar_svg(cfg, size=av_size)
+
         # 3D Cartoon Podium (2nd - 1st - 3rd)
         p1, p2, p3 = entries[0], entries[1], entries[2]
         podium_order = [(p2, "🥈", "#CBD5E1", "115px"), (p1, "💠👑" if fire_mode and not p1["is_bot"] else "👑 🥇", "#FBBF24", "150px"), (p3, "🥉", "#D97706", "90px")]
@@ -2095,11 +2116,7 @@ def _render_leaderboards():
             border_col = "#FB923C" if is_fire_card else color
             bot_tag = '<span style="font-size:0.65rem;padding:2px 6px;border-radius:999px;background:rgba(155,123,255,0.2);color:#9B7BFF;">BOT</span>' if ent["is_bot"] else '<span style="font-size:0.65rem;padding:2px 6px;border-radius:999px;background:rgba(86,217,238,0.2);color:#56D9EE;">YOU</span>'
             with col:
-                avatar_html = (
-                    av.render_avatar_svg(st.session_state.edu_settings.get("avatar_config"), size=74)
-                    if not ent["is_bot"]
-                    else _cartoon_avatar_svg(ent['palette'][0], ent['palette'][1], is_fire_card)
-                )
+                avatar_html = _participant_avatar_html(ent, av_size=74, is_fire=is_fire_card)
                 st.markdown(
                     f"""
                     <div style="text-align:center;margin-top:{'0px' if ent['rank']==1 else '24px'};">
@@ -2124,7 +2141,7 @@ def _render_leaderboards():
                 <div class="edu-card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;padding:0.9rem 1.1rem;">
                     <div style="display:flex;align-items:center;gap:0.85rem;">
                         <span style="font-weight:800;font-size:1.1rem;color:#9B7BFF;">#{ent['rank']}</span>
-                        {_cartoon_avatar_svg(ent['palette'][0], ent['palette'][1], False)}
+                        {_participant_avatar_html(ent, av_size=52, is_fire=False)}
                         <div>
                             <div style="font-weight:700;color:#F4F6FF;">{ent['name']} <span class="edu-badge">{bot_badge}</span></div>
                             <div style="font-size:0.78rem;color:rgba(244,246,255,0.68);">Lv.{ent['level']} · {ent['title']} · Medals: {' '.join(ent['medals']) or '—'}</div>
