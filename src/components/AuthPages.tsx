@@ -259,7 +259,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-transparent flex flex-col items-center justify-center p-4 sm:p-6">
+    <div className="relative h-screen w-full overflow-hidden bg-transparent flex flex-col items-center justify-center p-3 sm:p-4">
       {!reduceMotion && <StudyBackground />}
 
       {/* Top-Right Sound Control (OFF by default) */}
@@ -275,13 +275,13 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
         </button>
       </div>
 
-      <div className="relative z-10 flex w-full max-w-xl flex-col items-center gap-5">
+      <div className="relative z-10 flex w-full max-w-xl flex-col items-center gap-2.5">
         {/* Centered Title */}
         <div className="text-center">
-          <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight neon-gradient-text">
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight neon-gradient-text">
             Eduverse
           </h1>
-          <p className="mt-1.5 text-xs font-bold uppercase tracking-[0.26em] text-[#67E8F9]">
+          <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.24em] text-[#67E8F9]">
             LEARN. PLAY. PRACTICE. EVOLVE.
           </p>
         </div>
@@ -299,7 +299,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({ onSuccess }) => {
         />
 
         {/* Auth Card */}
-        <div className="w-full glass-card rounded-3xl p-6 sm:p-8">
+        <div className="w-full glass-card rounded-3xl p-5 sm:p-6">
           {/* Login / Sign Up Switcher */}
           <div className="flex items-center justify-between gap-4 mb-5">
             <div className="flex rounded-xl bg-[#080B16]/85 p-1 border border-white/10">

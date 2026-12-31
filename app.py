@@ -941,21 +941,21 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          height: 250px;
+          height: 170px;
           user-select: none;
         }}
         .bubble {{
-          max-width: 420px;
-          padding: 8px 16px;
-          border-radius: 16px;
-          font-size: 13.5px;
+          max-width: 400px;
+          padding: 5px 14px;
+          border-radius: 14px;
+          font-size: 12.5px;
           font-weight: 500;
           text-align: center;
           color: #F8FAFC;
           background: rgba(17, 24, 39, 0.9);
           border: 1px solid rgba(103, 232, 249, 0.38);
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-          margin-bottom: 4px;
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+          margin-bottom: 2px;
           transition: all 0.25s ease;
         }}
         .bubble.error {{
@@ -969,8 +969,8 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
           color: #DCFCE7;
         }}
         #stage {{
-          width: 230px;
-          height: 192px;
+          width: 180px;
+          height: 136px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -1024,7 +1024,7 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
           return;
         }}
 
-        const W = 230, H = 192;
+        const W = 180, H = 136;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(W, H);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1437,7 +1437,7 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
     </body>
     </html>
     """
-    components.html(html, height=255, scrolling=False)
+    components.html(html, height=174, scrolling=False)
 
 
 # --- Authentication View ---
@@ -1455,16 +1455,26 @@ def render_auth():
 
     st.markdown(
         """
-        <div style="text-align: center; max-width: 780px; margin: 0.25rem auto 0.75rem auto; padding: 0 1rem; position: relative; z-index: 1;">
+        <style>
+        header[data-testid="stHeader"] { height: 0 !important; min-height: 0 !important; background: transparent !important; }
+        .main .block-container { padding-top: 0.45rem !important; padding-bottom: 0.4rem !important; }
+        [data-testid="stVerticalBlock"] { gap: 0.3rem !important; }
+        div[data-testid="stForm"] { padding: 0.85rem 1.15rem !important; }
+        iframe[title="streamlit_components_v1.html_v1"] { margin-bottom: -6px !important; }
+        @media (min-height: 640px) {
+            html, body, [data-testid="stAppViewContainer"] { overflow: hidden !important; height: 100vh !important; }
+        }
+        </style>
+        <div style="text-align: center; max-width: 780px; margin: 0 auto 0.15rem auto; padding: 0 1rem; position: relative; z-index: 1;">
             <div style="position: relative; display: inline-block; margin: 0 auto;">
-                <div role="heading" aria-level="1" class="edu-gradient-text" style="font-size: 3.7rem; line-height: 1.06; margin: 0; letter-spacing: -0.02em; filter: drop-shadow(0 0 30px rgba(155, 123, 255, 0.55));">
+                <div role="heading" aria-level="1" class="edu-gradient-text" style="font-size: 2.75rem; line-height: 1.04; margin: 0; letter-spacing: -0.02em; filter: drop-shadow(0 0 26px rgba(155, 123, 255, 0.55));">
                     Eduverse
                 </div>
-                <span class="edu-spark-1" style="position: absolute; top: -6px; left: -10px; font-size: 1.25rem; color: #FFFFFF; text-shadow: 0 0 12px #56D9EE; pointer-events: none;">✦</span>
-                <span class="edu-spark-2" style="position: absolute; top: 4px; left: 46%; font-size: 1rem; color: #56D9EE; pointer-events: none;">✧</span>
-                <span class="edu-spark-3" style="position: absolute; top: 6px; right: -10px; font-size: 1.35rem; color: #F17BC4; pointer-events: none;">✦</span>
+                <span class="edu-spark-1" style="position: absolute; top: -6px; left: -10px; font-size: 1.1rem; color: #FFFFFF; text-shadow: 0 0 12px #56D9EE; pointer-events: none;">✦</span>
+                <span class="edu-spark-2" style="position: absolute; top: 3px; left: 46%; font-size: 0.9rem; color: #56D9EE; pointer-events: none;">✧</span>
+                <span class="edu-spark-3" style="position: absolute; top: 4px; right: -10px; font-size: 1.15rem; color: #F17BC4; pointer-events: none;">✦</span>
             </div>
-            <p style="background: linear-gradient(90deg, #56D9EE, #9B7BFF, #F17BC4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.28em; font-size: 0.88rem; font-weight: 700; margin-top: 0.5rem;">
+            <p style="background: linear-gradient(90deg, #56D9EE, #9B7BFF, #F17BC4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 0.26em; font-size: 0.78rem; font-weight: 700; margin-top: 0.2rem; margin-bottom: 0;">
                 LEARN. PLAY. PRACTICE. EVOLVE.
             </p>
         </div>
