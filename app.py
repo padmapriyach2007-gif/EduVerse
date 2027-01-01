@@ -11,6 +11,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 import achievements_engine as ach
 import avatar_studio as av
+import translations as i18n
 from components.clock_picker import clock_picker
 from components.notification_center import notification_center
 
@@ -1907,10 +1908,11 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     st.divider()
+    cur_lang = st.session_state.edu_settings.get("language", "English")
     for label, icon in NAV_ITEMS:
         is_active = st.session_state.active_section == label
         if st.button(
-            f"{icon}   {label}",
+            f"{icon}   {i18n.tr(label, cur_lang)}",
             key=f"nav_{label}",
             type="primary" if is_active else "secondary",
             use_container_width=True,
@@ -1918,6 +1920,8 @@ with st.sidebar:
             st.session_state.active_section = label
             st.rerun()
     section = st.session_state.active_section
+
+i18n.inject_dom_translator(st.session_state.edu_settings.get("language", "English"))
 
 if section == "Logout":
     for k in (
@@ -3273,13 +3277,13 @@ elif section == "Settings":
                     st.rerun()
 
     # Spacious 2-row Settings Categories bar at the top (no truncation)
-    st.markdown("**Settings Categories**")
+    st.markdown(f"**{i18n.tr('Settings Categories', cur_lang)}**")
     row1_cols = st.columns(3, gap="medium")
     for col, (cat_name, cat_icon) in zip(row1_cols, SETTINGS_CATEGORIES[:3]):
         active_cat = st.session_state.settings_category == cat_name
         with col:
             if st.button(
-                f"{cat_icon} {cat_name}",
+                f"{cat_icon} {i18n.tr(cat_name, cur_lang)}",
                 key=f"set_cat_{cat_name}",
                 type="primary" if active_cat else "secondary",
                 use_container_width=True,
@@ -3292,7 +3296,7 @@ elif section == "Settings":
         active_cat = st.session_state.settings_category == cat_name
         with col:
             if st.button(
-                f"{cat_icon} {cat_name}",
+                f"{cat_icon} {i18n.tr(cat_name, cur_lang)}",
                 key=f"set_cat_{cat_name}",
                 type="primary" if active_cat else "secondary",
                 use_container_width=True,
@@ -3352,27 +3356,26 @@ elif section == "Settings":
                 )
 
             with st.form("settings_profile_form"):
-                name = st.text_input("Display Name", value=st.session_state.user_name)
-                email = st.text_input("Email Address", value=st.session_state.user_email)
-                role = st.text_input("Learning Title", value=st.session_state.user_role)
-                l1, l2 = st.columns(2)
-                with l1:
-                    level = st.selectbox("Learning Level", ["Beginner", "Intermediate", "Advanced"], index=["Beginner", "Intermediate", "Advanced"].index(cfg["learning_level"]))
-                with l2:
-                    lang = st.selectbox("Preferred Language", ["English", "Spanish", "Hindi", "French", "German", "Japanese"], index=["English", "Spanish", "Hindi", "French", "German", "Japanese"].index(cfg["language"]))
-                if st.form_submit_button("Save Preferences", use_container_width=True):
+                name = st.text_input(i18n.tr("Display Name", cur_lang), value=st.session_state.user_name)
+                email = st.text_input(i18n.tr("Email Address", cur_lang), value=st.session_state.user_email)
+                canon_lang = i18n.normalize_lang(cfg.get("language", "English"))
+                lang = st.selectbox(
+                    i18n.tr("Preferred Language", cur_lang),
+                    i18n.SUPPORTED_LANGUAGES,
+                    index=i18n.SUPPORTED_LANGUAGES.index(canon_lang),
+                )
+                if st.form_submit_button(i18n.tr("Save Preferences", cur_lang), use_container_width=True):
                     if len(name.strip()) < 2 or "@" not in email:
                         st.error("Please enter a valid Display Name and Email Address.")
                     else:
                         with st.spinner("Saving profile..."):
                             st.session_state.user_name = name.strip()
                             st.session_state.user_email = email.strip()
-                            st.session_state.user_role = role.strip() or "Learner"
-                            cfg["learning_level"] = level
                             cfg["language"] = lang
                             cfg["avatar_config"] = dict(st.session_state.avatar_draft)
                             _save_persisted_settings()
-                        st.success("Profile, Avatar, and Account preferences saved!")
+                        st.toast(f"🌐 Language set to {lang}")
+                        st.rerun()
 
         elif active_cat == "Study Goals & Productivity":
             st.markdown(
