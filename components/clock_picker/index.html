@@ -52,11 +52,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 2px;
-      background: rgba(8, 11, 22, 0.82);
+      gap: 1px;
+      background: rgba(8, 11, 22, 0.85);
       border: 1px solid rgba(90, 216, 236, 0.3);
-      border-radius: 12px;
-      padding: 4px 8px;
+      border-radius: 10px;
+      padding: 2px 6px;
       pointer-events: auto;
       z-index: 3;
     }
@@ -66,9 +66,9 @@
       color: #AAB2D0;
       font-family: 'Inter', monospace;
       font-weight: 800;
-      font-size: 16px;
-      padding: 2px 4px;
-      border-radius: 6px;
+      font-size: 13px;
+      padding: 1px 3px;
+      border-radius: 5px;
       cursor: pointer;
       transition: color 0.15s ease, background 0.15s ease;
     }
@@ -392,7 +392,7 @@
           state.unit = args.defaultUnit || (state.mode === "hours" || state.mode === "clock24" ? "hours" : "minutes");
           state.initialized = true;
         }
-        const dim = state.size === "small" ? 138 : 156;
+        const dim = state.size === "small" ? 132 : 144;
         dialSvg.style.width = dim + "px";
         dialSvg.style.height = dim + "px";
         card.classList.toggle("small", state.size === "small");
