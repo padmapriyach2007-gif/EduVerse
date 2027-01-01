@@ -1500,9 +1500,7 @@ def render_auth():
         [data-testid="stVerticalBlock"] { gap: 0.5rem !important; }
         div[data-testid="stForm"] { padding: 0.95rem 1.2rem !important; }
         iframe[title="streamlit_components_v1.html_v1"] { margin-bottom: -6px !important; }
-        @media (min-height: 640px) {
-            html, body, [data-testid="stAppViewContainer"] { overflow: hidden !important; height: 100vh !important; }
-        }
+        html, body, [data-testid="stAppViewContainer"] { overflow-x: hidden !important; }
         /* --- Restyled Auth Text Boxes & Buttons --- */
         div[data-testid="stTextInput"] label p {
             color: #AAB2D0 !important;
@@ -1633,18 +1631,19 @@ def render_auth():
             background: rgba(155, 123, 255, 0.14) !important;
             border-color: #5AD8EC !important;
         }
-        /* Clickable Cartoon Character Cards (no separate Select button) */
-        div[data-testid="stColumn"]:has(.buddy-card-item) > div > div[data-testid="stVerticalBlock"] {
+        /* Clickable Cartoon Character Cards (leaf column only, never outer col_center) */
+        div[data-testid="stColumn"]:has(.buddy-card-item):not(:has(div[data-testid="stColumn"])) > div > div[data-testid="stVerticalBlock"] {
             position: relative !important;
             gap: 0 !important;
+            overflow: hidden !important;
         }
-        div[data-testid="stColumn"]:has(.buddy-card-item) div[data-testid="stButton"] {
+        div[data-testid="stColumn"]:has(.buddy-card-item):not(:has(div[data-testid="stColumn"])) div[data-testid="stButton"] {
             position: absolute !important;
             inset: 0 !important;
             z-index: 10 !important;
             margin: 0 !important;
         }
-        div[data-testid="stColumn"]:has(.buddy-card-item) div[data-testid="stButton"] button {
+        div[data-testid="stColumn"]:has(.buddy-card-item):not(:has(div[data-testid="stColumn"])) div[data-testid="stButton"] button {
             width: 100% !important;
             height: 100% !important;
             min-height: 76px !important;
@@ -1653,7 +1652,7 @@ def render_auth():
             margin: 0 !important;
             padding: 0 !important;
         }
-        div[data-testid="stColumn"]:has(.buddy-card-item):hover .buddy-card-item {
+        div[data-testid="stColumn"]:has(.buddy-card-item):not(:has(div[data-testid="stColumn"])):hover .buddy-card-item {
             transform: translateY(-2px);
             border-color: #9B7BFF !important;
         }
