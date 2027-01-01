@@ -693,14 +693,13 @@ init_state()
 
 
 def _contrast_text_for_hex(hex_col: str) -> str:
-    return "#FFFFFF"
+    return "var(--text-color)"
 
 
 def _apply_global_appearance_css() -> None:
     cfg_src = st.session_state.get("appearance_draft") or st.session_state.get("edu_settings") or {}
     theme = cfg_src.get("theme_mode", "Dark")
     accent = cfg_src.get("accent_color", "#9B7BFF")
-    accent_fg = _contrast_text_for_hex(accent)
     font_sz = cfg_src.get("font_size", "Medium")
     density = cfg_src.get("density", "Comfortable")
     anims = bool(cfg_src.get("animations", True))
@@ -712,21 +711,27 @@ def _apply_global_appearance_css() -> None:
         "Spacious": ("1.15rem", "1.55rem", "56px"),
     }.get(density, ("0.75rem", "1.15rem", "48px"))
 
-    dark_vars = """
+    dark_vars = f"""
+        --text-color: #FFFFFF;
         --edu-bg: #05070E;
         --edu-card: #0C101E;
-        --edu-text: #F8FAFC;
-        --edu-muted: #AAB2D0;
+        --edu-text: var(--text-color);
+        --edu-muted: var(--text-color);
         --edu-input-bg: #0B0F1C;
         --edu-border: #272E4F;
+        --edu-accent-bg: color-mix(in srgb, {accent} 34%, #0B1020);
+        --edu-disabled-bg: rgba(255, 255, 255, 0.08);
     """
-    light_vars = """
-        --edu-bg: #F4F6FB;
-        --edu-card: #FFFFFF;
-        --edu-text: #0F172A;
-        --edu-muted: #475569;
-        --edu-input-bg: #F8FAFC;
+    light_vars = f"""
+        --text-color: #000000;
+        --edu-bg: #FFFFFF;
+        --edu-card: #F8FAFC;
+        --edu-text: var(--text-color);
+        --edu-muted: var(--text-color);
+        --edu-input-bg: #FFFFFF;
         --edu-border: #CBD5E1;
+        --edu-accent-bg: color-mix(in srgb, {accent} 24%, #FFFFFF);
+        --edu-disabled-bg: rgba(0, 0, 0, 0.08);
     """
     if theme == "Light":
         theme_css = f":root {{ {light_vars} }}"
@@ -751,56 +756,123 @@ def _apply_global_appearance_css() -> None:
         {theme_css}
         :root {{
             --edu-accent: {accent};
-            --edu-accent-fg: {accent_fg};
+            --edu-accent-fg: var(--text-color);
             --edu-font-size: {fs_px};
             --edu-gap: {gap_rem};
             --edu-pad: {pad_rem};
             --edu-ctrl-h: {ctrl_h};
         }}
-        html, body, [data-testid="stAppViewContainer"] {{
+        html, body, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
             background-color: var(--edu-bg) !important;
-            color: var(--edu-text) !important;
+            color: var(--text-color) !important;
             font-size: var(--edu-font-size) !important;
         }}
-        section[data-testid="stSidebar"] {{
+        section[data-testid="stSidebar"],
+        section[data-testid="stSidebar"] > div {{
             background-color: var(--edu-card) !important;
             border-right: 1px solid var(--edu-border) !important;
+            color: var(--text-color) !important;
         }}
         .main .block-container [data-testid="stVerticalBlock"] {{
             gap: var(--edu-gap) !important;
         }}
-        .edu-card, div[data-testid="stVerticalBlockBorderWrapper"] {{
-            background-color: var(--edu-card) !important;
+        .edu-card, div[data-testid="stVerticalBlockBorderWrapper"], div[data-testid="stForm"] {{
+            background: var(--edu-card) !important;
             border-color: var(--edu-border) !important;
             padding: var(--edu-pad) !important;
+            color: var(--text-color) !important;
         }}
-        h1, h2, h3, h4, h5, h6, p, label, span {{
-            color: var(--edu-text);
+        /* Enforce --text-color across headings, labels, body, captions, tabs, tables, alerts, tooltips, popovers */
+        h1, h2, h3, h4, h5, h6, p, label, span, li, a, strong, em, th, td,
+        [data-testid="stWidgetLabel"] *,
+        [data-testid="stCaptionContainer"] *,
+        [data-testid="stMarkdownContainer"] *,
+        [data-testid="stMetricLabel"] *,
+        [data-testid="stMetricValue"] *,
+        [data-testid="stExpander"] *,
+        [data-testid="stAlert"] *,
+        [data-testid="stToast"] *,
+        [data-testid="stDataFrame"] *,
+        [data-testid="stSlider"] *,
+        [data-testid="stCheckbox"] *,
+        button[data-baseweb="tab"] *,
+        [data-baseweb="tooltip"] *,
+        [role="dialog"] * {{
+            color: var(--text-color) !important;
         }}
-        [data-testid="stCaptionContainer"] p {{
-            color: var(--edu-muted) !important;
-        }}
+        /* Inputs, textareas, dropdowns & dropdown option menus */
+        input, textarea, select,
         div[data-baseweb="input"] > div,
+        div[data-baseweb="textarea"] > div,
         div[data-baseweb="select"] > div,
-        div[data-baseweb="base-input"] {{
+        div[data-baseweb="base-input"],
+        div[data-baseweb="input"] input,
+        div[data-baseweb="textarea"] textarea,
+        div[data-baseweb="select"] * {{
             background-color: var(--edu-input-bg) !important;
             border-color: var(--edu-border) !important;
-            color: var(--edu-text) !important;
+            color: var(--text-color) !important;
             min-height: var(--edu-ctrl-h) !important;
         }}
+        input::placeholder, textarea::placeholder {{
+            color: var(--text-color) !important;
+            opacity: 0.65 !important;
+        }}
+        div[data-baseweb="popover"],
+        div[data-baseweb="popover"] > div,
+        ul[role="listbox"],
+        ul[role="listbox"] li,
+        ul[role="listbox"] li *,
+        [role="option"],
+        [role="option"] * {{
+            background-color: var(--edu-card) !important;
+            color: var(--text-color) !important;
+        }}
+        ul[role="listbox"] li:hover,
+        [role="option"]:hover {{
+            background-color: var(--edu-accent-bg) !important;
+        }}
+        /* Accent-coloured buttons & chips follow --text-color on --edu-accent-bg */
         button[kind="primary"],
         button[data-testid="stBaseButton-primary"],
-        div[data-testid="stFormSubmitButton"] button {{
-            background: var(--edu-accent) !important;
-            color: #FFFFFF !important;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
-            border: none !important;
+        div[data-testid="stFormSubmitButton"] button,
+        button[kind="pillsActive"],
+        div[data-testid="stMultiSelect"] span[data-baseweb="tag"] {{
+            background: var(--edu-accent-bg) !important;
+            color: var(--text-color) !important;
+            border: 1.5px solid var(--edu-accent) !important;
             min-height: var(--edu-ctrl-h) !important;
         }}
         button[kind="primary"] *,
         button[data-testid="stBaseButton-primary"] *,
-        div[data-testid="stFormSubmitButton"] button * {{
-            color: #FFFFFF !important;
+        div[data-testid="stFormSubmitButton"] button *,
+        button[kind="pillsActive"] *,
+        div[data-testid="stMultiSelect"] span[data-baseweb="tag"] * {{
+            color: var(--text-color) !important;
+        }}
+        button[kind="secondary"],
+        button[data-testid="stBaseButton-secondary"],
+        button[kind="pills"] {{
+            background: var(--edu-card) !important;
+            color: var(--text-color) !important;
+            border: 1.5px solid var(--edu-border) !important;
+            min-height: var(--edu-ctrl-h) !important;
+        }}
+        button[kind="secondary"] *,
+        button[data-testid="stBaseButton-secondary"] *,
+        button[kind="pills"] * {{
+            color: var(--text-color) !important;
+        }}
+        /* Disabled items: faded background + disabled cursor, preserving --text-color */
+        button:disabled,
+        input:disabled,
+        textarea:disabled,
+        select:disabled,
+        [aria-disabled="true"] {{
+            background: var(--edu-disabled-bg) !important;
+            color: var(--text-color) !important;
+            cursor: not-allowed !important;
+            opacity: 0.72 !important;
         }}
         button:focus-visible, input:focus-visible, select:focus-visible {{
             outline: 2px solid var(--edu-accent) !important;
@@ -3745,7 +3817,7 @@ elif section == "Settings":
                                 {adraft['theme_mode']} · {adraft['accent_color']} · {adraft['font_size']} · {adraft['density']} · Animations {'On' if adraft['animations'] else 'Off'}
                             </div>
                         </div>
-                        <span style="padding:6px 14px;border-radius:999px;background:{adraft['accent_color']};color:{_contrast_text_for_hex(adraft['accent_color'])};font-weight:800;font-size:0.82rem;">Active Accent</span>
+                        <span style="padding:6px 14px;border-radius:999px;background:var(--edu-accent-bg);border:1.5px solid {adraft['accent_color']};color:var(--text-color);font-weight:800;font-size:0.82rem;">Active Accent</span>
                     </div>
                 </div>
                 """,
