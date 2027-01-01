@@ -1,3 +1,4 @@
+import html as html_lib
 import json
 import os
 import secrets
@@ -3021,6 +3022,12 @@ elif section == "Settings":
                     color: #AAB2D0 !important;
                     opacity: 0.55 !important;
                 }
+                /* Scrollable multiselect dropdown on desktop & mobile */
+                div[data-baseweb="popover"] ul[role="listbox"] {
+                    max-height: 260px !important;
+                    overflow-y: auto !important;
+                    -webkit-overflow-scrolling: touch !important;
+                }
                 @media (max-width: 768px) {
                     div[data-testid="stHorizontalBlock"] {
                         flex-direction: column !important;
@@ -3088,40 +3095,135 @@ elif section == "Settings":
                             st.session_state.lp_diff = d_name
                             st.rerun()
 
-            # Preferred Subjects / Technologies with server/UI access rule
-            subject_options = [
-                "🐍 Python",
-                "📘 TypeScript",
-                "⚛️ React",
-                "🧩 DSA",
-                "🎨 UI/UX Design",
-                "🏗️ System Design",
-                "🤖 AI/ML",
-                "🐳 Docker",
+            # Preferred Subjects / Technologies (All 61 grouped by category + custom interests + auth guard)
+            SUBJECT_CATEGORIES = [
+                ("Programming", "💻", [
+                    ("Python", "🐍"), ("Java", "☕"), ("C", "🔵"), ("C++", "➕"), ("C#", "♯"),
+                    ("JavaScript", "🟨"), ("TypeScript", "📘"), ("Go", "🐹"), ("Rust", "🦀"),
+                    ("Kotlin", "🟣"), ("Swift", "🧡"), ("PHP", "🐘"), ("R", "📊"),
+                ]),
+                ("Web and Mobile", "🌐", [
+                    ("HTML/CSS", "🎨"), ("React", "⚛️"), ("Angular", "🅰️"), ("Vue", "💚"),
+                    ("Node.js", "🟩"), ("Django", "🌿"), ("Flask", "🧪"), ("Android", "🤖"),
+                    ("iOS", "🍎"), ("Flutter", "🦋"),
+                ]),
+                ("Computer Science", "🧠", [
+                    ("DSA", "🧩"), ("Operating Systems", "⚙️"), ("DBMS", "🗄️"),
+                    ("Computer Networks", "🌐"), ("OOP", "🧱"), ("Software Engineering", "📐"),
+                    ("Compiler Design", "🔧"), ("Computer Architecture", "🖥️"),
+                    ("Digital Logic Design", "🔌"), ("Theory of Computation", "♾️"),
+                ]),
+                ("Data and AI", "🤖", [
+                    ("SQL", "🗃️"), ("Data Science", "🔬"), ("Data Analytics", "📈"),
+                    ("Machine Learning", "🤖"), ("Deep Learning", "🧠"), ("NLP", "💬"),
+                    ("Computer Vision", "👁️"), ("Generative AI", "✨"),
+                ]),
+                ("Cloud and Security", "☁️", [
+                    ("Cloud Computing", "☁️"), ("DevOps", "♾️"), ("Docker", "🐳"),
+                    ("Kubernetes", "☸️"), ("Linux", "🐧"), ("Git", "🔀"),
+                    ("Cybersecurity", "🛡️"), ("Ethical Hacking", "🕵️"),
+                ]),
+                ("Design and Others", "🎨", [
+                    ("UI/UX Design", "🎨"), ("System Design", "🏗️"), ("Blockchain", "⛓️"),
+                    ("IoT", "📡"), ("Robotics", "🦾"), ("Game Development", "🎮"), ("AR/VR", "🥽"),
+                ]),
+                ("Maths and Aptitude", "📐", [
+                    ("Discrete Mathematics", "🔢"), ("Linear Algebra", "📏"),
+                    ("Probability and Statistics", "🎲"), ("Aptitude", "💡"),
+                    ("Communication Skills", "🗣️"),
+                ]),
             ]
-            subj_strip = {s.split(" ", 1)[1]: s for s in subject_options}
-            subj_unstrip = {v: k for k, v in subj_strip.items()}
-            default_subj_chips = [subj_strip[s] for s in cfg.get("subjects", []) if s in subj_strip]
+
+            name_to_chip = {}
+            chip_to_name = {}
+            all_preset_chips = []
+            cat_to_chips = {"All": []}
+            for cat_name, cat_ico, items in SUBJECT_CATEGORIES:
+                cat_to_chips[cat_name] = []
+                for subj_name, subj_ico in items:
+                    chip = f"{cat_ico} {cat_name} · {subj_ico} {subj_name}"
+                    name_to_chip[subj_name.lower()] = chip
+                    chip_to_name[chip] = subj_name
+                    all_preset_chips.append(chip)
+                    cat_to_chips["All"].append(chip)
+                    cat_to_chips[cat_name].append(chip)
+
+            def _normalize_subjects(raw_list: list[str]) -> list[str]:
+                cleaned = []
+                seen_lower = set()
+                for item in raw_list:
+                    plain = chip_to_name.get(item, str(item))
+                    plain = " ".join(plain.strip().split())[:40]
+                    if not plain:
+                        continue
+                    key_l = plain.lower()
+                    if key_l in seen_lower:
+                        continue
+                    seen_lower.add(key_l)
+                    # Snap to canonical preset casing if matched
+                    if key_l in name_to_chip:
+                        plain = chip_to_name[name_to_chip[key_l]]
+                    cleaned.append(plain)
+                return cleaned
+
+            saved_subj_names = _normalize_subjects(list(cfg.get("subjects", [])))
+            saved_chips = [name_to_chip.get(s.lower(), s) for s in saved_subj_names]
 
             if not is_authed:
                 st.markdown('<div class="lp-locked-wrap">', unsafe_allow_html=True)
                 st.markdown("🔒 **Preferred Subjects / Technologies** — *Log in to choose your subjects*")
-                subjects_raw = st.multiselect(
+                st.multiselect(
                     "Preferred Subjects / Technologies",
-                    subject_options,
-                    default=default_subj_chips,
+                    options=list(dict.fromkeys(all_preset_chips + saved_chips)),
+                    default=saved_chips,
                     disabled=True,
                     label_visibility="collapsed",
                 )
                 st.markdown("</div>", unsafe_allow_html=True)
-                subjects = list(cfg.get("subjects", []))
+                subjects = saved_subj_names
             else:
+                if "lp_subj_cat" not in st.session_state:
+                    st.session_state.lp_subj_cat = "All"
+                if "lp_subjects_ms" not in st.session_state:
+                    st.session_state.lp_subjects_ms = saved_chips
+
+                hdr_s, btn_all, btn_clr = st.columns([2.6, 0.9, 0.9])
+                with hdr_s:
+                    st.markdown("**Preferred Subjects / Technologies** *(search or type custom & press Enter)*")
+                with btn_all:
+                    if st.button("Select all", key="lp_subj_select_all", use_container_width=True):
+                        target_chips = cat_to_chips.get(st.session_state.lp_subj_cat, all_preset_chips)
+                        merged_ms = list(dict.fromkeys(st.session_state.lp_subjects_ms + target_chips))
+                        st.session_state.lp_subjects_ms = merged_ms
+                        st.rerun()
+                with btn_clr:
+                    if st.button("Clear all", key="lp_subj_clear_all", use_container_width=True):
+                        st.session_state.lp_subjects_ms = []
+                        st.rerun()
+
+                cat_choice = st.selectbox(
+                    "Filter by Category",
+                    ["All"] + [c[0] for c in SUBJECT_CATEGORIES],
+                    index=(["All"] + [c[0] for c in SUBJECT_CATEGORIES]).index(st.session_state.lp_subj_cat),
+                    key="lp_subj_cat_sel",
+                )
+                st.session_state.lp_subj_cat = cat_choice
+
+                visible_options = list(
+                    dict.fromkeys(cat_to_chips.get(cat_choice, all_preset_chips) + st.session_state.lp_subjects_ms)
+                )
                 subjects_raw = st.multiselect(
                     "Preferred Subjects / Technologies",
-                    subject_options,
-                    default=default_subj_chips,
+                    options=visible_options,
+                    key="lp_subjects_ms",
+                    accept_new_options=True,
+                    placeholder="Search 61 subjects or type a custom interest (max 40 chars) & press Enter...",
+                    label_visibility="collapsed",
                 )
-                subjects = [subj_unstrip.get(s, s) for s in subjects_raw]
+                subjects = _normalize_subjects(subjects_raw)
+                custom_only = [html_lib.escape(s) for s in subjects if s.lower() not in name_to_chip]
+                if custom_only:
+                    st.caption(f"Custom interests ({len(custom_only)}): {', '.join(custom_only)}")
 
             # 3-step Learning Pace slider with all labels visible
             pace = st.select_slider(
@@ -3213,6 +3315,12 @@ elif section == "Settings":
                 .sg-save-wrap button[data-testid="stBaseButton-primary"] * {
                     color: #0B1020 !important;
                     font-weight: 800 !important;
+                }
+                /* Scrollable multiselect dropdown on desktop & mobile */
+                div[data-baseweb="popover"] ul[role="listbox"] {
+                    max-height: 260px !important;
+                    overflow-y: auto !important;
+                    -webkit-overflow-scrolling: touch !important;
                 }
                 @media (max-width: 768px) {
                     div[data-testid="stHorizontalBlock"] {
