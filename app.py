@@ -2939,31 +2939,247 @@ elif section == "Settings":
                         st.success("Profile, Avatar, and Account preferences saved!")
 
         elif active_cat == "Learning Preferences":
-            with st.form("settings_learning_form"):
-                st.markdown("#### 📚 Learning Preferences")
-                c1, c2 = st.columns(2)
-                with c1:
-                    style = st.selectbox("Preferred Learning Style", ["Visual", "Reading", "Video", "Hands-on"], index=["Visual", "Reading", "Video", "Hands-on"].index(cfg["learning_style"]), help="Tailors recommended lessons and AI Tutor explanations.")
-                with c2:
-                    diff = st.selectbox("Difficulty Level", ["Beginner", "Intermediate", "Advanced"], index=["Beginner", "Intermediate", "Advanced"].index(cfg["difficulty"]))
-                subjects = st.multiselect(
+            is_authed = bool(st.session_state.get("authenticated", False))
+            pace_map = {"Relaxed": "Slow", "Intensive": "Fast"}
+            saved_pace = pace_map.get(cfg.get("learning_pace", "Normal"), cfg.get("learning_pace", "Normal"))
+            if saved_pace not in ("Slow", "Normal", "Fast"):
+                saved_pace = "Normal"
+
+            if "lp_style" not in st.session_state:
+                st.session_state.lp_style = cfg.get("learning_style", "Visual")
+            if "lp_diff" not in st.session_state:
+                st.session_state.lp_diff = cfg.get("difficulty", "Intermediate")
+
+            st.markdown(
+                """
+                <style>
+                .lp-glass-card {
+                    position: relative;
+                    background: linear-gradient(145deg, rgba(16, 22, 41, 0.9), rgba(11, 15, 29, 0.84));
+                    backdrop-filter: blur(18px);
+                    -webkit-backdrop-filter: blur(18px);
+                    border-radius: 20px;
+                    padding: 1.35rem 1.5rem 0.75rem 1.5rem;
+                    border: 1.5px solid transparent;
+                    background-image: linear-gradient(145deg, rgba(16, 22, 41, 0.94), rgba(11, 15, 29, 0.88)),
+                                      linear-gradient(135deg, rgba(155, 123, 255, 0.55), rgba(90, 216, 236, 0.55));
+                    background-origin: border-box;
+                    background-clip: padding-box, border-box;
+                    box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.7), 0 0 28px -10px rgba(90, 216, 236, 0.2);
+                    margin-bottom: 0.75rem;
+                }
+                /* Pill-shaped glowing chips for st.multiselect */
+                div[data-testid="stMultiSelect"] span[data-baseweb="tag"] {
+                    border-radius: 999px !important;
+                    background: linear-gradient(135deg, rgba(155, 123, 255, 0.26), rgba(90, 216, 236, 0.24)) !important;
+                    border: 1px solid rgba(90, 216, 236, 0.55) !important;
+                    color: #F4F6FF !important;
+                    box-shadow: 0 0 12px rgba(90, 216, 236, 0.24) !important;
+                    padding: 3px 10px !important;
+                    transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+                }
+                .lp-locked-wrap {
+                    opacity: 0.52;
+                    filter: grayscale(0.25);
+                    border-radius: 14px;
+                    padding: 0.65rem 0.85rem;
+                    border: 1px dashed rgba(155, 123, 255, 0.35);
+                    background: rgba(11, 15, 29, 0.65);
+                }
+                .lp-pace-labels {
+                    display: flex;
+                    justify-content: space-between;
+                    font-size: 0.78rem;
+                    font-weight: 600;
+                    color: #AAB2D0;
+                    margin-top: -0.5rem;
+                    margin-bottom: 0.75rem;
+                }
+                .lp-save-wrap button[kind="primary"],
+                .lp-save-wrap button[data-testid="stBaseButton-primary"] {
+                    background: linear-gradient(135deg, #9B7BFF 0%, #5AD8EC 100%) !important;
+                    color: #0B1020 !important;
+                    font-weight: 800 !important;
+                    border: none !important;
+                    border-radius: 14px !important;
+                    height: 48px !important;
+                    transition: transform 0.18s ease, box-shadow 0.2s ease !important;
+                }
+                .lp-save-wrap button[kind="primary"] *,
+                .lp-save-wrap button[data-testid="stBaseButton-primary"] * {
+                    color: #0B1020 !important;
+                    font-weight: 800 !important;
+                }
+                .lp-save-wrap button[kind="primary"]:hover:not(:disabled),
+                .lp-save-wrap button[data-testid="stBaseButton-primary"]:hover:not(:disabled) {
+                    transform: translateY(-2px) !important;
+                    box-shadow: 0 10px 26px rgba(90, 216, 236, 0.38) !important;
+                }
+                .lp-save-wrap button:disabled {
+                    background: #262C4A !important;
+                    color: #AAB2D0 !important;
+                    opacity: 0.55 !important;
+                }
+                @media (max-width: 768px) {
+                    div[data-testid="stHorizontalBlock"] {
+                        flex-direction: column !important;
+                    }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    div[data-testid="stMultiSelect"] span[data-baseweb="tag"],
+                    .lp-save-wrap button { transition: none !important; }
+                }
+                </style>
+                <div class="lp-glass-card">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <span style="font-size:1.65rem;line-height:1;">📚</span>
+                        <div>
+                            <h4 style="margin:0;color:#F4F6FF;font-size:1.25rem;font-weight:700;">Learning Preferences</h4>
+                            <p style="margin:2px 0 0 0;color:#AAB2D0;font-size:0.86rem;">Personalize how you learn</p>
+                        </div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            # Side-by-side selectable tiles with icons for Learning Style & Difficulty Level
+            c_style, c_diff = st.columns(2, gap="large")
+            with c_style:
+                st.markdown("**Preferred Learning Style**")
+                style_tiles = [
+                    ("Visual", "🎨"),
+                    ("Reading", "📖"),
+                    ("Video", "🎬"),
+                    ("Hands-on", "🛠️"),
+                ]
+                for r_i in (0, 2):
+                    t_cols = st.columns(2)
+                    for col_i, (s_name, s_ico) in enumerate(style_tiles[r_i:r_i + 2]):
+                        is_active = st.session_state.lp_style == s_name
+                        with t_cols[col_i]:
+                            if st.button(
+                                f"{s_ico} {s_name}",
+                                key=f"lp_style_{s_name}",
+                                type="primary" if is_active else "secondary",
+                                use_container_width=True,
+                            ):
+                                st.session_state.lp_style = s_name
+                                st.rerun()
+
+            with c_diff:
+                st.markdown("**Difficulty Level**")
+                diff_tiles = [
+                    ("Beginner", "🌱"),
+                    ("Intermediate", "🚀"),
+                    ("Advanced", "⚡"),
+                ]
+                d_cols = st.columns(3)
+                for col_i, (d_name, d_ico) in enumerate(diff_tiles):
+                    is_active = st.session_state.lp_diff == d_name
+                    with d_cols[col_i]:
+                        if st.button(
+                            f"{d_ico} {d_name}",
+                            key=f"lp_diff_{d_name}",
+                            type="primary" if is_active else "secondary",
+                            use_container_width=True,
+                        ):
+                            st.session_state.lp_diff = d_name
+                            st.rerun()
+
+            # Preferred Subjects / Technologies with server/UI access rule
+            subject_options = [
+                "🐍 Python",
+                "📘 TypeScript",
+                "⚛️ React",
+                "🧩 DSA",
+                "🎨 UI/UX Design",
+                "🏗️ System Design",
+                "🤖 AI/ML",
+                "🐳 Docker",
+            ]
+            subj_strip = {s.split(" ", 1)[1]: s for s in subject_options}
+            subj_unstrip = {v: k for k, v in subj_strip.items()}
+            default_subj_chips = [subj_strip[s] for s in cfg.get("subjects", []) if s in subj_strip]
+
+            if not is_authed:
+                st.markdown('<div class="lp-locked-wrap">', unsafe_allow_html=True)
+                st.markdown("🔒 **Preferred Subjects / Technologies** — *Log in to choose your subjects*")
+                subjects_raw = st.multiselect(
                     "Preferred Subjects / Technologies",
-                    ["Python", "TypeScript", "React", "DSA", "UI/UX Design", "System Design", "AI/ML", "Docker"],
-                    default=cfg["subjects"],
+                    subject_options,
+                    default=default_subj_chips,
+                    disabled=True,
+                    label_visibility="collapsed",
                 )
-                pace = st.select_slider("Learning Pace", options=["Relaxed", "Normal", "Intensive"], value=cfg["learning_pace"])
-                formats = st.multiselect(
-                    "Content Format Preferences",
-                    ["HD Video", "Interactive Quizzes", "Code Snippets", "Downloadable Notes"],
-                    default=cfg["content_formats"],
+                st.markdown("</div>", unsafe_allow_html=True)
+                subjects = list(cfg.get("subjects", []))
+            else:
+                subjects_raw = st.multiselect(
+                    "Preferred Subjects / Technologies",
+                    subject_options,
+                    default=default_subj_chips,
                 )
-                if st.form_submit_button("Save Preferences", use_container_width=True):
-                    cfg["learning_style"] = style
-                    cfg["difficulty"] = diff
-                    cfg["subjects"] = subjects
+                subjects = [subj_unstrip.get(s, s) for s in subjects_raw]
+
+            # 3-step Learning Pace slider with all labels visible
+            pace = st.select_slider(
+                "Learning Pace",
+                options=["Slow", "Normal", "Fast"],
+                value=saved_pace,
+            )
+            st.markdown(
+                '<div class="lp-pace-labels"><span>🐢 Slow</span><span>⚖️ Normal</span><span>⚡ Fast</span></div>',
+                unsafe_allow_html=True,
+            )
+
+            # Content Format Preferences as pill chips with icons
+            format_options = [
+                "🎥 HD Video",
+                "📝 Interactive Quizzes",
+                "💻 Code Snippets",
+                "📄 Downloadable Notes",
+            ]
+            fmt_strip = {f.split(" ", 1)[1]: f for f in format_options}
+            fmt_unstrip = {v: k for k, v in fmt_strip.items()}
+            default_fmt_chips = [fmt_strip[f] for f in cfg.get("content_formats", []) if f in fmt_strip]
+            formats_raw = st.multiselect(
+                "Content Format Preferences",
+                format_options,
+                default=default_fmt_chips,
+            )
+            formats = [fmt_unstrip.get(f, f) for f in formats_raw]
+
+            # Check if there are unsaved changes
+            has_changes = (
+                st.session_state.lp_style != cfg.get("learning_style")
+                or st.session_state.lp_diff != cfg.get("difficulty")
+                or (is_authed and subjects != cfg.get("subjects"))
+                or pace != saved_pace
+                or formats != cfg.get("content_formats")
+            )
+
+            st.markdown('<div class="lp-save-wrap">', unsafe_allow_html=True)
+            save_clicked = st.button(
+                "Save Preferences",
+                type="primary",
+                use_container_width=True,
+                disabled=not has_changes,
+            )
+            st.markdown("</div>", unsafe_allow_html=True)
+
+            if save_clicked:
+                # Server-side enforcement: reject any subject changes if unauthenticated
+                if not st.session_state.get("authenticated", False) and subjects != cfg.get("subjects", []):
+                    st.error("Authentication required to modify Preferred Subjects / Technologies.")
+                else:
+                    cfg["learning_style"] = st.session_state.lp_style
+                    cfg["difficulty"] = st.session_state.lp_diff
+                    if st.session_state.get("authenticated", False):
+                        cfg["subjects"] = subjects
+                        st.session_state.learn_skills = subjects[:4] or st.session_state.learn_skills
                     cfg["learning_pace"] = pace
                     cfg["content_formats"] = formats
-                    st.session_state.learn_skills = subjects[:4] or st.session_state.learn_skills
                     _save_persisted_settings()
                     st.success("Learning Preferences saved and synced!")
 
