@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0C101E;
+      --inp: #0B0F1C;
+      --txt: #FFFFFF;
+      --muted: #AAB2D0;
+      --bdr: #272E4F;
+      --acc: #9B7BFF;
+    }
+    html, body {
+      background: transparent;
+      color: var(--txt);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+    }
+    .panel {
+      background: var(--bg);
+      border: 1.5px solid var(--bdr);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .row-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .title { font-size: 14px; font-weight: 700; color: var(--txt); }
+    .suggest-btn {
+      background: transparent; border: 1.5px solid var(--acc); color: var(--txt);
+      border-radius: 10px; padding: 5px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .suggest-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .field-lbl { font-size: 12.5px; font-weight: 600; color: var(--txt); margin-bottom: 4px; display: block; }
+    .inp-wrap { position: relative; }
+    input {
+      width: 100%; height: 44px; border-radius: 12px;
+      border: 1.5px solid var(--bdr); background: var(--inp); color: var(--txt);
+      padding: 0 38px 0 12px; font-size: 13.5px;
+    }
+    input:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 30%, transparent); }
+    .eye-btn {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px;
+    }
+    .caps-warn {
+      display: none; font-size: 12px; font-weight: 700; color: #FBBF24;
+      background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 10px; padding: 6px 10px;
+    }
+    .meter-track {
+      height: 7px; border-radius: 999px; background: var(--bdr); overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%; width: 0%; border-radius: 999px; transition: width 0.2s ease, background 0.2s ease;
+    }
+    .meter-lbl { font-size: 12px; font-weight: 700; margin-top: 4px; color: var(--txt); }
+    .checks {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 6px;
+    }
+    .chk {
+      font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px;
+    }
+    .chk.ok { color: #22C55E; font-weight: 700; }
+    .match-msg { font-size: 12px; font-weight: 700; margin-top: 4px; min-height: 16px; }
+    .submit-btn {
+      height: 46px; border-radius: 12px; border: none;
+      background: var(--acc); color: #FFFFFF; font-size: 14px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .submit-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .submit-btn:focus-visible, .suggest-btn:focus-visible, .eye-btn:focus-visible {
+      outline: 2px solid var(--acc); outline-offset: 2px;
+    }
+    .spin {
+      width: 15px; height: 15px; border-radius: 999px;
+      border: 2px solid rgba(255,255,255,0.35); border-top-color: #FFFFFF;
+      animation: sp 0.7s linear infinite; display: none;
+    }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .meter-fill, .submit-btn { transition: none !important; }
+      .spin { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="row-top">
+      <span class="title">Change Password</span>
+      <button type="button" id="suggestBtn" class="suggest-btn">✨ Suggest strong password</button>
+    </div>
+
+    <div id="capsWarn" class="caps-warn">⚠️ Caps Lock is ON</div>
+
+    <div>
+      <label class="field-lbl" for="curPw">Current Password</label>
+      <div class="inp-wrap">
+        <input id="curPw" type="password" autocomplete="current-password" placeholder="Enter current password" />
+        <button type="button" class="eye-btn" data-target="curPw" aria-label="Toggle current password">👁️</button>
+      </div>
+    </div>
+
+    <div>
+      <label class="field-lbl" for="newPw">New Password</label>
+      <div class="inp-wrap">
+        <input id="newPw" type="password" autocomplete="new-password" placeholder="At least 8 characters" />
+        <button type="button" class="eye-btn" data-target="newPw" aria-label="Toggle new password">👁️</button>
+      </div>
+      <div class="meter-track" style="margin-top:8px;"><div id="meterFill" class="meter-fill"></div></div>
+      <div id="meterLbl" class="meter-lbl">Enter a new password (8+ chars required)</div>
+      <div class="checks" style="margin-top:6px;">
+        <span id="cLen" class="chk">○ 8+ characters *</span>
+        <span id="cUp" class="chk">○ Uppercase</span>
+        <span id="cLo" class="chk">○ Lowercase</span>
+        <span id="cNum" class="chk">○ Number</span>
+        <span id="cSym" class="chk">○ Symbol</span>
+      </div>
+    </div>
+
+    <div>
+      <label class="field-lbl" for="confPw">Confirm New Password</label>
+      <div class="inp-wrap">
+        <input id="confPw" type="password" autocomplete="new-password" placeholder="Repeat new password" />
+        <button type="button" class="eye-btn" data-target="confPw" aria-label="Toggle confirm password">👁️</button>
+      </div>
+      <div id="matchMsg" class="match-msg"></div>
+    </div>
+
+    <button type="button" id="submitBtn" class="submit-btn" disabled>
+      <span id="spin" class="spin"></span>
+      <span id="submitTxt">Update Password</span>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      function sendMsg(type, extra) {
+        window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, extra || {}), "*");
+      }
+      const curPw = document.getElementById("curPw");
+      const newPw = document.getElementById("newPw");
+      const confPw = document.getElementById("confPw");
+      const capsWarn = document.getElementById("capsWarn");
+      const meterFill = document.getElementById("meterFill");
+      const meterLbl = document.getElementById("meterLbl");
+      const matchMsg = document.getElementById("matchMsg");
+      const submitBtn = document.getElementById("submitBtn");
+      const spin = document.getElementById("spin");
+      const submitTxt = document.getElementById("submitTxt");
+
+      function updateHeight() {
+        sendMsg("streamlit:setFrameHeight", { height: document.documentElement.scrollHeight + 4 });
+      }
+
+      function applyTheme(mode, accent) {
+        const isLight = mode === "Light" || (mode === "System" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+        const root = document.documentElement.style;
+        root.setProperty("--bg", isLight ? "#F8FAFC" : "#0C101E");
+        root.setProperty("--inp", isLight ? "#FFFFFF" : "#0B0F1C");
+        root.setProperty("--txt", isLight ? "#000000" : "#FFFFFF");
+        root.setProperty("--muted", isLight ? "#475569" : "#AAB2D0");
+        root.setProperty("--bdr", isLight ? "#CBD5E1" : "#272E4F");
+        root.setProperty("--acc", accent || "#9B7BFF");
+      }
+
+      function evaluate() {
+        const v = newPw.value || "";
+        const c = confPw.value || "";
+        const hasLen = v.length >= 8;
+        const hasUp = /[A-Z]/.test(v);
+        const hasLo = /[a-z]/.test(v);
+        const hasNum = /[0-9]/.test(v);
+        const hasSym = /[^A-Za-z0-9]/.test(v);
+
+        const setChk = (id, ok, txt) => {
+          const el = document.getElementById(id);
+          el.classList.toggle("ok", ok);
+          el.textContent = (ok ? "✓ " : "○ ") + txt;
+        };
+        setChk("cLen", hasLen, "8+ characters *");
+        setChk("cUp", hasUp, "Uppercase");
+        setChk("cLo", hasLo, "Lowercase");
+        setChk("cNum", hasNum, "Number");
+        setChk("cSym", hasSym, "Symbol");
+
+        const score = (hasLen ? 1 : 0) + (hasUp && hasLo ? 1 : 0) + (hasNum ? 1 : 0) + (hasSym ? 1 : 0);
+        const pct = v.length === 0 ? 0 : Math.max(15, score * 25);
+        const cols = ["#FF7A9C", "#FF7A9C", "#FBBF24", "#5AD8EC", "#22C55E"];
+        const lbls = ["Too short", "Weak", "Fair", "Strong", "Very Strong"];
+        meterFill.style.width = pct + "%";
+        meterFill.style.background = cols[score];
+        meterLbl.textContent = v.length === 0 ? "Enter a new password (8+ chars required)" : `Strength: ${lbls[score]}`;
+
+        if (!c) {
+          matchMsg.textContent = "";
+        } else if (v === c) {
+          matchMsg.style.color = "#22C55E";
+          matchMsg.textContent = "✓ Passwords match";
+        } else {
+          matchMsg.style.color = "#FF7A9C";
+          matchMsg.textContent = "Passwords don't match";
+        }
+
+        const valid = (curPw.value || "").length > 0 && hasLen && v === c;
+        submitBtn.disabled = !valid;
+        updateHeight();
+      }
+
+      [curPw, newPw, confPw].forEach((inp) => {
+        inp.addEventListener("input", evaluate);
+        inp.addEventListener("keyup", (e) => {
+          capsWarn.style.display = e.getModifierState && e.getModifierState("CapsLock") ? "block" : "none";
+          updateHeight();
+        });
+      });
+
+      document.querySelectorAll(".eye-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = document.getElementById(btn.getAttribute("data-target"));
+          target.type = target.type === "password" ? "text" : "password";
+        });
+      });
+
+      document.getElementById("suggestBtn").addEventListener("click", () => {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*";
+        const arr = new Uint32Array(14);
+        crypto.getRandomValues(arr);
+        let pw = "A1!a";
+        for (let i = 0; i < 10; i++) pw += chars[arr[i] % chars.length];
+        newPw.value = pw;
+        confPw.value = pw;
+        newPw.type = "text";
+        confPw.type = "text";
+        evaluate();
+      });
+
+      submitBtn.addEventListener("click", () => {
+        if (submitBtn.disabled) return;
+        spin.style.display = "inline-block";
+        submitTxt.textContent = "Updating...";
+        submitBtn.disabled = true;
+        sendMsg("streamlit:setComponentValue", {
+          value: {
+            current_pw: curPw.value,
+            new_pw: newPw.value,
+            confirm_pw: confPw.value,
+            submit_ts: Date.now(),
+          },
+        });
+      });
+
+      window.addEventListener("message", (event) => {
+        if (!event.data || event.data.type !== "streamlit:render") return;
+        const args = event.data.args || {};
+        applyTheme(args.themeMode || "Dark", args.accentColor || "#9B7BFF");
+        spin.style.display = "none";
+        submitTxt.textContent = "Update Password";
+        evaluate();
+      });
+
+      sendMsg("streamlit:componentReady", { apiVersion: 1 });
+    })();
+  </script>
+</body>
+</html>

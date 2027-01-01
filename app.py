@@ -15,6 +15,7 @@ import security_backend as sec
 import translations as i18n
 from components.clock_picker import clock_picker
 from components.notification_center import notification_center
+from components.password_strength import password_panel
 
 st.set_page_config(
     page_title="Eduverse — Learn. Play. Practice. Evolve.",
@@ -3870,46 +3871,157 @@ elif section == "Settings":
             sec.ensure_user_record(user_em)
             sec.register_session(user_em, cur_sid, ua_now)
             sec_state = sec.get_security_state(user_em)
+            sessions = sec.list_sessions(user_em)
+            logs = sec.list_login_activity(user_em)
 
-            st.markdown("#### 🛡️ Privacy & Security")
-            if st.session_state.pop("sec_jump_password_msg", False):
-                st.warning("⚠️ Other devices were signed out. Please update your password below immediately.")
+            if "sec_active_tab" not in st.session_state:
+                st.session_state.sec_active_tab = "Password"
+            if "sec_pw_updated" not in st.session_state:
+                st.session_state.sec_pw_updated = False
+            if "sec_devices_reviewed" not in st.session_state:
+                st.session_state.sec_devices_reviewed = False
 
-            t_pw, t_2fa, t_vis, t_dev, t_log, t_data = st.tabs([
-                "🔑 Password",
-                "🛡️ Two-Factor Auth",
-                "👁️ Profile Privacy",
-                "💻 Devices",
-                "📜 Login Activity",
-                "📦 Data & Account",
-            ])
+            failed_cnt = sum(1 for r in logs if r["status"] == "Failed")
+            dev_cnt = len(sessions)
 
-            # 1. PASSWORD
-            with t_pw:
-                st.markdown("**Change Password**")
-                cur_pw = st.text_input("Current Password", type="password", key="sec_cur_pw")
-                new_pw = st.text_input("New Password (min 8 characters)", type="password", key="sec_new_pw")
-                conf_pw = st.text_input("Confirm New Password", type="password", key="sec_conf_pw")
-                if new_pw:
-                    sc, lbl_s = sec.password_strength(new_pw)
-                    st.progress(sc / 4)
-                    st.caption(f"Strength: **{lbl_s}**")
-                if st.button("Update Password", key="sec_update_pw_btn", type="primary", use_container_width=True):
-                    with st.spinner("Updating password and signing out other devices..."):
-                        ok, msg = sec.change_password(
-                            user_em, cur_pw, new_pw, conf_pw, cur_sid,
-                            bool(st.session_state.get("authenticated", False)),
-                        )
-                    if ok:
-                        st.success(msg)
-                    else:
-                        st.error(msg)
+            # Security Score Ring + Checklist
+            score_items = [
+                ("2FA enabled", sec_state["totp_enabled"], "Two-Factor Auth"),
+                ("Strong password", st.session_state.sec_pw_updated, "Password"),
+                ("Private profile", sec_state["visibility"] == "Private", "Profile Privacy"),
+                ("Devices reviewed", st.session_state.sec_devices_reviewed or dev_cnt <= 1, "Devices"),
+            ]
+            done_cnt = sum(1 for _, ok, _ in score_items if ok)
+            score_pct = int((done_cnt / len(score_items)) * 100)
+            dash_off = 226.2 * (1 - score_pct / 100)
 
-            # 2. TWO-FACTOR AUTHENTICATION
-            with t_2fa:
+            st.markdown(
+                f"""
+                <style>
+                .study-bg-layer {{ z-index: 0 !important; opacity: 0.08 !important; }}
+                @keyframes secFadeIn {{
+                    from {{ opacity: 0; transform: translateY(6px); }}
+                    to {{ opacity: 1; transform: translateY(0); }}
+                }}
+                .sec-fade {{ animation: secFadeIn 0.25s ease; position: relative; z-index: 2; }}
+                div[data-testid="stElementContainer"]:has(.sec-tab-marker) + div[data-testid="stHorizontalBlock"] {{
+                    overflow-x: auto !important;
+                    flex-wrap: nowrap !important;
+                    scroll-snap-type: x mandatory !important;
+                    padding-bottom: 6px !important;
+                }}
+                div[data-testid="stElementContainer"]:has(.sec-tab-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{
+                    min-width: 140px !important;
+                    scroll-snap-align: start !important;
+                }}
+                div[data-testid="stElementContainer"]:has(.sec-tab-marker) + div[data-testid="stHorizontalBlock"] button {{
+                    border-radius: 16px !important;
+                    transition: transform 0.18s ease, box-shadow 0.2s ease !important;
+                }}
+                div[data-testid="stElementContainer"]:has(.sec-tab-marker) + div[data-testid="stHorizontalBlock"] button:hover {{
+                    transform: translateY(-2px) !important;
+                }}
+                @media (prefers-reduced-motion: reduce) {{
+                    .sec-fade {{ animation: none !important; }}
+                    div[data-testid="stElementContainer"]:has(.sec-tab-marker) + div[data-testid="stHorizontalBlock"] button {{ transition: none !important; }}
+                }}
+                </style>
+                <div class="edu-card" style="display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;margin-bottom:0.75rem;position:relative;z-index:2;">
+                    <svg width="88" height="88" viewBox="0 0 88 88" aria-label="Security score {score_pct}%">
+                        <circle cx="44" cy="44" r="36" fill="none" stroke="var(--edu-border)" stroke-width="8"/>
+                        <circle cx="44" cy="44" r="36" fill="none" stroke="var(--edu-accent)" stroke-width="8"
+                                stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="{dash_off:.1f}"
+                                transform="rotate(-90 44 44)"/>
+                        <text x="44" y="49" text-anchor="middle" font-size="18" font-weight="800" fill="var(--text-color)">{score_pct}%</text>
+                    </svg>
+                    <div style="flex:1;min-width:220px;">
+                        <div style="font-size:1.1rem;font-weight:800;">🛡️ Security Score ({done_cnt}/{len(score_items)})</div>
+                        <div style="font-size:0.85rem;opacity:0.85;">Click any unfinished item below to jump straight to that setting.</div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            sc_cols = st.columns(4)
+            for idx_sc, (sc_lbl, sc_ok, sc_target) in enumerate(score_items):
+                with sc_cols[idx_sc]:
+                    if st.button(
+                        f"{'✅' if sc_ok else '⭕'} {sc_lbl}",
+                        key=f"sec_chk_{sc_lbl}",
+                        type="primary" if sc_ok else "secondary",
+                        use_container_width=True,
+                    ):
+                        st.session_state.sec_active_tab = sc_target
+                        if sc_target == "Devices":
+                            st.session_state.sec_devices_reviewed = True
+                        st.rerun()
+
+            # Interactive Pill Tab Bar with real status badges (remembers open tab)
+            sec_tabs = [
+                ("Password", "🔑", "Strong" if st.session_state.sec_pw_updated else "Review"),
+                ("Two-Factor Auth", "🛡️", "2FA On" if sec_state["totp_enabled"] else "2FA Off"),
+                ("Profile Privacy", "👁️", sec_state["visibility"]),
+                ("Devices", "💻", f"{dev_cnt} device{'s' if dev_cnt != 1 else ''}"),
+                ("Login Activity", "📜", f"⚠ {failed_cnt} failed" if failed_cnt else "All clear"),
+                ("Data & Account", "📦", "JSON"),
+            ]
+            st.markdown('<div class="sec-tab-marker"></div>', unsafe_allow_html=True)
+            tab_cols = st.columns(6)
+            for idx_tb, (tb_name, tb_ico, tb_badge) in enumerate(sec_tabs):
+                is_cur_tb = st.session_state.sec_active_tab == tb_name
+                with tab_cols[idx_tb]:
+                    if st.button(
+                        f"{tb_ico} {tb_name}\n({tb_badge})",
+                        key=f"sec_pill_{tb_name}",
+                        type="primary" if is_cur_tb else "secondary",
+                        use_container_width=True,
+                    ):
+                        st.session_state.sec_active_tab = tb_name
+                        if tb_name == "Devices":
+                            st.session_state.sec_devices_reviewed = True
+                        st.rerun()
+
+            cur_tb = st.session_state.sec_active_tab
+            st.markdown('<div class="sec-fade">', unsafe_allow_html=True)
+
+            # 1. PASSWORD TAB (live custom component + server verification)
+            if cur_tb == "Password":
+                if st.session_state.pop("sec_jump_password_msg", False):
+                    st.warning("⚠️ Other devices were signed out. Please update your password below immediately.")
+                ap_src = st.session_state.get("appearance_draft") or cfg
+                pw_res = password_panel(
+                    theme_mode=ap_src.get("theme_mode", "Dark"),
+                    accent_color=ap_src.get("accent_color", "#9B7BFF"),
+                    key="edu_pw_panel",
+                )
+                if isinstance(pw_res, dict) and pw_res.get("submit_ts"):
+                    if st.session_state.get("last_pw_submit_ts") != pw_res["submit_ts"]:
+                        st.session_state.last_pw_submit_ts = pw_res["submit_ts"]
+                        with st.spinner("Verifying and updating password..."):
+                            ok, msg = sec.change_password(
+                                user_em,
+                                pw_res.get("current_pw", ""),
+                                pw_res.get("new_pw", ""),
+                                pw_res.get("confirm_pw", ""),
+                                cur_sid,
+                                bool(st.session_state.get("authenticated", False)),
+                            )
+                        if ok:
+                            st.session_state.sec_pw_updated = True
+                            st.success(msg)
+                        else:
+                            st.error(msg)
+
+            # 2. TWO-FACTOR AUTHENTICATION (3-step guide)
+            elif cur_tb == "Two-Factor Auth":
                 if not sec_state["totp_enabled"]:
-                    st.info("Two-Factor Authentication is currently **OFF**.")
-                    if st.button("Turn On 2FA", key="sec_start_2fa", type="primary"):
+                    s1, s2, s3 = st.columns(3)
+                    s1.info("**Step 1 · Scan**\nGenerate & scan QR in your authenticator app")
+                    s2.info("**Step 2 · Enter Code**\nVerify the 6-digit code")
+                    s3.info("**Step 3 · Save Backups**\nStore your one-time recovery codes")
+
+                    if st.button("Step 1: Generate 2FA QR Code", key="sec_start_2fa", type="primary"):
                         secret_b32, uri, qr_url = sec.generate_pending_totp(user_em)
                         st.session_state.pending_totp = (secret_b32, uri, qr_url)
                         st.rerun()
@@ -3918,11 +4030,11 @@ elif section == "Settings":
                         secret_b32, uri, qr_url = st.session_state.pending_totp
                         c_qr, c_inf = st.columns([1, 1.5])
                         with c_qr:
-                            st.image(qr_url, caption="Scan with Google Authenticator / Authy", width=180)
+                            st.image(qr_url, caption="Step 1: Scan QR", width=180)
                         with c_inf:
                             st.markdown("**Manual Setup Key:**")
                             st.code(secret_b32)
-                            totp_code = st.text_input("Enter 6-digit code from your app", max_chars=6, key="sec_enable_2fa_code")
+                            totp_code = st.text_input("Step 2: Enter 6-digit code", max_chars=6, key="sec_enable_2fa_code")
                             if st.button("Verify & Enable 2FA", key="sec_verify_2fa_btn", type="primary", use_container_width=True):
                                 with st.spinner("Verifying authenticator code..."):
                                     ok, msg, backups = sec.enable_totp(
@@ -3939,9 +4051,9 @@ elif section == "Settings":
                                 else:
                                     st.error(msg)
                 else:
-                    st.success("Two-Factor Authentication is **ENABLED** on your account.")
+                    st.success("Two-Factor Authentication is **ENABLED**.")
                     if st.session_state.get("new_backup_codes"):
-                        st.warning("Save these one-time backup codes now — they will not be shown again:")
+                        st.warning("Step 3: Save these one-time backup codes now:")
                         st.code("\n".join(st.session_state.new_backup_codes))
                     with st.form("sec_disable_2fa_form"):
                         st.markdown("**Turn Off 2FA** *(requires password and authenticator/backup code)*")
@@ -3962,83 +4074,111 @@ elif section == "Settings":
                             else:
                                 st.error(msg)
 
-            # 3. PROFILE PRIVACY
-            with t_vis:
-                st.markdown("**Profile Visibility**")
-                vis_opts = ["Private", "Public"]
-                cur_vis = sec_state["visibility"] if sec_state["visibility"] in vis_opts else "Private"
-                chosen_vis = st.radio(
-                    "Who can view your Eduverse profile?",
-                    vis_opts,
-                    index=vis_opts.index(cur_vis),
-                    format_func=lambda v: (
-                        "🔒 Private — Only you can view your profile and learning stats (default)."
-                        if v == "Private"
-                        else "🌐 Public — Other Eduverse learners can view your profile and achievements."
-                    ),
-                    key="sec_vis_radio",
-                )
-                if st.button("Save Visibility", key="sec_save_vis_btn", type="primary", use_container_width=True):
-                    with st.spinner("Saving visibility..."):
-                        ok, msg = sec.set_profile_visibility(
-                            user_em, chosen_vis,
-                            bool(st.session_state.get("authenticated", False)),
-                        )
-                    if ok:
-                        cfg["profile_visibility"] = chosen_vis
-                        _save_persisted_settings()
-                        st.success(msg)
-                    else:
-                        st.error(msg)
+            # 3. PROFILE PRIVACY (selectable cards + live preview of what others see)
+            elif cur_tb == "Profile Privacy":
+                cur_vis = sec_state["visibility"] if sec_state["visibility"] in ("Private", "Public") else "Private"
+                vc1, vc2 = st.columns(2)
+                with vc1:
+                    if st.button(
+                        "🔒 Private (Default)\nOnly you can see your profile & stats",
+                        key="vis_btn_private",
+                        type="primary" if cur_vis == "Private" else "secondary",
+                        use_container_width=True,
+                    ):
+                        ok, msg = sec.set_profile_visibility(user_em, "Private", bool(st.session_state.get("authenticated", False)))
+                        if ok:
+                            cfg["profile_visibility"] = "Private"
+                            _save_persisted_settings()
+                            st.toast(msg)
+                            st.rerun()
+                with vc2:
+                    if st.button(
+                        "🌐 Public\nOther Eduverse learners can view your profile",
+                        key="vis_btn_public",
+                        type="primary" if cur_vis == "Public" else "secondary",
+                        use_container_width=True,
+                    ):
+                        ok, msg = sec.set_profile_visibility(user_em, "Public", bool(st.session_state.get("authenticated", False)))
+                        if ok:
+                            cfg["profile_visibility"] = "Public"
+                            _save_persisted_settings()
+                            st.toast(msg)
+                            st.rerun()
 
-            # 4. DEVICES
-            with t_dev:
-                sessions = sec.list_sessions(user_em)
+                st.markdown("**Preview: What other Eduverse learners see**")
+                if cur_vis == "Private":
+                    st.info(f"🔒 **{st.session_state.user_name}**'s profile is **Private**. Other learners cannot view your XP, streak, or achievements.")
+                else:
+                    st.success(f"🌐 **{st.session_state.user_name}** · {st.session_state.xp:,} XP · {st.session_state.streak}-day streak (Publicly visible)")
+
+            # 4. DEVICES (filterable cards + confirmation)
+            elif cur_tb == "Devices":
+                dev_filter = st.selectbox("Filter devices", ["All", "Current Device", "Other Devices"], key="sec_dev_filter")
                 other_cnt = sum(1 for s in sessions if s["session_id"] != cur_sid)
                 if other_cnt > 0:
-                    if st.button("Sign out all other devices", key="sec_signout_others", type="primary", use_container_width=True):
-                        cnt = sec.revoke_other_sessions(user_em, cur_sid, bool(st.session_state.get("authenticated", False)))
-                        st.success(f"Signed out {cnt} other device(s).")
-                        st.rerun()
+                    if st.session_state.get("confirm_signout_all_devs"):
+                        c_y, c_n = st.columns(2)
+                        with c_y:
+                            if st.button("Confirm Sign Out All Others", key="do_so_all", type="primary", use_container_width=True):
+                                cnt = sec.revoke_other_sessions(user_em, cur_sid, bool(st.session_state.get("authenticated", False)))
+                                st.session_state.confirm_signout_all_devs = False
+                                st.success(f"Signed out {cnt} other device(s).")
+                                st.rerun()
+                        with c_n:
+                            if st.button("Cancel", key="cancel_so_all", use_container_width=True):
+                                st.session_state.confirm_signout_all_devs = False
+                                st.rerun()
+                    else:
+                        if st.button("Sign out all other devices", key="sec_signout_others", type="primary", use_container_width=True):
+                            st.session_state.confirm_signout_all_devs = True
+                            st.rerun()
 
                 for s in sessions:
                     is_me = s["session_id"] == cur_sid
+                    if dev_filter == "Current Device" and not is_me:
+                        continue
+                    if dev_filter == "Other Devices" and is_me:
+                        continue
                     last_str = "Active now" if is_me else time.strftime("%Y-%m-%d %H:%M", time.localtime(s["last_active"]))
-                    c_info, c_act = st.columns([3, 1.2])
-                    with c_info:
-                        badge = "🟢 This device" if is_me else "💻"
-                        st.markdown(f"{badge} **{s['device']} · {s['browser']}** — {s['location']} (`{last_str}`)")
-                    with c_act:
-                        if not is_me:
-                            if st.session_state.get(f"confirm_rev_{s['session_id']}"):
-                                if st.button("Confirm Revoke", key=f"do_rev_{s['session_id']}", type="primary", use_container_width=True):
-                                    ok, msg = sec.revoke_session(user_em, s["session_id"], bool(st.session_state.get("authenticated", False)))
-                                    st.session_state.pop(f"confirm_rev_{s['session_id']}", None)
-                                    if ok:
-                                        st.success(msg)
-                                    st.rerun()
-                            else:
-                                if st.button("Revoke", key=f"ask_rev_{s['session_id']}", use_container_width=True):
-                                    st.session_state[f"confirm_rev_{s['session_id']}"] = True
-                                    st.rerun()
+                    with st.container(border=True):
+                        c_info, c_act = st.columns([3, 1.3])
+                        with c_info:
+                            badge = "🟢 This device" if is_me else "💻"
+                            st.markdown(f"{badge} **{s['device']} · {s['browser']}**\n\n{s['location']} · `{last_str}`")
+                        with c_act:
+                            if not is_me:
+                                if st.session_state.get(f"confirm_rev_{s['session_id']}"):
+                                    if st.button("Confirm Revoke", key=f"do_rev_{s['session_id']}", type="primary", use_container_width=True):
+                                        ok, msg = sec.revoke_session(user_em, s["session_id"], bool(st.session_state.get("authenticated", False)))
+                                        st.session_state.pop(f"confirm_rev_{s['session_id']}", None)
+                                        if ok:
+                                            st.success(msg)
+                                        st.rerun()
+                                else:
+                                    if st.button("Revoke", key=f"ask_rev_{s['session_id']}", use_container_width=True):
+                                        st.session_state[f"confirm_rev_{s['session_id']}"] = True
+                                        st.rerun()
 
-            # 5. LOGIN ACTIVITY
-            with t_log:
-                logs = sec.list_login_activity(user_em)
-                if not logs:
-                    st.info("No login activity recorded yet.")
+            # 5. LOGIN ACTIVITY (filterable cards + "This wasn't me")
+            elif cur_tb == "Login Activity":
+                log_filter = st.selectbox("Filter activity", ["All", "Success", "Failed"], key="sec_log_filter")
+                shown_logs = [r for r in logs if log_filter == "All" or r["status"] == log_filter]
+                if not shown_logs:
+                    st.info("No matching login activity recorded.")
                 else:
                     if st.button("🚨 This wasn't me — Sign out other devices & change password", key="sec_wasnt_me", type="primary", use_container_width=True):
                         sec.revoke_other_sessions(user_em, cur_sid, bool(st.session_state.get("authenticated", False)))
                         st.session_state.sec_jump_password_msg = True
+                        st.session_state.sec_active_tab = "Password"
                         st.rerun()
-                    for row in logs:
+                    for row in shown_logs:
                         ts_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(row["created_at"]))
                         ico = "✅" if row["status"] == "Success" else "❌"
-                        st.markdown(f"{ico} **{row['status']}** — {row['device']} · {row['browser']} ({row['location']}) · `{ts_str}`")
+                        with st.container(border=True):
+                            st.markdown(f"{ico} **{row['status']}** — {row['device']} · {row['browser']} ({row['location']}) · `{ts_str}`")
 
-            # 6. DATA AND ACCOUNT
-            with t_data:
+            # 6. DATA AND ACCOUNT (Export progress + separate red Danger Zone)
+            elif cur_tb == "Data & Account":
                 safe_settings = {k: v for k, v in cfg.items() if k not in ("pw_hash", "totp_secret", "backup_hashes")}
                 export_payload = {
                     "user": {
@@ -4053,6 +4193,8 @@ elif section == "Settings":
                     "quiz_history": st.session_state.quiz_history,
                     "login_activity": sec.list_login_activity(user_em, limit=25),
                 }
+                st.markdown("**Export Your Data**")
+                st.caption("Downloads only your account data as JSON (password hashes and secrets are excluded).")
                 st.download_button(
                     "⬇️ Export My Data (JSON)",
                     json.dumps(export_payload, indent=2),
@@ -4063,9 +4205,9 @@ elif section == "Settings":
 
                 st.divider()
                 st.markdown(
-                    '<div style="border:1.5px solid #EF4444;border-radius:14px;padding:1rem;background:rgba(239,68,68,0.1);margin-bottom:0.75rem;">'
-                    '<strong style="color:#FCA5A5;">⚠️ Danger Zone — Delete Account</strong><br>'
-                    '<span style="font-size:0.85rem;">This permanently deletes your account, sessions, achievements, and saved data.</span>'
+                    '<div style="border:2px solid #EF4444;border-radius:14px;padding:1rem;background:rgba(239,68,68,0.12);margin-bottom:0.75rem;">'
+                    '<strong style="color:#EF4444;">⚠️ Danger Zone — Delete Account</strong><br>'
+                    '<span style="font-size:0.85rem;">This permanently removes your account, sessions, achievements, and saved data.</span>'
                     '</div>',
                     unsafe_allow_html=True,
                 )
@@ -4089,3 +4231,4 @@ elif section == "Settings":
                             st.rerun()
                         else:
                             st.error(msg)
+            st.markdown("</div>", unsafe_allow_html=True)
