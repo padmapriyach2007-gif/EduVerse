@@ -4087,18 +4087,12 @@ elif section == "Settings":
                     to {{ opacity: 1; transform: translateY(0); }}
                 }}
                 .sec-fade {{ animation: secFadeIn 0.25s ease; position: relative; z-index: 2; }}
-                div[data-testid="stElementContainer"]:has(.sec-tab-marker) + div[data-testid="stHorizontalBlock"] {{
-                    overflow-x: auto !important;
-                    flex-wrap: nowrap !important;
-                    scroll-snap-type: x mandatory !important;
-                    padding-bottom: 6px !important;
-                }}
-                div[data-testid="stElementContainer"]:has(.sec-tab-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{
-                    min-width: 140px !important;
-                    scroll-snap-align: start !important;
-                }}
-                div[data-testid="stElementContainer"]:has(.sec-tab-marker) + div[data-testid="stHorizontalBlock"] button {{
+                div[data-testid="stElementContainer"]:has(.sec-tab-marker) + div[data-testid="stHorizontalBlock"] button,
+                div[data-testid="stElementContainer"]:has(.sec-tab-marker) + div[data-testid="stHorizontalBlock"] + div[data-testid="stElementContainer"] + div[data-testid="stHorizontalBlock"] button {{
                     border-radius: 16px !important;
+                    min-height: 54px !important;
+                    white-space: normal !important;
+                    line-height: 1.25 !important;
                     transition: transform 0.18s ease, box-shadow 0.2s ease !important;
                 }}
                 div[data-testid="stElementContainer"]:has(.sec-tab-marker) + div[data-testid="stHorizontalBlock"] button:hover {{
@@ -4150,20 +4144,21 @@ elif section == "Settings":
                 ("Data & Account", "📦", "JSON"),
             ]
             st.markdown('<div class="sec-tab-marker"></div>', unsafe_allow_html=True)
-            tab_cols = st.columns(6)
-            for idx_tb, (tb_name, tb_ico, tb_badge) in enumerate(sec_tabs):
-                is_cur_tb = st.session_state.sec_active_tab == tb_name
-                with tab_cols[idx_tb]:
-                    if st.button(
-                        f"{tb_ico} {tb_name}\n({tb_badge})",
-                        key=f"sec_pill_{tb_name}",
-                        type="primary" if is_cur_tb else "secondary",
-                        use_container_width=True,
-                    ):
-                        st.session_state.sec_active_tab = tb_name
-                        if tb_name == "Devices":
-                            st.session_state.sec_devices_reviewed = True
-                        st.rerun()
+            for row_start in (0, 3):
+                tab_cols = st.columns(3, gap="medium")
+                for col_i, (tb_name, tb_ico, tb_badge) in enumerate(sec_tabs[row_start:row_start + 3]):
+                    is_cur_tb = st.session_state.sec_active_tab == tb_name
+                    with tab_cols[col_i]:
+                        if st.button(
+                            f"{tb_ico} {tb_name} · {tb_badge}",
+                            key=f"sec_pill_{tb_name}",
+                            type="primary" if is_cur_tb else "secondary",
+                            use_container_width=True,
+                        ):
+                            st.session_state.sec_active_tab = tb_name
+                            if tb_name == "Devices":
+                                st.session_state.sec_devices_reviewed = True
+                            st.rerun()
 
             cur_tb = st.session_state.sec_active_tab
             st.markdown('<div class="sec-fade">', unsafe_allow_html=True)

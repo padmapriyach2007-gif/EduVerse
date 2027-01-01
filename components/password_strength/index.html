@@ -54,28 +54,39 @@
       background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.45);
       border-radius: 10px; padding: 6px 10px;
     }
-    .meter-track {
-      height: 7px; border-radius: 999px; background: var(--bdr); overflow: hidden;
+    .meter-segs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px;
     }
-    .meter-fill {
-      height: 100%; width: 0%; border-radius: 999px; transition: width 0.2s ease, background 0.2s ease;
+    .seg {
+      height: 7px; border-radius: 999px; background: var(--bdr); transition: background 0.25s ease, transform 0.2s ease;
     }
-    .meter-lbl { font-size: 12px; font-weight: 700; margin-top: 4px; color: var(--txt); }
+    .meter-row {
+      display: flex; align-items: center; justify-content: space-between; margin-top: 5px;
+    }
+    .meter-lbl { font-size: 12px; font-weight: 700; color: var(--txt); }
+    .crack-hint { font-size: 11.5px; color: var(--muted); font-weight: 600; }
     .checks {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 6px;
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
     }
     .chk {
-      font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px;
+      font-size: 11.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px; border: 1px solid var(--bdr); background: var(--inp);
+      transition: all 0.2s ease;
     }
-    .chk.ok { color: #22C55E; font-weight: 700; }
+    .chk.ok {
+      color: #22C55E; font-weight: 700; border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.12);
+    }
     .match-msg { font-size: 12px; font-weight: 700; margin-top: 4px; min-height: 16px; }
     .submit-btn {
-      height: 46px; border-radius: 12px; border: none;
-      background: var(--acc); color: #FFFFFF; font-size: 14px; font-weight: 800; cursor: pointer;
+      height: 48px; border-radius: 12px; border: 1.5px solid var(--acc);
+      background: var(--acc); color: #FFFFFF; font-size: 14.5px; font-weight: 800; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 8px;
-      transition: transform 0.15s ease, opacity 0.15s ease;
+      transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.2s ease;
     }
-    .submit-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .submit-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 20px color-mix(in srgb, var(--acc) 35%, transparent); }
+    .submit-btn:disabled {
+      background: var(--inp); border-color: var(--bdr); color: var(--muted); opacity: 0.78; cursor: not-allowed;
+    }
     .submit-btn:focus-visible, .suggest-btn:focus-visible, .eye-btn:focus-visible {
       outline: 2px solid var(--acc); outline-offset: 2px;
     }
@@ -114,9 +125,17 @@
         <input id="newPw" type="password" autocomplete="new-password" placeholder="At least 8 characters" />
         <button type="button" class="eye-btn" data-target="newPw" aria-label="Toggle new password">👁️</button>
       </div>
-      <div class="meter-track" style="margin-top:8px;"><div id="meterFill" class="meter-fill"></div></div>
-      <div id="meterLbl" class="meter-lbl">Enter a new password (8+ chars required)</div>
-      <div class="checks" style="margin-top:6px;">
+      <div class="meter-segs">
+        <div id="seg1" class="seg"></div>
+        <div id="seg2" class="seg"></div>
+        <div id="seg3" class="seg"></div>
+        <div id="seg4" class="seg"></div>
+      </div>
+      <div class="meter-row">
+        <div id="meterLbl" class="meter-lbl">Enter a new password (8+ chars required)</div>
+        <div id="crackHint" class="crack-hint"></div>
+      </div>
+      <div class="checks">
         <span id="cLen" class="chk">○ 8+ characters *</span>
         <span id="cUp" class="chk">○ Uppercase</span>
         <span id="cLo" class="chk">○ Lowercase</span>
@@ -149,16 +168,18 @@
       const newPw = document.getElementById("newPw");
       const confPw = document.getElementById("confPw");
       const capsWarn = document.getElementById("capsWarn");
-      const meterFill = document.getElementById("meterFill");
+      const segs = [document.getElementById("seg1"), document.getElementById("seg2"), document.getElementById("seg3"), document.getElementById("seg4")];
       const meterLbl = document.getElementById("meterLbl");
+      const crackHint = document.getElementById("crackHint");
       const matchMsg = document.getElementById("matchMsg");
       const submitBtn = document.getElementById("submitBtn");
       const spin = document.getElementById("spin");
       const submitTxt = document.getElementById("submitTxt");
 
       function updateHeight() {
-        sendMsg("streamlit:setFrameHeight", { height: document.documentElement.scrollHeight + 4 });
+        sendMsg("streamlit:setFrameHeight", { height: document.documentElement.scrollHeight + 16 });
       }
+      window.addEventListener("resize", updateHeight);
 
       function applyTheme(mode, accent) {
         const isLight = mode === "Light" || (mode === "System" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
@@ -192,12 +213,14 @@
         setChk("cSym", hasSym, "Symbol");
 
         const score = (hasLen ? 1 : 0) + (hasUp && hasLo ? 1 : 0) + (hasNum ? 1 : 0) + (hasSym ? 1 : 0);
-        const pct = v.length === 0 ? 0 : Math.max(15, score * 25);
         const cols = ["#FF7A9C", "#FF7A9C", "#FBBF24", "#5AD8EC", "#22C55E"];
         const lbls = ["Too short", "Weak", "Fair", "Strong", "Very Strong"];
-        meterFill.style.width = pct + "%";
-        meterFill.style.background = cols[score];
+        const hints = ["", "Crack time: Instant", "Crack time: Minutes", "Crack time: Years", "Crack time: Centuries"];
+        segs.forEach((sg, idx) => {
+          sg.style.background = v.length > 0 && idx < Math.max(1, score) ? cols[score] : "var(--bdr)";
+        });
         meterLbl.textContent = v.length === 0 ? "Enter a new password (8+ chars required)" : `Strength: ${lbls[score]}`;
+        crackHint.textContent = v.length === 0 ? "" : hints[score];
 
         if (!c) {
           matchMsg.textContent = "";
