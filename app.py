@@ -3477,50 +3477,11 @@ elif section == "Settings":
                 st.toast("✅ Daily & Weekly Learning Goals saved!")
                 st.success("Daily & Weekly Learning Goals saved!")
 
-            p1, p2 = st.columns(2, gap="medium")
-            with p1:
-                pomo_sec = clock_picker(
-                    "Pomodoro Timer Duration (15–60 min)",
-                    value_seconds=init_pomo_sec,
-                    min_seconds=15 * 60,
-                    max_seconds=60 * 60,
-                    mode="duration",
-                    size="small",
-                    default_unit="minutes",
-                    key="clk_pomodoro",
-                )
-            with p2:
-                brk_sec = clock_picker(
-                    "Break Duration (5–20 min)",
-                    value_seconds=init_brk_sec,
-                    min_seconds=5 * 60,
-                    max_seconds=20 * 60,
-                    mode="duration",
-                    size="small",
-                    default_unit="minutes",
-                    key="clk_break",
-                )
-
             t1, t2 = st.columns(2)
             with t1:
                 daily_rem = st.toggle("Daily Study Reminders", value=cfg["daily_reminders"])
             with t2:
                 focus = st.toggle("Focus Mode", value=cfg["focus_mode"], help="Hides non-essential alerts during active lessons and practice.")
-
-            rem_sec = init_rem_sec
-            if daily_rem:
-                _, rem_mid, _ = st.columns([0.5, 1.5, 0.5])
-                with rem_mid:
-                    rem_sec = clock_picker(
-                        "Study Reminder Time (24-Hour Clock)",
-                        value_seconds=init_rem_sec,
-                        min_seconds=0,
-                        max_seconds=86399,
-                        mode="clock24",
-                        size="normal",
-                        default_unit="hours",
-                        key="clk_reminder_time",
-                    )
 
             st.markdown('<div class="sg-save-marker"></div>', unsafe_allow_html=True)
             if st.button("Save Preferences", key="save_study_goals_btn", type="primary", use_container_width=True):
@@ -3528,13 +3489,7 @@ elif section == "Settings":
                 cfg["daily_goal_seconds"] = int(daily_sec)
                 cfg["weekly_goal_hours"] = max(1, min(40, round(weekly_sec / 3600)))
                 cfg["weekly_goal_seconds"] = int(weekly_sec)
-                cfg["pomodoro_minutes"] = max(15, min(60, round(pomo_sec / 60)))
-                cfg["pomodoro_seconds"] = int(pomo_sec)
-                cfg["break_minutes"] = max(5, min(20, round(brk_sec / 60)))
-                cfg["break_seconds"] = int(brk_sec)
                 cfg["daily_reminders"] = daily_rem
-                cfg["reminder_seconds"] = int(rem_sec)
-                cfg["reminder_time"] = f"{(rem_sec // 3600) % 24:02d}:{(rem_sec % 3600) // 60:02d}"
                 cfg["focus_mode"] = focus
                 _save_persisted_settings()
                 st.toast("✅ Study Goals & Productivity preferences saved!")
