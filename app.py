@@ -1631,30 +1631,41 @@ def render_auth():
             background: rgba(155, 123, 255, 0.14) !important;
             border-color: #5AD8EC !important;
         }
-        /* Clickable Cartoon Character Cards (leaf column only, never outer col_center) */
-        div[data-testid="stColumn"]:has(.buddy-card-item):not(:has(div[data-testid="stColumn"])) > div > div[data-testid="stVerticalBlock"] {
-            position: relative !important;
-            gap: 0 !important;
-            overflow: hidden !important;
+        /* Native Clickable Cartoon Character Flashcards (no absolute overlay) */
+        div[data-testid="stElementContainer"]:has(.buddy-row-marker) + div[data-testid="stHorizontalBlock"] button {
+            height: 84px !important;
+            min-height: 84px !important;
+            margin-top: 0 !important;
+            border-radius: 14px !important;
+            background-color: #171D33 !important;
+            background-repeat: no-repeat !important;
+            background-position: center !important;
+            background-size: 64px 58px !important;
+            border: 1.5px solid #3A4270 !important;
+            box-shadow: none !important;
+            transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
         }
-        div[data-testid="stColumn"]:has(.buddy-card-item):not(:has(div[data-testid="stColumn"])) div[data-testid="stButton"] {
-            position: absolute !important;
-            inset: 0 !important;
-            z-index: 10 !important;
-            margin: 0 !important;
+        div[data-testid="stElementContainer"]:has(.buddy-row-marker) + div[data-testid="stHorizontalBlock"] button::after {
+            display: none !important;
         }
-        div[data-testid="stColumn"]:has(.buddy-card-item):not(:has(div[data-testid="stColumn"])) div[data-testid="stButton"] button {
-            width: 100% !important;
-            height: 100% !important;
-            min-height: 76px !important;
-            opacity: 0 !important;
-            cursor: pointer !important;
-            margin: 0 !important;
-            padding: 0 !important;
-        }
-        div[data-testid="stColumn"]:has(.buddy-card-item):not(:has(div[data-testid="stColumn"])):hover .buddy-card-item {
-            transform: translateY(-2px);
+        div[data-testid="stElementContainer"]:has(.buddy-row-marker) + div[data-testid="stHorizontalBlock"] button:hover {
+            transform: translateY(-2px) !important;
             border-color: #9B7BFF !important;
+        }
+        div[data-testid="stElementContainer"]:has(.buddy-row-marker) + div[data-testid="stHorizontalBlock"] button[data-testid="stBaseButton-primary"],
+        div[data-testid="stElementContainer"]:has(.buddy-row-marker) + div[data-testid="stHorizontalBlock"] button[kind="primary"] {
+            background-color: rgba(90, 216, 236, 0.16) !important;
+            border: 2px solid #5AD8EC !important;
+            box-shadow: 0 0 18px rgba(90, 216, 236, 0.28) !important;
+        }
+        div[data-testid="stElementContainer"]:has(.buddy-row-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(1) button {
+            background-image: url("data:image/svg+xml,%3Csvg width='64' height='58' viewBox='0 0 80 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M22 28 L14 8 L34 20 Z' fill='%23F472B6' stroke='%230B1020' stroke-width='2.5'/%3E%3Cpath d='M58 28 L66 8 L46 20 Z' fill='%23F472B6' stroke='%230B1020' stroke-width='2.5'/%3E%3Ccircle cx='40' cy='40' r='24' fill='%23F472B6' stroke='%230B1020' stroke-width='2.5'/%3E%3Cellipse cx='40' cy='47' rx='14' ry='11' fill='%23FDF2F8'/%3E%3Ccircle cx='31' cy='34' r='5.5' fill='%23FFF'/%3E%3Ccircle cx='49' cy='34' r='5.5' fill='%23FFF'/%3E%3Ccircle cx='31' cy='34' r='2.8' fill='%230F172A'/%3E%3Ccircle cx='49' cy='34' r='2.8' fill='%230F172A'/%3E%3Ccircle cx='32' cy='33' r='1.1' fill='%23FFF'/%3E%3Ccircle cx='50' cy='33' r='1.1' fill='%23FFF'/%3E%3Cpath d='M36 42 Q40 46 44 42' stroke='%230B1020' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+        }
+        div[data-testid="stElementContainer"]:has(.buddy-row-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) button {
+            background-image: url("data:image/svg+xml,%3Csvg width='64' height='58' viewBox='0 0 80 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cline x1='40' y1='16' x2='40' y2='5' stroke='%235AD8EC' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='5' r='4' fill='%235AD8EC'/%3E%3Ccircle cx='40' cy='40' r='24' fill='%2338BDF8' stroke='%230B1020' stroke-width='2.5'/%3E%3Cellipse cx='40' cy='47' rx='14' ry='11' fill='%23E0F2FE'/%3E%3Ccircle cx='31' cy='34' r='5.5' fill='%23FFF'/%3E%3Ccircle cx='49' cy='34' r='5.5' fill='%23FFF'/%3E%3Ccircle cx='31' cy='34' r='2.8' fill='%230F172A'/%3E%3Ccircle cx='49' cy='34' r='2.8' fill='%230F172A'/%3E%3Ccircle cx='32' cy='33' r='1.1' fill='%23FFF'/%3E%3Ccircle cx='50' cy='33' r='1.1' fill='%23FFF'/%3E%3Cpath d='M36 42 Q40 46 44 42' stroke='%230B1020' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") !important;
+        }
+        div[data-testid="stElementContainer"]:has(.buddy-row-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button {
+            background-image: url("data:image/svg+xml,%3Csvg width='64' height='58' viewBox='0 0 80 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 30 L12 6 L34 19 Z' fill='%23A78BFA' stroke='%230B1020' stroke-width='2.5'/%3E%3Cpath d='M60 30 L68 6 L46 19 Z' fill='%23A78BFA' stroke='%230B1020' stroke-width='2.5'/%3E%3Ccircle cx='40' cy='40' r='24' fill='%23A78BFA' stroke='%230B1020' stroke-width='2.5'/%3E%3Cellipse cx='40' cy='47' rx='14' ry='11' fill='%23EDE9FE'/%3E%3Ccircle cx='31' cy='34' r='5.5' fill='%23FFF'/%3E%3Ccircle cx='49' cy='34' r='5.5' fill='%23FFF'/%3E%3Ccircle cx='31' cy='34' r='2.8' fill='%230F172A'/%3E%3Ccircle cx='49' cy='34' r='2.8' fill='%230F172A'/%3E%3Ccircle cx='32' cy='33' r='1.1' fill='%23FFF'/%3E%3Ccircle cx='50' cy='33' r='1.1' fill='%23FFF'/%3E%3Cpath d='M36 42 Q40 46 44 42' stroke='%230B1020' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") !important;
         }
         button:disabled {
             background: #262C4A !important;
@@ -1739,37 +1750,21 @@ def render_auth():
             )
 
             if qstep == 1:
-                st.markdown('<p style="color:#AAB2D0;font-size:0.88rem;font-weight:600;margin:0 0 0.35rem 0;">Choose your Study Buddy</p>', unsafe_allow_html=True)
-                buddy_cards = [
-                    ("lumi", "#F472B6", "#FDF2F8", '<path d="M22 28 L14 8 L34 20 Z" fill="#F472B6" stroke="#0B1020" stroke-width="2.5"/><path d="M58 28 L66 8 L46 20 Z" fill="#F472B6" stroke="#0B1020" stroke-width="2.5"/>'),
-                    ("pip", "#38BDF8", "#E0F2FE", '<line x1="40" y1="16" x2="40" y2="5" stroke="#5AD8EC" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="5" r="4" fill="#5AD8EC"/>'),
-                    ("nova", "#A78BFA", "#EDE9FE", '<path d="M20 30 L12 6 L34 19 Z" fill="#A78BFA" stroke="#0B1020" stroke-width="2.5"/><path d="M60 30 L68 6 L46 19 Z" fill="#A78BFA" stroke="#0B1020" stroke-width="2.5"/>'),
-                ]
+                st.markdown('<p class="buddy-row-marker" style="color:#AAB2D0;font-size:0.88rem;font-weight:600;margin:0 0 0.35rem 0;">Choose your Study Buddy</p>', unsafe_allow_html=True)
                 b_cols = st.columns(3)
-                for idx, (bid, b_col, b_belly, b_ears) in enumerate(buddy_cards):
+                for idx, bid in enumerate(["lumi", "pip", "nova"]):
                     is_sel = st.session_state.quest_buddy == bid
-                    border_css = "2px solid #5AD8EC" if is_sel else "1.5px solid #3A4270"
-                    bg_css = "rgba(90, 216, 236, 0.14)" if is_sel else "#171D33"
-                    shadow_css = "0 0 18px rgba(90, 216, 236, 0.28)" if is_sel else "none"
                     with b_cols[idx]:
-                        st.markdown(
-                            f'<div class="buddy-card-item" style="display:flex;justify-content:center;align-items:center;padding:8px 4px;border-radius:14px;border:{border_css};background:{bg_css};box-shadow:{shadow_css};transition:transform 0.16s ease, border-color 0.16s ease;">'
-                            f'<svg width="64" height="58" viewBox="0 0 80 72" xmlns="http://www.w3.org/2000/svg">'
-                            f'{b_ears}'
-                            f'<circle cx="40" cy="40" r="24" fill="{b_col}" stroke="#0B1020" stroke-width="2.5"/>'
-                            f'<ellipse cx="40" cy="47" rx="14" ry="11" fill="{b_belly}"/>'
-                            f'<circle cx="31" cy="34" r="5.5" fill="#FFF"/><circle cx="49" cy="34" r="5.5" fill="#FFF"/>'
-                            f'<circle cx="31" cy="34" r="2.8" fill="#0F172A"/><circle cx="49" cy="34" r="2.8" fill="#0F172A"/>'
-                            f'<circle cx="32" cy="33" r="1.1" fill="#FFF"/><circle cx="50" cy="33" r="1.1" fill="#FFF"/>'
-                            f'<path d="M36 42 Q40 46 44 42" stroke="#0B1020" stroke-width="2" fill="none" stroke-linecap="round"/>'
-                            f'</svg></div>',
-                            unsafe_allow_html=True,
-                        )
-                        if st.button(f"Select {bid}", key=f"pick_{bid}", use_container_width=True):
+                        if st.button(
+                            " ",
+                            key=f"pick_{bid}",
+                            type="primary" if is_sel else "secondary",
+                            use_container_width=True,
+                        ):
                             st.session_state.quest_buddy = bid
                             st.rerun()
-                nick = st.text_input("Your Nickname / Full Name", value=st.session_state.quest_name, placeholder="Alex Mercer")
-                if st.button("Next: Pick Subjects →", type="primary", use_container_width=True):
+                nick = st.text_input("Your Nickname / Full Name", value=st.session_state.quest_name, key="quest_nick_input", placeholder="Alex Mercer")
+                if st.button("Next: Pick Subjects →", key="quest_next_1", type="primary", use_container_width=True):
                     if len(nick.strip()) < 2:
                         st.session_state.auth_error = "Your nickname needs at least 2 characters!"
                         st.rerun()
