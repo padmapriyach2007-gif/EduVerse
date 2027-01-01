@@ -3847,34 +3847,12 @@ elif section == "Settings":
                 unsafe_allow_html=True,
             )
 
-            # 7. ACTIONS: Save Preferences / Cancel / Reset to default
-            ac1, ac2, ac3 = st.columns([2, 1, 1.2])
-            with ac1:
-                if st.button("Save Preferences", key="ap_save_btn", type="primary", use_container_width=True):
-                    cfg.update(dict(adraft))
-                    _save_persisted_settings()
-                    st.toast("✅ Appearance preferences saved!")
-                    st.success("Appearance preferences saved!")
-            with ac2:
-                if st.button("Cancel", key="ap_cancel_btn", use_container_width=True):
-                    st.session_state.appearance_draft = {
-                        "theme_mode": cfg.get("theme_mode", "Dark"),
-                        "accent_color": cfg.get("accent_color", "#9B7BFF"),
-                        "font_size": cfg.get("font_size", "Medium"),
-                        "density": cfg.get("density", "Comfortable"),
-                        "animations": bool(cfg.get("animations", True)),
-                    }
-                    st.rerun()
-            with ac3:
-                if st.button("Reset to default", key="ap_reset_btn", use_container_width=True):
-                    st.session_state.appearance_draft = {
-                        "theme_mode": "Dark",
-                        "accent_color": "#9B7BFF",
-                        "font_size": "Medium",
-                        "density": "Comfortable",
-                        "animations": True,
-                    }
-                    st.rerun()
+            # 7. ACTIONS: Save Preferences
+            if st.button("Save Preferences", key="ap_save_btn", type="primary", use_container_width=True):
+                cfg.update(dict(adraft))
+                _save_persisted_settings()
+                st.toast("✅ Appearance preferences saved!")
+                st.success("Appearance preferences saved!")
 
         elif active_cat == "Privacy & Security":
             if not st.session_state.get("authenticated", False):
