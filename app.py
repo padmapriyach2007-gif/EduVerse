@@ -2137,11 +2137,51 @@ with st.sidebar:
             type="primary" if is_active else "secondary",
             use_container_width=True,
         ):
+            if "page" in st.query_params:
+                st.query_params.clear()
             st.session_state.active_section = label
             st.rerun()
     section = st.session_state.active_section
 
 i18n.inject_dom_translator(st.session_state.edu_settings.get("language", "English"))
+
+SUBJECT_COURSE_MAP = {
+    "python": "c2",
+    "dsa": "c2",
+    "react": "c1",
+    "typescript": "c1",
+    "javascript": "c1",
+    "html-css": "c1",
+    "ui-ux-design": "c3",
+}
+
+if st.query_params.get("page") == "course" and section != "Logout":
+    req_id = str(st.query_params.get("id", "")).strip().lower()
+    mapped_cid = SUBJECT_COURSE_MAP.get(req_id)
+    course_obj = next((c for c in COURSES if c["id"] == mapped_cid), None)
+    if st.button("← Back to preferences", key="back_to_prefs_btn"):
+        st.query_params.clear()
+        st.session_state.active_section = "Learning Preferences"
+        st.rerun()
+    if not course_obj:
+        st.info("Course coming soon for this subject.")
+    else:
+        done_cnt = sum(1 for ls in course_obj["lessons"] if ls["id"] in st.session_state.completed_lessons)
+        tot_cnt = len(course_obj["lessons"])
+        st.markdown(f"### 🎬 {course_obj['title']}")
+        st.caption(f"Instructor: {course_obj['instructor']} · {course_obj['level']} · Progress: {done_cnt}/{tot_cnt} lessons")
+        st.progress(done_cnt / max(1, tot_cnt))
+        for ls in course_obj["lessons"]:
+            is_done = ls["id"] in st.session_state.completed_lessons
+            with st.container(border=True):
+                st.markdown(f"**{ls['title']}** ({ls['duration']}) · +{ls['xp']} XP")
+                st.video(ls["url"])
+                if st.button("✅ Completed" if is_done else f"Mark Complete (+{ls['xp']} XP)", key=f"cp_done_{ls['id']}", disabled=is_done, type="primary"):
+                    st.session_state.completed_lessons.append(ls["id"])
+                    st.session_state.daily_progress += 15
+                    _evaluate_achievements("lesson", f"Completed {ls['title']}", ls["xp"])
+                    st.rerun()
+    st.stop()
 
 if section == "Logout":
     for k in (
@@ -3251,23 +3291,39 @@ elif section == "Learning Preferences":
 
     name_to_chip = {}
     chip_to_name = {}
+    name_to_cat = {}
+    name_to_icon = {}
     all_preset_chips = []
     cat_to_chips = {"All": []}
     for cat_name, cat_ico, items in SUBJECT_CATEGORIES:
         cat_to_chips[cat_name] = []
         for subj_name, subj_ico in items:
-            chip = f"{cat_ico} {cat_name} · {subj_ico} {subj_name}"
+            chip = f"{subj_ico} {subj_name}"
             name_to_chip[subj_name.lower()] = chip
             chip_to_name[chip] = subj_name
+            name_to_cat[subj_name.lower()] = cat_name
+            name_to_icon[subj_name.lower()] = subj_ico
             all_preset_chips.append(chip)
             cat_to_chips["All"].append(chip)
             cat_to_chips[cat_name].append(chip)
+
+    def _subject_slug(s_name: str) -> str:
+        import re
+        return re.sub(r"[^a-z0-9]+", "-", s_name.lower()).strip("-")
 
     def _normalize_subjects(raw_list: list[str]) -> list[str]:
         cleaned = []
         seen_lower = set()
         for item in raw_list:
-            plain = chip_to_name.get(item, str(item))
+            raw_s = str(item)
+            if " · " in raw_s:
+                raw_s = raw_s.split(" · ", 1)[1]
+            plain = chip_to_name.get(raw_s, raw_s)
+            # Strip leading emoji if passed from old chip format
+            if " " in plain and ord(plain.split(" ", 1)[0][0]) > 127:
+                candidate = plain.split(" ", 1)[1]
+                if candidate.lower() in name_to_chip:
+                    plain = candidate
             plain = " ".join(plain.strip().split())[:40]
             if not plain:
                 continue
@@ -3275,7 +3331,6 @@ elif section == "Learning Preferences":
             if key_l in seen_lower:
                 continue
             seen_lower.add(key_l)
-            # Snap to canonical preset casing if matched
             if key_l in name_to_chip:
                 plain = chip_to_name[name_to_chip[key_l]]
             cleaned.append(plain)
@@ -3302,6 +3357,11 @@ elif section == "Learning Preferences":
             st.session_state.lp_subj_cat = "All"
         if "lp_subjects_ms" not in st.session_state:
             st.session_state.lp_subjects_ms = saved_chips
+        else:
+            # Clean any legacy "Cat · Icon Name" chips in session state
+            st.session_state.lp_subjects_ms = [
+                name_to_chip.get(s.lower(), s) for s in _normalize_subjects(st.session_state.lp_subjects_ms)
+            ]
 
         with st.container(border=True):
             cur_count = len(_normalize_subjects(st.session_state.lp_subjects_ms))
@@ -3429,6 +3489,87 @@ elif section == "Learning Preferences":
         or pace != saved_pace
         or formats != cfg.get("content_formats")
     )
+
+    # MY SELECTED COURSES (3 per row desktop, 1 on mobile)
+    if subjects:
+        st.markdown("**My Selected Courses**")
+        if st.session_state.get("lp_pending_course_nav"):
+            p_slug, p_name = st.session_state.lp_pending_course_nav
+            st.warning(f"You have unsaved changes. Save before opening **{p_name}**?")
+            w1, w2, w3 = st.columns(3)
+            with w1:
+                if st.button("Save & Open Course", key="lp_save_nav", type="primary", use_container_width=True):
+                    cfg["learning_style"] = st.session_state.lp_style
+                    cfg["difficulty"] = st.session_state.lp_diff
+                    if is_authed:
+                        cfg["subjects"] = subjects
+                        st.session_state.learn_skills = subjects[:4] or st.session_state.learn_skills
+                    cfg["learning_pace"] = pace
+                    cfg["content_formats"] = formats
+                    _save_persisted_settings()
+                    st.session_state.pop("lp_pending_course_nav", None)
+                    st.query_params["page"] = "course"
+                    st.query_params["id"] = p_slug
+                    st.rerun()
+            with w2:
+                if st.button("Open Without Saving", key="lp_discard_nav", use_container_width=True):
+                    st.session_state.pop("lp_pending_course_nav", None)
+                    st.query_params["page"] = "course"
+                    st.query_params["id"] = p_slug
+                    st.rerun()
+            with w3:
+                if st.button("Stay Here", key="lp_stay_nav", use_container_width=True):
+                    st.session_state.pop("lp_pending_course_nav", None)
+                    st.rerun()
+
+        for row_i in range(0, len(subjects), 3):
+            row_subjs = subjects[row_i:row_i + 3]
+            c_cols = st.columns(3, gap="medium")
+            for col_idx, s_name in enumerate(row_subjs):
+                s_slug = _subject_slug(s_name)
+                s_ico = name_to_icon.get(s_name.lower(), "✨")
+                s_cat = name_to_cat.get(s_name.lower(), "Custom Interest")
+                cid = SUBJECT_COURSE_MAP.get(s_slug)
+                c_obj = next((c for c in COURSES if c["id"] == cid), None)
+                if c_obj:
+                    done_l = sum(1 for ls in c_obj["lessons"] if ls["id"] in st.session_state.completed_lessons)
+                    tot_l = len(c_obj["lessons"])
+                    pct_l = int((done_l / max(1, tot_l)) * 100)
+                    prog_txt = f"{done_l}/{tot_l} lessons ({pct_l}%)"
+                    btn_lbl = "Continue →" if done_l > 0 else "Start →"
+                else:
+                    pct_l = 0
+                    prog_txt = "Course coming soon"
+                    btn_lbl = "Course coming soon"
+
+                with c_cols[col_idx]:
+                    st.markdown(
+                        f'<div class="lp-course-card">'
+                        f'<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">'
+                        f'<span style="font-weight:700;font-size:0.98rem;">{s_ico} {html_lib.escape(s_name)}</span>'
+                        f'<span style="font-size:0.72rem;opacity:0.78;">{html_lib.escape(s_cat)}</span>'
+                        f'</div>'
+                        f'<div style="height:6px;border-radius:999px;background:var(--edu-border);margin:8px 0 4px 0;overflow:hidden;">'
+                        f'<div style="height:100%;width:{pct_l}%;background:var(--edu-accent);border-radius:999px;"></div>'
+                        f'</div>'
+                        f'<div style="font-size:0.76rem;opacity:0.85;">{prog_txt}</div>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+                    if st.button(
+                        btn_lbl,
+                        key=f"lp_open_course_{s_slug}_{row_i}_{col_idx}",
+                        type="primary" if c_obj else "secondary",
+                        disabled=(c_obj is None),
+                        use_container_width=True,
+                    ):
+                        if has_changes:
+                            st.session_state.lp_pending_course_nav = (s_slug, s_name)
+                            st.rerun()
+                        else:
+                            st.query_params["page"] = "course"
+                            st.query_params["id"] = s_slug
+                            st.rerun()
 
     st.markdown('<div class="lp-save-wrap">', unsafe_allow_html=True)
     save_clicked = st.button(
@@ -3626,6 +3767,48 @@ elif section == "Settings":
                 div[data-testid="stElementContainer"]:has(.sg-save-marker) + div[data-testid="stElementContainer"] button[data-testid="stBaseButton-primary"] * {
                     color: #0B1020 !important;
                     font-weight: 800 !important;
+                }
+                /* Clean, even multiselect input background + wrapping chips */
+                div[data-testid="stMultiSelect"] div[data-baseweb="select"] > div {
+                    background-color: var(--edu-input-bg) !important;
+                    border: 1.5px solid var(--edu-border) !important;
+                    border-radius: 14px !important;
+                    padding: 6px 10px !important;
+                }
+                div[data-testid="stMultiSelect"] div[data-baseweb="select"] > div > div {
+                    background: transparent !important;
+                    border: none !important;
+                }
+                div[data-testid="stMultiSelect"] div[data-baseweb="select"] > div > div:first-child {
+                    display: flex !important;
+                    flex-wrap: wrap !important;
+                    gap: 6px !important;
+                    align-items: center !important;
+                }
+                div[data-testid="stMultiSelect"] input {
+                    background: transparent !important;
+                    min-height: 28px !important;
+                    height: 28px !important;
+                }
+                /* My Selected Courses cards */
+                .lp-course-card {
+                    border: 1.5px solid var(--edu-border);
+                    border-radius: 16px;
+                    padding: 0.9rem 1rem;
+                    background: var(--edu-card);
+                    margin-bottom: 6px;
+                    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease;
+                }
+                .lp-course-card:hover {
+                    transform: translateY(-2px);
+                    border-color: var(--edu-accent);
+                    box-shadow: 0 8px 24px -10px var(--edu-accent);
+                }
+                .lp-course-btn button {
+                    transition: transform 0.16s ease !important;
+                }
+                .lp-course-btn button:hover:not(:disabled) {
+                    transform: translateX(2px) !important;
                 }
                 /* Scrollable multiselect dropdown on desktop & mobile */
                 div[data-baseweb="popover"] ul[role="listbox"] {
