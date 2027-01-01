@@ -693,15 +693,7 @@ init_state()
 
 
 def _contrast_text_for_hex(hex_col: str) -> str:
-    h = str(hex_col or "#9B7BFF").lstrip("#")
-    if len(h) != 6:
-        return "#0B1020"
-    try:
-        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
-        lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
-        return "#0B1020" if lum > 0.56 else "#FFFFFF"
-    except ValueError:
-        return "#0B1020"
+    return "#FFFFFF"
 
 
 def _apply_global_appearance_css() -> None:
@@ -800,14 +792,15 @@ def _apply_global_appearance_css() -> None:
         button[data-testid="stBaseButton-primary"],
         div[data-testid="stFormSubmitButton"] button {{
             background: var(--edu-accent) !important;
-            color: var(--edu-accent-fg) !important;
+            color: #FFFFFF !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
             border: none !important;
             min-height: var(--edu-ctrl-h) !important;
         }}
         button[kind="primary"] *,
         button[data-testid="stBaseButton-primary"] *,
         div[data-testid="stFormSubmitButton"] button * {{
-            color: var(--edu-accent-fg) !important;
+            color: #FFFFFF !important;
         }}
         button:focus-visible, input:focus-visible, select:focus-visible {{
             outline: 2px solid var(--edu-accent) !important;
