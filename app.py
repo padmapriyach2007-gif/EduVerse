@@ -1881,6 +1881,7 @@ NAV_ITEMS = [
     ("AI Tutor", "🤖"),
     ("Community", "◈"),
     ("Achievements", "★"),
+    ("Learning Preferences", "📚"),
     ("Settings", "⚙"),
     ("Logout", "↩"),
 ]
@@ -2797,18 +2798,450 @@ elif section == "Achievements":
                 unsafe_allow_html=True,
             )
 
+# --- 10b. Learning Preferences ---
+elif section == "Learning Preferences":
+    cfg = st.session_state.edu_settings
+    is_authed = bool(st.session_state.get("authenticated", False))
+    pace_map = {"Relaxed": "Slow", "Intensive": "Fast"}
+    saved_pace = pace_map.get(cfg.get("learning_pace", "Normal"), cfg.get("learning_pace", "Normal"))
+    if saved_pace not in ("Slow", "Normal", "Fast"):
+        saved_pace = "Normal"
+
+    if "lp_style" not in st.session_state:
+        st.session_state.lp_style = cfg.get("learning_style", "Visual")
+    if "lp_diff" not in st.session_state:
+        st.session_state.lp_diff = cfg.get("difficulty", "Intermediate")
+
+    st.markdown(
+        """
+        <style>
+        .lp-glass-card {
+            position: relative;
+            background: linear-gradient(145deg, rgba(16, 22, 41, 0.9), rgba(11, 15, 29, 0.84));
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-radius: 20px;
+            padding: 1.35rem 1.5rem 0.75rem 1.5rem;
+            border: 1.5px solid transparent;
+            background-image: linear-gradient(145deg, rgba(16, 22, 41, 0.94), rgba(11, 15, 29, 0.88)),
+                              linear-gradient(135deg, rgba(155, 123, 255, 0.55), rgba(90, 216, 236, 0.55));
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+            box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.7), 0 0 28px -10px rgba(90, 216, 236, 0.2);
+            margin-bottom: 0.75rem;
+        }
+        /* Pill-shaped glowing chips for st.multiselect */
+        div[data-testid="stMultiSelect"] span[data-baseweb="tag"] {
+            border-radius: 999px !important;
+            background: linear-gradient(135deg, rgba(155, 123, 255, 0.26), rgba(90, 216, 236, 0.24)) !important;
+            border: 1px solid rgba(90, 216, 236, 0.55) !important;
+            color: #F4F6FF !important;
+            box-shadow: 0 0 12px rgba(90, 216, 236, 0.24) !important;
+            padding: 3px 10px !important;
+            transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+        }
+        .lp-locked-wrap {
+            opacity: 0.52;
+            filter: grayscale(0.25);
+            border-radius: 14px;
+            padding: 0.65rem 0.85rem;
+            border: 1px dashed rgba(155, 123, 255, 0.35);
+            background: rgba(11, 15, 29, 0.65);
+        }
+        .lp-pace-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #AAB2D0;
+            margin-top: -0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .lp-section-card {
+            position: relative;
+            z-index: 2;
+            background: linear-gradient(145deg, rgba(16, 22, 41, 0.9), rgba(11, 15, 29, 0.85));
+            border: 1px solid rgba(155, 123, 255, 0.28);
+            border-radius: 18px;
+            padding: 1rem 1.15rem;
+            margin-bottom: 0.75rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .lp-section-card:hover {
+            border-color: rgba(90, 216, 236, 0.45);
+            box-shadow: 0 10px 28px -10px rgba(90, 216, 236, 0.2);
+        }
+        .lp-count-pill {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            background: rgba(90, 216, 236, 0.16);
+            color: #5AD8EC;
+            border: 1px solid rgba(90, 216, 236, 0.4);
+            margin-left: 8px;
+        }
+        .study-bg-layer { z-index: 0 !important; opacity: 0.1 !important; }
+        button:focus-visible {
+            outline: 2px solid #5AD8EC !important;
+            outline-offset: 2px !important;
+        }
+        .lp-save-wrap button[kind="primary"],
+        .lp-save-wrap button[data-testid="stBaseButton-primary"] {
+            background: linear-gradient(135deg, #9B7BFF 0%, #5AD8EC 100%) !important;
+            color: #0B1020 !important;
+            font-weight: 800 !important;
+            border: none !important;
+            border-radius: 14px !important;
+            height: 48px !important;
+            transition: transform 0.18s ease, box-shadow 0.2s ease !important;
+        }
+        .lp-save-wrap button[kind="primary"] *,
+        .lp-save-wrap button[data-testid="stBaseButton-primary"] * {
+            color: #0B1020 !important;
+            font-weight: 800 !important;
+        }
+        .lp-save-wrap button[kind="primary"]:hover:not(:disabled),
+        .lp-save-wrap button[data-testid="stBaseButton-primary"]:hover:not(:disabled) {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 10px 26px rgba(90, 216, 236, 0.38) !important;
+        }
+        .lp-save-wrap button:disabled {
+            background: #262C4A !important;
+            color: #AAB2D0 !important;
+            opacity: 0.55 !important;
+        }
+        /* Scrollable multiselect dropdown on desktop & mobile */
+        div[data-baseweb="popover"] ul[role="listbox"] {
+            max-height: 260px !important;
+            overflow-y: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+        }
+        @media (max-width: 768px) {
+            div[data-testid="stHorizontalBlock"] {
+                flex-direction: column !important;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            div[data-testid="stMultiSelect"] span[data-baseweb="tag"],
+            .lp-save-wrap button { transition: none !important; }
+        }
+        </style>
+        <div class="lp-glass-card">
+            <div style="display:flex;align-items:center;gap:0.75rem;">
+                <span style="font-size:1.65rem;line-height:1;">📚</span>
+                <div>
+                    <h4 style="margin:0;color:#F4F6FF;font-size:1.25rem;font-weight:700;">Learning Preferences</h4>
+                    <p style="margin:2px 0 0 0;color:#AAB2D0;font-size:0.86rem;">Personalize how you learn</p>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # Side-by-side selectable tiles with icons for Learning Style & Difficulty Level
+    c_style, c_diff = st.columns(2, gap="large")
+    with c_style:
+        st.markdown("**Preferred Learning Style**")
+        style_tiles = [
+            ("Visual", "🎨"),
+            ("Reading", "📖"),
+            ("Video", "🎬"),
+            ("Hands-on", "🛠️"),
+        ]
+        for r_i in (0, 2):
+            t_cols = st.columns(2)
+            for col_i, (s_name, s_ico) in enumerate(style_tiles[r_i:r_i + 2]):
+                is_active = st.session_state.lp_style == s_name
+                with t_cols[col_i]:
+                    if st.button(
+                        f"{s_ico} {s_name}",
+                        key=f"lp_style_{s_name}",
+                        type="primary" if is_active else "secondary",
+                        use_container_width=True,
+                    ):
+                        st.session_state.lp_style = s_name
+                        st.rerun()
+
+    with c_diff:
+        st.markdown("**Difficulty Level**")
+        diff_tiles = [
+            ("Beginner", "🌱"),
+            ("Intermediate", "🚀"),
+            ("Advanced", "⚡"),
+        ]
+        d_cols = st.columns(3)
+        for col_i, (d_name, d_ico) in enumerate(diff_tiles):
+            is_active = st.session_state.lp_diff == d_name
+            with d_cols[col_i]:
+                if st.button(
+                    f"{d_ico} {d_name}",
+                    key=f"lp_diff_{d_name}",
+                    type="primary" if is_active else "secondary",
+                    use_container_width=True,
+                ):
+                    st.session_state.lp_diff = d_name
+                    st.rerun()
+
+    # Preferred Subjects / Technologies (All 61 grouped by category + custom interests + auth guard)
+    SUBJECT_CATEGORIES = [
+        ("Programming", "💻", [
+            ("Python", "🐍"), ("Java", "☕"), ("C", "🔵"), ("C++", "➕"), ("C#", "♯"),
+            ("JavaScript", "🟨"), ("TypeScript", "📘"), ("Go", "🐹"), ("Rust", "🦀"),
+            ("Kotlin", "🟣"), ("Swift", "🧡"), ("PHP", "🐘"), ("R", "📊"),
+        ]),
+        ("Web and Mobile", "🌐", [
+            ("HTML/CSS", "🎨"), ("React", "⚛️"), ("Angular", "🅰️"), ("Vue", "💚"),
+            ("Node.js", "🟩"), ("Django", "🌿"), ("Flask", "🧪"), ("Android", "🤖"),
+            ("iOS", "🍎"), ("Flutter", "🦋"),
+        ]),
+        ("Computer Science", "🧠", [
+            ("DSA", "🧩"), ("Operating Systems", "⚙️"), ("DBMS", "🗄️"),
+            ("Computer Networks", "🌐"), ("OOP", "🧱"), ("Software Engineering", "📐"),
+            ("Compiler Design", "🔧"), ("Computer Architecture", "🖥️"),
+            ("Digital Logic Design", "🔌"), ("Theory of Computation", "♾️"),
+        ]),
+        ("Data and AI", "🤖", [
+            ("SQL", "🗃️"), ("Data Science", "🔬"), ("Data Analytics", "📈"),
+            ("Machine Learning", "🤖"), ("Deep Learning", "🧠"), ("NLP", "💬"),
+            ("Computer Vision", "👁️"), ("Generative AI", "✨"),
+        ]),
+        ("Cloud and Security", "☁️", [
+            ("Cloud Computing", "☁️"), ("DevOps", "♾️"), ("Docker", "🐳"),
+            ("Kubernetes", "☸️"), ("Linux", "🐧"), ("Git", "🔀"),
+            ("Cybersecurity", "🛡️"), ("Ethical Hacking", "🕵️"),
+        ]),
+        ("Design and Others", "🎨", [
+            ("UI/UX Design", "🎨"), ("System Design", "🏗️"), ("Blockchain", "⛓️"),
+            ("IoT", "📡"), ("Robotics", "🦾"), ("Game Development", "🎮"), ("AR/VR", "🥽"),
+        ]),
+        ("Maths and Aptitude", "📐", [
+            ("Discrete Mathematics", "🔢"), ("Linear Algebra", "📏"),
+            ("Probability and Statistics", "🎲"), ("Aptitude", "💡"),
+            ("Communication Skills", "🗣️"),
+        ]),
+    ]
+
+    name_to_chip = {}
+    chip_to_name = {}
+    all_preset_chips = []
+    cat_to_chips = {"All": []}
+    for cat_name, cat_ico, items in SUBJECT_CATEGORIES:
+        cat_to_chips[cat_name] = []
+        for subj_name, subj_ico in items:
+            chip = f"{cat_ico} {cat_name} · {subj_ico} {subj_name}"
+            name_to_chip[subj_name.lower()] = chip
+            chip_to_name[chip] = subj_name
+            all_preset_chips.append(chip)
+            cat_to_chips["All"].append(chip)
+            cat_to_chips[cat_name].append(chip)
+
+    def _normalize_subjects(raw_list: list[str]) -> list[str]:
+        cleaned = []
+        seen_lower = set()
+        for item in raw_list:
+            plain = chip_to_name.get(item, str(item))
+            plain = " ".join(plain.strip().split())[:40]
+            if not plain:
+                continue
+            key_l = plain.lower()
+            if key_l in seen_lower:
+                continue
+            seen_lower.add(key_l)
+            # Snap to canonical preset casing if matched
+            if key_l in name_to_chip:
+                plain = chip_to_name[name_to_chip[key_l]]
+            cleaned.append(plain)
+        return cleaned
+
+    saved_subj_names = _normalize_subjects(list(cfg.get("subjects", [])))
+    saved_chips = [name_to_chip.get(s.lower(), s) for s in saved_subj_names]
+
+    if not is_authed:
+        with st.container(border=True):
+            st.markdown('<div class="lp-locked-wrap">', unsafe_allow_html=True)
+            st.markdown("🔒 **Preferred Subjects / Technologies** — *Log in to choose your subjects*")
+            st.multiselect(
+                "Preferred Subjects / Technologies",
+                options=list(dict.fromkeys(all_preset_chips + saved_chips)),
+                default=saved_chips,
+                disabled=True,
+                label_visibility="collapsed",
+            )
+            st.markdown("</div>", unsafe_allow_html=True)
+        subjects = saved_subj_names
+    else:
+        if "lp_subj_cat" not in st.session_state:
+            st.session_state.lp_subj_cat = "All"
+        if "lp_subjects_ms" not in st.session_state:
+            st.session_state.lp_subjects_ms = saved_chips
+
+        with st.container(border=True):
+            cur_count = len(_normalize_subjects(st.session_state.lp_subjects_ms))
+            hdr_s, btn_all, btn_clr = st.columns([3.0, 0.85, 0.85])
+            with hdr_s:
+                st.markdown(
+                    f'<div style="display:flex;align-items:center;flex-wrap:wrap;">'
+                    f'<span style="font-weight:700;color:#F4F6FF;font-size:1rem;">Preferred Subjects / Technologies</span>'
+                    f'<span class="lp-count-pill">{cur_count} selected</span>'
+                    f'</div>'
+                    f'<p style="margin:2px 0 6px 0;color:#AAB2D0;font-size:0.8rem;">Search or type a custom interest (max 40 chars) &amp; press Enter</p>',
+                    unsafe_allow_html=True,
+                )
+            with btn_all:
+                if st.button("Select all", key="lp_subj_select_all", use_container_width=True):
+                    target_chips = cat_to_chips.get(st.session_state.lp_subj_cat, all_preset_chips)
+                    st.session_state.lp_subjects_ms = list(dict.fromkeys(st.session_state.lp_subjects_ms + target_chips))
+                    st.rerun()
+            with btn_clr:
+                if st.button("Clear all", key="lp_subj_clear_all", use_container_width=True):
+                    st.session_state.lp_subjects_ms = []
+                    st.rerun()
+
+            cat_names = ["All"] + [c[0] for c in SUBJECT_CATEGORIES]
+            for r_start in (0, 4):
+                c_cols = st.columns(4)
+                for idx_c, cname in enumerate(cat_names[r_start:r_start + 4]):
+                    with c_cols[idx_c]:
+                        if st.button(
+                            cname,
+                            key=f"lp_cat_chip_{cname}",
+                            type="primary" if st.session_state.lp_subj_cat == cname else "secondary",
+                            use_container_width=True,
+                        ):
+                            st.session_state.lp_subj_cat = cname
+                            st.rerun()
+
+            visible_options = list(
+                dict.fromkeys(cat_to_chips.get(st.session_state.lp_subj_cat, all_preset_chips) + st.session_state.lp_subjects_ms)
+            )
+            subjects_raw = st.multiselect(
+                "Preferred Subjects / Technologies",
+                options=visible_options,
+                key="lp_subjects_ms",
+                accept_new_options=True,
+                placeholder="Search 61 subjects or type custom & press Enter...",
+                label_visibility="collapsed",
+            )
+            subjects = _normalize_subjects(subjects_raw)
+            custom_only = [html_lib.escape(s) for s in subjects if s.lower() not in name_to_chip]
+            if custom_only:
+                st.caption(f"Custom interests ({len(custom_only)}): {', '.join(custom_only)}")
+
+    # Card 2: Learning Pace (three clickable cards, each label shown once)
+    if "lp_pace" not in st.session_state:
+        st.session_state.lp_pace = saved_pace
+    with st.container(border=True):
+        st.markdown(
+            '<div style="font-weight:700;color:#F4F6FF;font-size:1rem;margin-bottom:2px;">Learning Pace</div>'
+            '<p style="color:#AAB2D0;font-size:0.8rem;margin:0 0 8px 0;">Choose how fast you want lessons and challenges paced</p>',
+            unsafe_allow_html=True,
+        )
+        pace_cards = [
+            ("Slow", "🐢", "Gentle pace with extra review time"),
+            ("Normal", "⚖️", "Balanced daily progress & practice"),
+            ("Fast", "⚡", "Intensive sprint with rapid drills"),
+        ]
+        p_cols = st.columns(3)
+        for idx_p, (p_name, p_ico, p_desc) in enumerate(pace_cards):
+            is_p = st.session_state.lp_pace == p_name
+            with p_cols[idx_p]:
+                if st.button(
+                    f"{p_ico} {p_name}",
+                    key=f"lp_pace_card_{p_name}",
+                    type="primary" if is_p else "secondary",
+                    use_container_width=True,
+                ):
+                    st.session_state.lp_pace = p_name
+                    st.rerun()
+                st.caption(p_desc)
+    pace = st.session_state.lp_pace
+
+    # Card 3: Content Format Preferences (grouped, Coming soon marked & disabled)
+    if "lp_formats" not in st.session_state:
+        st.session_state.lp_formats = list(cfg.get("content_formats", ["HD Video", "Interactive Quizzes", "Code Snippets"]))
+    with st.container(border=True):
+        st.markdown(
+            '<div style="font-weight:700;color:#F4F6FF;font-size:1rem;margin-bottom:2px;">Content Format Preferences</div>'
+            '<p style="color:#AAB2D0;font-size:0.8rem;margin:0 0 8px 0;">Pick the formats you enjoy most</p>',
+            unsafe_allow_html=True,
+        )
+        format_groups = [
+            ("Watch and Listen", [("HD Video", "🎥", False), ("Audio Summaries", "🎧", True)]),
+            ("Read", [("Downloadable Notes", "📄", False), ("Illustrated Guides", "📚", True)]),
+            ("Practise", [("Interactive Quizzes", "📝", False), ("Code Snippets", "💻", False), ("Coding Sandboxes", "🧪", True)]),
+            ("Revise and Visualize", [("Flashcards", "🗂️", True), ("Mind Maps", "🗺️", True)]),
+            ("Collaborate", [("Peer Study Rooms", "👥", True), ("Pair Coding", "🤝", True)]),
+        ]
+        for g_title, g_items in format_groups:
+            st.caption(g_title)
+            f_cols = st.columns(len(g_items))
+            for idx_f, (f_name, f_ico, coming_soon) in enumerate(g_items):
+                is_f = (not coming_soon) and (f_name in st.session_state.lp_formats)
+                lbl_f = f"{f_ico} {f_name} (Coming soon)" if coming_soon else f"{f_ico} {f_name}"
+                with f_cols[idx_f]:
+                    if st.button(
+                        lbl_f,
+                        key=f"lp_fmt_{f_name}",
+                        type="primary" if is_f else "secondary",
+                        disabled=coming_soon,
+                        use_container_width=True,
+                    ):
+                        if f_name in st.session_state.lp_formats:
+                            st.session_state.lp_formats = [x for x in st.session_state.lp_formats if x != f_name]
+                        else:
+                            st.session_state.lp_formats = st.session_state.lp_formats + [f_name]
+                        st.rerun()
+    formats = list(st.session_state.lp_formats)
+
+    # Check if there are unsaved changes
+    has_changes = (
+        st.session_state.lp_style != cfg.get("learning_style")
+        or st.session_state.lp_diff != cfg.get("difficulty")
+        or (is_authed and subjects != cfg.get("subjects"))
+        or pace != saved_pace
+        or formats != cfg.get("content_formats")
+    )
+
+    st.markdown('<div class="lp-save-wrap">', unsafe_allow_html=True)
+    save_clicked = st.button(
+        "Save Preferences",
+        type="primary",
+        use_container_width=True,
+        disabled=not has_changes,
+    )
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    if save_clicked:
+        # Server-side enforcement: reject any subject changes if unauthenticated
+        if not st.session_state.get("authenticated", False) and subjects != cfg.get("subjects", []):
+            st.error("Authentication required to modify Preferred Subjects / Technologies.")
+        else:
+            cfg["learning_style"] = st.session_state.lp_style
+            cfg["difficulty"] = st.session_state.lp_diff
+            if st.session_state.get("authenticated", False):
+                cfg["subjects"] = subjects
+                st.session_state.learn_skills = subjects[:4] or st.session_state.learn_skills
+            cfg["learning_pace"] = pace
+            cfg["content_formats"] = formats
+            _save_persisted_settings()
+            st.success("Learning Preferences saved and synced!")
+
+
 # --- 11. Settings ---
 elif section == "Settings":
     cfg = st.session_state.edu_settings
     SETTINGS_CATEGORIES = [
         ("Profile & Account", "👤"),
-        ("Learning Preferences", "📚"),
         ("Study Goals & Productivity", "🎯"),
         ("Notifications", "🔔"),
         ("Appearance & Customization", "🎨"),
-        ("Quiz & Assessment", "🧠"),
         ("Privacy & Security", "🛡️"),
     ]
+    if st.session_state.settings_category not in [c[0] for c in SETTINGS_CATEGORIES]:
+        st.session_state.settings_category = "Profile & Account"
 
     hdr_left, hdr_right = st.columns([3.0, 1.2])
     with hdr_left:
@@ -2840,8 +3273,8 @@ elif section == "Settings":
 
     # Spacious 2-row Settings Categories bar at the top (no truncation)
     st.markdown("**Settings Categories**")
-    row1_cols = st.columns(4, gap="medium")
-    for col, (cat_name, cat_icon) in zip(row1_cols, SETTINGS_CATEGORIES[:4]):
+    row1_cols = st.columns(3, gap="medium")
+    for col, (cat_name, cat_icon) in zip(row1_cols, SETTINGS_CATEGORIES[:3]):
         active_cat = st.session_state.settings_category == cat_name
         with col:
             if st.button(
@@ -2853,8 +3286,8 @@ elif section == "Settings":
                 st.session_state.settings_category = cat_name
                 st.rerun()
 
-    row2_cols = st.columns(3, gap="medium")
-    for col, (cat_name, cat_icon) in zip(row2_cols, SETTINGS_CATEGORIES[4:]):
+    row2_cols = st.columns(2, gap="medium")
+    for col, (cat_name, cat_icon) in zip(row2_cols, SETTINGS_CATEGORIES[3:]):
         active_cat = st.session_state.settings_category == cat_name
         with col:
             if st.button(
@@ -2940,435 +3373,6 @@ elif section == "Settings":
                             _save_persisted_settings()
                         st.success("Profile, Avatar, and Account preferences saved!")
 
-        elif active_cat == "Learning Preferences":
-            is_authed = bool(st.session_state.get("authenticated", False))
-            pace_map = {"Relaxed": "Slow", "Intensive": "Fast"}
-            saved_pace = pace_map.get(cfg.get("learning_pace", "Normal"), cfg.get("learning_pace", "Normal"))
-            if saved_pace not in ("Slow", "Normal", "Fast"):
-                saved_pace = "Normal"
-
-            if "lp_style" not in st.session_state:
-                st.session_state.lp_style = cfg.get("learning_style", "Visual")
-            if "lp_diff" not in st.session_state:
-                st.session_state.lp_diff = cfg.get("difficulty", "Intermediate")
-
-            st.markdown(
-                """
-                <style>
-                .lp-glass-card {
-                    position: relative;
-                    background: linear-gradient(145deg, rgba(16, 22, 41, 0.9), rgba(11, 15, 29, 0.84));
-                    backdrop-filter: blur(18px);
-                    -webkit-backdrop-filter: blur(18px);
-                    border-radius: 20px;
-                    padding: 1.35rem 1.5rem 0.75rem 1.5rem;
-                    border: 1.5px solid transparent;
-                    background-image: linear-gradient(145deg, rgba(16, 22, 41, 0.94), rgba(11, 15, 29, 0.88)),
-                                      linear-gradient(135deg, rgba(155, 123, 255, 0.55), rgba(90, 216, 236, 0.55));
-                    background-origin: border-box;
-                    background-clip: padding-box, border-box;
-                    box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.7), 0 0 28px -10px rgba(90, 216, 236, 0.2);
-                    margin-bottom: 0.75rem;
-                }
-                /* Pill-shaped glowing chips for st.multiselect */
-                div[data-testid="stMultiSelect"] span[data-baseweb="tag"] {
-                    border-radius: 999px !important;
-                    background: linear-gradient(135deg, rgba(155, 123, 255, 0.26), rgba(90, 216, 236, 0.24)) !important;
-                    border: 1px solid rgba(90, 216, 236, 0.55) !important;
-                    color: #F4F6FF !important;
-                    box-shadow: 0 0 12px rgba(90, 216, 236, 0.24) !important;
-                    padding: 3px 10px !important;
-                    transition: transform 0.16s ease, box-shadow 0.16s ease !important;
-                }
-                .lp-locked-wrap {
-                    opacity: 0.52;
-                    filter: grayscale(0.25);
-                    border-radius: 14px;
-                    padding: 0.65rem 0.85rem;
-                    border: 1px dashed rgba(155, 123, 255, 0.35);
-                    background: rgba(11, 15, 29, 0.65);
-                }
-                .lp-pace-labels {
-                    display: flex;
-                    justify-content: space-between;
-                    font-size: 0.78rem;
-                    font-weight: 600;
-                    color: #AAB2D0;
-                    margin-top: -0.5rem;
-                    margin-bottom: 0.75rem;
-                }
-                .lp-section-card {
-                    position: relative;
-                    z-index: 2;
-                    background: linear-gradient(145deg, rgba(16, 22, 41, 0.9), rgba(11, 15, 29, 0.85));
-                    border: 1px solid rgba(155, 123, 255, 0.28);
-                    border-radius: 18px;
-                    padding: 1rem 1.15rem;
-                    margin-bottom: 0.75rem;
-                    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-                }
-                .lp-section-card:hover {
-                    border-color: rgba(90, 216, 236, 0.45);
-                    box-shadow: 0 10px 28px -10px rgba(90, 216, 236, 0.2);
-                }
-                .lp-count-pill {
-                    display: inline-block;
-                    padding: 2px 10px;
-                    border-radius: 999px;
-                    font-size: 0.76rem;
-                    font-weight: 700;
-                    background: rgba(90, 216, 236, 0.16);
-                    color: #5AD8EC;
-                    border: 1px solid rgba(90, 216, 236, 0.4);
-                    margin-left: 8px;
-                }
-                .study-bg-layer { z-index: 0 !important; opacity: 0.1 !important; }
-                button:focus-visible {
-                    outline: 2px solid #5AD8EC !important;
-                    outline-offset: 2px !important;
-                }
-                .lp-save-wrap button[kind="primary"],
-                .lp-save-wrap button[data-testid="stBaseButton-primary"] {
-                    background: linear-gradient(135deg, #9B7BFF 0%, #5AD8EC 100%) !important;
-                    color: #0B1020 !important;
-                    font-weight: 800 !important;
-                    border: none !important;
-                    border-radius: 14px !important;
-                    height: 48px !important;
-                    transition: transform 0.18s ease, box-shadow 0.2s ease !important;
-                }
-                .lp-save-wrap button[kind="primary"] *,
-                .lp-save-wrap button[data-testid="stBaseButton-primary"] * {
-                    color: #0B1020 !important;
-                    font-weight: 800 !important;
-                }
-                .lp-save-wrap button[kind="primary"]:hover:not(:disabled),
-                .lp-save-wrap button[data-testid="stBaseButton-primary"]:hover:not(:disabled) {
-                    transform: translateY(-2px) !important;
-                    box-shadow: 0 10px 26px rgba(90, 216, 236, 0.38) !important;
-                }
-                .lp-save-wrap button:disabled {
-                    background: #262C4A !important;
-                    color: #AAB2D0 !important;
-                    opacity: 0.55 !important;
-                }
-                /* Scrollable multiselect dropdown on desktop & mobile */
-                div[data-baseweb="popover"] ul[role="listbox"] {
-                    max-height: 260px !important;
-                    overflow-y: auto !important;
-                    -webkit-overflow-scrolling: touch !important;
-                }
-                @media (max-width: 768px) {
-                    div[data-testid="stHorizontalBlock"] {
-                        flex-direction: column !important;
-                    }
-                }
-                @media (prefers-reduced-motion: reduce) {
-                    div[data-testid="stMultiSelect"] span[data-baseweb="tag"],
-                    .lp-save-wrap button { transition: none !important; }
-                }
-                </style>
-                <div class="lp-glass-card">
-                    <div style="display:flex;align-items:center;gap:0.75rem;">
-                        <span style="font-size:1.65rem;line-height:1;">📚</span>
-                        <div>
-                            <h4 style="margin:0;color:#F4F6FF;font-size:1.25rem;font-weight:700;">Learning Preferences</h4>
-                            <p style="margin:2px 0 0 0;color:#AAB2D0;font-size:0.86rem;">Personalize how you learn</p>
-                        </div>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-            # Side-by-side selectable tiles with icons for Learning Style & Difficulty Level
-            c_style, c_diff = st.columns(2, gap="large")
-            with c_style:
-                st.markdown("**Preferred Learning Style**")
-                style_tiles = [
-                    ("Visual", "🎨"),
-                    ("Reading", "📖"),
-                    ("Video", "🎬"),
-                    ("Hands-on", "🛠️"),
-                ]
-                for r_i in (0, 2):
-                    t_cols = st.columns(2)
-                    for col_i, (s_name, s_ico) in enumerate(style_tiles[r_i:r_i + 2]):
-                        is_active = st.session_state.lp_style == s_name
-                        with t_cols[col_i]:
-                            if st.button(
-                                f"{s_ico} {s_name}",
-                                key=f"lp_style_{s_name}",
-                                type="primary" if is_active else "secondary",
-                                use_container_width=True,
-                            ):
-                                st.session_state.lp_style = s_name
-                                st.rerun()
-
-            with c_diff:
-                st.markdown("**Difficulty Level**")
-                diff_tiles = [
-                    ("Beginner", "🌱"),
-                    ("Intermediate", "🚀"),
-                    ("Advanced", "⚡"),
-                ]
-                d_cols = st.columns(3)
-                for col_i, (d_name, d_ico) in enumerate(diff_tiles):
-                    is_active = st.session_state.lp_diff == d_name
-                    with d_cols[col_i]:
-                        if st.button(
-                            f"{d_ico} {d_name}",
-                            key=f"lp_diff_{d_name}",
-                            type="primary" if is_active else "secondary",
-                            use_container_width=True,
-                        ):
-                            st.session_state.lp_diff = d_name
-                            st.rerun()
-
-            # Preferred Subjects / Technologies (All 61 grouped by category + custom interests + auth guard)
-            SUBJECT_CATEGORIES = [
-                ("Programming", "💻", [
-                    ("Python", "🐍"), ("Java", "☕"), ("C", "🔵"), ("C++", "➕"), ("C#", "♯"),
-                    ("JavaScript", "🟨"), ("TypeScript", "📘"), ("Go", "🐹"), ("Rust", "🦀"),
-                    ("Kotlin", "🟣"), ("Swift", "🧡"), ("PHP", "🐘"), ("R", "📊"),
-                ]),
-                ("Web and Mobile", "🌐", [
-                    ("HTML/CSS", "🎨"), ("React", "⚛️"), ("Angular", "🅰️"), ("Vue", "💚"),
-                    ("Node.js", "🟩"), ("Django", "🌿"), ("Flask", "🧪"), ("Android", "🤖"),
-                    ("iOS", "🍎"), ("Flutter", "🦋"),
-                ]),
-                ("Computer Science", "🧠", [
-                    ("DSA", "🧩"), ("Operating Systems", "⚙️"), ("DBMS", "🗄️"),
-                    ("Computer Networks", "🌐"), ("OOP", "🧱"), ("Software Engineering", "📐"),
-                    ("Compiler Design", "🔧"), ("Computer Architecture", "🖥️"),
-                    ("Digital Logic Design", "🔌"), ("Theory of Computation", "♾️"),
-                ]),
-                ("Data and AI", "🤖", [
-                    ("SQL", "🗃️"), ("Data Science", "🔬"), ("Data Analytics", "📈"),
-                    ("Machine Learning", "🤖"), ("Deep Learning", "🧠"), ("NLP", "💬"),
-                    ("Computer Vision", "👁️"), ("Generative AI", "✨"),
-                ]),
-                ("Cloud and Security", "☁️", [
-                    ("Cloud Computing", "☁️"), ("DevOps", "♾️"), ("Docker", "🐳"),
-                    ("Kubernetes", "☸️"), ("Linux", "🐧"), ("Git", "🔀"),
-                    ("Cybersecurity", "🛡️"), ("Ethical Hacking", "🕵️"),
-                ]),
-                ("Design and Others", "🎨", [
-                    ("UI/UX Design", "🎨"), ("System Design", "🏗️"), ("Blockchain", "⛓️"),
-                    ("IoT", "📡"), ("Robotics", "🦾"), ("Game Development", "🎮"), ("AR/VR", "🥽"),
-                ]),
-                ("Maths and Aptitude", "📐", [
-                    ("Discrete Mathematics", "🔢"), ("Linear Algebra", "📏"),
-                    ("Probability and Statistics", "🎲"), ("Aptitude", "💡"),
-                    ("Communication Skills", "🗣️"),
-                ]),
-            ]
-
-            name_to_chip = {}
-            chip_to_name = {}
-            all_preset_chips = []
-            cat_to_chips = {"All": []}
-            for cat_name, cat_ico, items in SUBJECT_CATEGORIES:
-                cat_to_chips[cat_name] = []
-                for subj_name, subj_ico in items:
-                    chip = f"{cat_ico} {cat_name} · {subj_ico} {subj_name}"
-                    name_to_chip[subj_name.lower()] = chip
-                    chip_to_name[chip] = subj_name
-                    all_preset_chips.append(chip)
-                    cat_to_chips["All"].append(chip)
-                    cat_to_chips[cat_name].append(chip)
-
-            def _normalize_subjects(raw_list: list[str]) -> list[str]:
-                cleaned = []
-                seen_lower = set()
-                for item in raw_list:
-                    plain = chip_to_name.get(item, str(item))
-                    plain = " ".join(plain.strip().split())[:40]
-                    if not plain:
-                        continue
-                    key_l = plain.lower()
-                    if key_l in seen_lower:
-                        continue
-                    seen_lower.add(key_l)
-                    # Snap to canonical preset casing if matched
-                    if key_l in name_to_chip:
-                        plain = chip_to_name[name_to_chip[key_l]]
-                    cleaned.append(plain)
-                return cleaned
-
-            saved_subj_names = _normalize_subjects(list(cfg.get("subjects", [])))
-            saved_chips = [name_to_chip.get(s.lower(), s) for s in saved_subj_names]
-
-            if not is_authed:
-                with st.container(border=True):
-                    st.markdown('<div class="lp-locked-wrap">', unsafe_allow_html=True)
-                    st.markdown("🔒 **Preferred Subjects / Technologies** — *Log in to choose your subjects*")
-                    st.multiselect(
-                        "Preferred Subjects / Technologies",
-                        options=list(dict.fromkeys(all_preset_chips + saved_chips)),
-                        default=saved_chips,
-                        disabled=True,
-                        label_visibility="collapsed",
-                    )
-                    st.markdown("</div>", unsafe_allow_html=True)
-                subjects = saved_subj_names
-            else:
-                if "lp_subj_cat" not in st.session_state:
-                    st.session_state.lp_subj_cat = "All"
-                if "lp_subjects_ms" not in st.session_state:
-                    st.session_state.lp_subjects_ms = saved_chips
-
-                with st.container(border=True):
-                    cur_count = len(_normalize_subjects(st.session_state.lp_subjects_ms))
-                    hdr_s, btn_all, btn_clr = st.columns([3.0, 0.85, 0.85])
-                    with hdr_s:
-                        st.markdown(
-                            f'<div style="display:flex;align-items:center;flex-wrap:wrap;">'
-                            f'<span style="font-weight:700;color:#F4F6FF;font-size:1rem;">Preferred Subjects / Technologies</span>'
-                            f'<span class="lp-count-pill">{cur_count} selected</span>'
-                            f'</div>'
-                            f'<p style="margin:2px 0 6px 0;color:#AAB2D0;font-size:0.8rem;">Search or type a custom interest (max 40 chars) &amp; press Enter</p>',
-                            unsafe_allow_html=True,
-                        )
-                    with btn_all:
-                        if st.button("Select all", key="lp_subj_select_all", use_container_width=True):
-                            target_chips = cat_to_chips.get(st.session_state.lp_subj_cat, all_preset_chips)
-                            st.session_state.lp_subjects_ms = list(dict.fromkeys(st.session_state.lp_subjects_ms + target_chips))
-                            st.rerun()
-                    with btn_clr:
-                        if st.button("Clear all", key="lp_subj_clear_all", use_container_width=True):
-                            st.session_state.lp_subjects_ms = []
-                            st.rerun()
-
-                    cat_names = ["All"] + [c[0] for c in SUBJECT_CATEGORIES]
-                    for r_start in (0, 4):
-                        c_cols = st.columns(4)
-                        for idx_c, cname in enumerate(cat_names[r_start:r_start + 4]):
-                            with c_cols[idx_c]:
-                                if st.button(
-                                    cname,
-                                    key=f"lp_cat_chip_{cname}",
-                                    type="primary" if st.session_state.lp_subj_cat == cname else "secondary",
-                                    use_container_width=True,
-                                ):
-                                    st.session_state.lp_subj_cat = cname
-                                    st.rerun()
-
-                    visible_options = list(
-                        dict.fromkeys(cat_to_chips.get(st.session_state.lp_subj_cat, all_preset_chips) + st.session_state.lp_subjects_ms)
-                    )
-                    subjects_raw = st.multiselect(
-                        "Preferred Subjects / Technologies",
-                        options=visible_options,
-                        key="lp_subjects_ms",
-                        accept_new_options=True,
-                        placeholder="Search 61 subjects or type custom & press Enter...",
-                        label_visibility="collapsed",
-                    )
-                    subjects = _normalize_subjects(subjects_raw)
-                    custom_only = [html_lib.escape(s) for s in subjects if s.lower() not in name_to_chip]
-                    if custom_only:
-                        st.caption(f"Custom interests ({len(custom_only)}): {', '.join(custom_only)}")
-
-            # Card 2: Learning Pace (three clickable cards, each label shown once)
-            if "lp_pace" not in st.session_state:
-                st.session_state.lp_pace = saved_pace
-            with st.container(border=True):
-                st.markdown(
-                    '<div style="font-weight:700;color:#F4F6FF;font-size:1rem;margin-bottom:2px;">Learning Pace</div>'
-                    '<p style="color:#AAB2D0;font-size:0.8rem;margin:0 0 8px 0;">Choose how fast you want lessons and challenges paced</p>',
-                    unsafe_allow_html=True,
-                )
-                pace_cards = [
-                    ("Slow", "🐢", "Gentle pace with extra review time"),
-                    ("Normal", "⚖️", "Balanced daily progress & practice"),
-                    ("Fast", "⚡", "Intensive sprint with rapid drills"),
-                ]
-                p_cols = st.columns(3)
-                for idx_p, (p_name, p_ico, p_desc) in enumerate(pace_cards):
-                    is_p = st.session_state.lp_pace == p_name
-                    with p_cols[idx_p]:
-                        if st.button(
-                            f"{p_ico} {p_name}",
-                            key=f"lp_pace_card_{p_name}",
-                            type="primary" if is_p else "secondary",
-                            use_container_width=True,
-                        ):
-                            st.session_state.lp_pace = p_name
-                            st.rerun()
-                        st.caption(p_desc)
-            pace = st.session_state.lp_pace
-
-            # Card 3: Content Format Preferences (grouped, Coming soon marked & disabled)
-            if "lp_formats" not in st.session_state:
-                st.session_state.lp_formats = list(cfg.get("content_formats", ["HD Video", "Interactive Quizzes", "Code Snippets"]))
-            with st.container(border=True):
-                st.markdown(
-                    '<div style="font-weight:700;color:#F4F6FF;font-size:1rem;margin-bottom:2px;">Content Format Preferences</div>'
-                    '<p style="color:#AAB2D0;font-size:0.8rem;margin:0 0 8px 0;">Pick the formats you enjoy most</p>',
-                    unsafe_allow_html=True,
-                )
-                format_groups = [
-                    ("Watch and Listen", [("HD Video", "🎥", False), ("Audio Summaries", "🎧", True)]),
-                    ("Read", [("Downloadable Notes", "📄", False), ("Illustrated Guides", "📚", True)]),
-                    ("Practise", [("Interactive Quizzes", "📝", False), ("Code Snippets", "💻", False), ("Coding Sandboxes", "🧪", True)]),
-                    ("Revise and Visualize", [("Flashcards", "🗂️", True), ("Mind Maps", "🗺️", True)]),
-                    ("Collaborate", [("Peer Study Rooms", "👥", True), ("Pair Coding", "🤝", True)]),
-                ]
-                for g_title, g_items in format_groups:
-                    st.caption(g_title)
-                    f_cols = st.columns(len(g_items))
-                    for idx_f, (f_name, f_ico, coming_soon) in enumerate(g_items):
-                        is_f = (not coming_soon) and (f_name in st.session_state.lp_formats)
-                        lbl_f = f"{f_ico} {f_name} (Coming soon)" if coming_soon else f"{f_ico} {f_name}"
-                        with f_cols[idx_f]:
-                            if st.button(
-                                lbl_f,
-                                key=f"lp_fmt_{f_name}",
-                                type="primary" if is_f else "secondary",
-                                disabled=coming_soon,
-                                use_container_width=True,
-                            ):
-                                if f_name in st.session_state.lp_formats:
-                                    st.session_state.lp_formats = [x for x in st.session_state.lp_formats if x != f_name]
-                                else:
-                                    st.session_state.lp_formats = st.session_state.lp_formats + [f_name]
-                                st.rerun()
-            formats = list(st.session_state.lp_formats)
-
-            # Check if there are unsaved changes
-            has_changes = (
-                st.session_state.lp_style != cfg.get("learning_style")
-                or st.session_state.lp_diff != cfg.get("difficulty")
-                or (is_authed and subjects != cfg.get("subjects"))
-                or pace != saved_pace
-                or formats != cfg.get("content_formats")
-            )
-
-            st.markdown('<div class="lp-save-wrap">', unsafe_allow_html=True)
-            save_clicked = st.button(
-                "Save Preferences",
-                type="primary",
-                use_container_width=True,
-                disabled=not has_changes,
-            )
-            st.markdown("</div>", unsafe_allow_html=True)
-
-            if save_clicked:
-                # Server-side enforcement: reject any subject changes if unauthenticated
-                if not st.session_state.get("authenticated", False) and subjects != cfg.get("subjects", []):
-                    st.error("Authentication required to modify Preferred Subjects / Technologies.")
-                else:
-                    cfg["learning_style"] = st.session_state.lp_style
-                    cfg["difficulty"] = st.session_state.lp_diff
-                    if st.session_state.get("authenticated", False):
-                        cfg["subjects"] = subjects
-                        st.session_state.learn_skills = subjects[:4] or st.session_state.learn_skills
-                    cfg["learning_pace"] = pace
-                    cfg["content_formats"] = formats
-                    _save_persisted_settings()
-                    st.success("Learning Preferences saved and synced!")
-
         elif active_cat == "Study Goals & Productivity":
             st.markdown(
                 """
@@ -3438,7 +3442,7 @@ elif section == "Settings":
             g1, g2 = st.columns(2, gap="medium")
             with g1:
                 daily_sec = clock_picker(
-                    "Daily Learning Goal (15–180 min)",
+                    "Daily Learning Goal",
                     value_seconds=init_daily_sec,
                     min_seconds=15 * 60,
                     max_seconds=180 * 60,
@@ -3449,7 +3453,7 @@ elif section == "Settings":
                 )
             with g2:
                 weekly_sec = clock_picker(
-                    "Weekly Learning Goal (1–40 hrs)",
+                    "Weekly Learning Goal",
                     value_seconds=init_weekly_sec,
                     min_seconds=1 * 3600,
                     max_seconds=40 * 3600,
@@ -3573,34 +3577,6 @@ elif section == "Settings":
                     })
                     _save_persisted_settings()
                     st.success("Appearance preferences saved!")
-
-        elif active_cat == "Quiz & Assessment":
-            with st.form("settings_quiz_form"):
-                st.markdown("#### 🧠 Quiz & Assessment Preferences")
-                c1, c2 = st.columns(2)
-                with c1:
-                    q_diff = st.selectbox("Default Quiz Difficulty", ["Beginner", "Intermediate", "Advanced"], index=["Beginner", "Intermediate", "Advanced"].index(cfg["quiz_difficulty"]))
-                with c2:
-                    q_count = st.slider("Questions Per Quiz", 5, 30, cfg["quiz_questions"])
-                q_pass = st.slider("Passing Score Percentage (%)", 50, 95, cfg["quiz_passing_score"])
-                q_timer = st.toggle("Enable Quiz Timer", value=cfg["quiz_timer"])
-                q_inst = st.toggle("Show Correct Answers Immediately", value=cfg["quiz_instant_answers"])
-                q_retake = st.toggle("Allow Quiz Retakes", value=cfg["quiz_retakes"])
-                q_rand = st.toggle("Randomize Questions", value=cfg["quiz_randomize"])
-                q_exp = st.toggle("Show Answer Explanations", value=cfg["quiz_explanations"])
-                if st.form_submit_button("Save Preferences", use_container_width=True):
-                    cfg.update({
-                        "quiz_difficulty": q_diff,
-                        "quiz_questions": q_count,
-                        "quiz_passing_score": q_pass,
-                        "quiz_timer": q_timer,
-                        "quiz_instant_answers": q_inst,
-                        "quiz_retakes": q_retake,
-                        "quiz_randomize": q_rand,
-                        "quiz_explanations": q_exp,
-                    })
-                    _save_persisted_settings()
-                    st.success("Quiz & Assessment preferences saved!")
 
         elif active_cat == "Privacy & Security":
             st.markdown("#### 🛡️ Privacy & Security")
