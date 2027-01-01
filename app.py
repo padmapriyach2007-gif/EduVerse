@@ -3467,24 +3467,19 @@ elif section == "Settings":
                     key="clk_weekly_goal",
                 )
 
-            st.markdown('<div class="sg-save-marker"></div>', unsafe_allow_html=True)
-            if st.button("Save Study Goals", key="save_goals_top_btn", type="primary", use_container_width=True):
-                st.session_state.daily_goal = max(15, min(180, round(daily_sec / 60)))
-                cfg["daily_goal_seconds"] = int(daily_sec)
-                cfg["weekly_goal_hours"] = max(1, min(40, round(weekly_sec / 3600)))
-                cfg["weekly_goal_seconds"] = int(weekly_sec)
-                _save_persisted_settings()
-                st.toast("✅ Daily & Weekly Learning Goals saved!")
-                st.success("Daily & Weekly Learning Goals saved!")
-
             t1, t2 = st.columns(2)
             with t1:
                 daily_rem = st.toggle("Daily Study Reminders", value=cfg["daily_reminders"])
             with t2:
                 focus = st.toggle("Focus Mode", value=cfg["focus_mode"], help="Hides non-essential alerts during active lessons and practice.")
 
+            if daily_rem != cfg["daily_reminders"] or focus != cfg["focus_mode"]:
+                cfg["daily_reminders"] = daily_rem
+                cfg["focus_mode"] = focus
+                _save_persisted_settings()
+
             st.markdown('<div class="sg-save-marker"></div>', unsafe_allow_html=True)
-            if st.button("Save Preferences", key="save_study_goals_btn", type="primary", use_container_width=True):
+            if st.button("Save Study Goals", key="save_goals_top_btn", type="primary", use_container_width=True):
                 st.session_state.daily_goal = max(15, min(180, round(daily_sec / 60)))
                 cfg["daily_goal_seconds"] = int(daily_sec)
                 cfg["weekly_goal_hours"] = max(1, min(40, round(weekly_sec / 3600)))
