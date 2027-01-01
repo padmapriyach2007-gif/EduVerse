@@ -11,6 +11,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 import achievements_engine as ach
 import avatar_studio as av
+import security_backend as sec
 import translations as i18n
 from components.clock_picker import clock_picker
 from components.notification_center import notification_center
@@ -1915,12 +1916,24 @@ def render_auth():
                     st.checkbox("Remember me", value=True)
                 submitted = st.form_submit_button("Login to Eduverse", use_container_width=True)
                 if submitted:
+                    ua = ""
+                    try:
+                        ua = st.context.headers.get("User-Agent", "")
+                    except Exception:
+                        pass
                     if "@" not in email or not password:
+                        if "@" in email:
+                            sec.record_login_activity(email.strip().lower(), "Failed", ua)
                         st.session_state.auth_error = "Enter a valid email and password to unlock the door."
                         st.rerun()
                     else:
                         st.session_state.auth_error = ""
                         clean_email = email.strip().lower()
+                        sec.ensure_user_record(clean_email)
+                        sid = st.session_state.get("sec_session_id") or secrets.token_hex(12)
+                        st.session_state.sec_session_id = sid
+                        sec.register_session(clean_email, sid, ua)
+                        sec.record_login_activity(clean_email, "Success", ua)
                         if st.session_state.xp == 0 and not st.session_state.completed_lessons and not st.session_state.quiz_history:
                             ach.reset_user_progress(clean_email)
                         st.session_state.authenticated = True
@@ -2041,6 +2054,16 @@ def render_auth():
                         else:
                             st.session_state.auth_error = ""
                             clean_email = new_email.strip().lower()
+                            ua = ""
+                            try:
+                                ua = st.context.headers.get("User-Agent", "")
+                            except Exception:
+                                pass
+                            sec.set_user_password_initial(clean_email, pw1)
+                            sid = st.session_state.get("sec_session_id") or secrets.token_hex(12)
+                            st.session_state.sec_session_id = sid
+                            sec.register_session(clean_email, sid, ua)
+                            sec.record_login_activity(clean_email, "Success", ua)
                             ach.reset_user_progress(clean_email)
                             st.session_state.user_name = st.session_state.quest_name or "Scholar"
                             st.session_state.user_email = clean_email
@@ -3854,55 +3877,237 @@ elif section == "Settings":
                     st.rerun()
 
         elif active_cat == "Privacy & Security":
+            if not st.session_state.get("authenticated", False):
+                st.error("Only logged-in users can access Privacy & Security.")
+                st.stop()
+
+            user_em = st.session_state.user_email.strip().lower()
+            cur_sid = st.session_state.get("sec_session_id") or secrets.token_hex(12)
+            st.session_state.sec_session_id = cur_sid
+            ua_now = ""
+            try:
+                ua_now = st.context.headers.get("User-Agent", "")
+            except Exception:
+                pass
+            sec.ensure_user_record(user_em)
+            sec.register_session(user_em, cur_sid, ua_now)
+            sec_state = sec.get_security_state(user_em)
+
             st.markdown("#### 🛡️ Privacy & Security")
-            with st.form("settings_password_form"):
+            if st.session_state.pop("sec_jump_password_msg", False):
+                st.warning("⚠️ Other devices were signed out. Please update your password below immediately.")
+
+            t_pw, t_2fa, t_vis, t_dev, t_log, t_data = st.tabs([
+                "🔑 Password",
+                "🛡️ Two-Factor Auth",
+                "👁️ Profile Privacy",
+                "💻 Devices",
+                "📜 Login Activity",
+                "📦 Data & Account",
+            ])
+
+            # 1. PASSWORD
+            with t_pw:
                 st.markdown("**Change Password**")
-                cur_pw = st.text_input("Current Password", type="password")
-                new_pw = st.text_input("New Password", type="password")
-                conf_pw = st.text_input("Confirm New Password", type="password")
-                if st.form_submit_button("Update Password"):
-                    if not cur_pw or len(new_pw) < 8 or new_pw != conf_pw:
-                        st.error("New password must be at least 8 characters and match confirmation.")
+                cur_pw = st.text_input("Current Password", type="password", key="sec_cur_pw")
+                new_pw = st.text_input("New Password (min 8 characters)", type="password", key="sec_new_pw")
+                conf_pw = st.text_input("Confirm New Password", type="password", key="sec_conf_pw")
+                if new_pw:
+                    sc, lbl_s = sec.password_strength(new_pw)
+                    st.progress(sc / 4)
+                    st.caption(f"Strength: **{lbl_s}**")
+                if st.button("Update Password", key="sec_update_pw_btn", type="primary", use_container_width=True):
+                    with st.spinner("Updating password and signing out other devices..."):
+                        ok, msg = sec.change_password(
+                            user_em, cur_pw, new_pw, conf_pw, cur_sid,
+                            bool(st.session_state.get("authenticated", False)),
+                        )
+                    if ok:
+                        st.success(msg)
                     else:
-                        st.success("Password updated securely!")
+                        st.error(msg)
 
-            with st.form("settings_privacy_form"):
-                two_fa = st.toggle("Two-Factor Authentication (2FA)", value=cfg["two_factor"], help="Requires a verification code on new device sign-ins.")
-                vis = st.selectbox("Profile Visibility", ["Public", "Peers Only", "Private"], index=["Public", "Peers Only", "Private"].index(cfg["profile_visibility"]))
-                if st.form_submit_button("Save Privacy Settings", use_container_width=True):
-                    cfg["two_factor"] = two_fa
-                    cfg["profile_visibility"] = vis
-                    _save_persisted_settings()
-                    st.success("Privacy & Security settings saved!")
-
-            st.markdown("**Active Sessions / Devices**")
-            for sess in st.session_state.active_sessions:
-                s1, s2 = st.columns([3, 1])
-                with s1:
-                    st.write(f"💻 **{sess['device']}** — {sess['location']} ({sess['last_active']})")
-                with s2:
-                    if sess["last_active"] != "Active now" and st.button("Revoke", key=f"rev_{sess['id']}"):
-                        st.session_state.active_sessions = [s for s in st.session_state.active_sessions if s["id"] != sess["id"]]
+            # 2. TWO-FACTOR AUTHENTICATION
+            with t_2fa:
+                if not sec_state["totp_enabled"]:
+                    st.info("Two-Factor Authentication is currently **OFF**.")
+                    if st.button("Turn On 2FA", key="sec_start_2fa", type="primary"):
+                        secret_b32, uri, qr_url = sec.generate_pending_totp(user_em)
+                        st.session_state.pending_totp = (secret_b32, uri, qr_url)
                         st.rerun()
 
-            st.divider()
-            export_data = json.dumps(
-                {
-                    "user": {"name": st.session_state.user_name, "email": st.session_state.user_email, "role": st.session_state.user_role, "xp": st.session_state.xp},
-                    "settings": cfg,
-                    "quiz_history": st.session_state.quiz_history,
-                },
-                indent=2,
-            )
-            st.download_button("⬇️ Export My Data (JSON)", export_data, file_name="eduverse_export.json", mime="application/json", use_container_width=True)
-
-            confirm_del = st.checkbox("I understand deleting my account is permanent.")
-            if st.button("Delete Account", type="secondary", use_container_width=True):
-                if not confirm_del:
-                    st.error("Please confirm account deletion first.")
+                    if st.session_state.get("pending_totp"):
+                        secret_b32, uri, qr_url = st.session_state.pending_totp
+                        c_qr, c_inf = st.columns([1, 1.5])
+                        with c_qr:
+                            st.image(qr_url, caption="Scan with Google Authenticator / Authy", width=180)
+                        with c_inf:
+                            st.markdown("**Manual Setup Key:**")
+                            st.code(secret_b32)
+                            totp_code = st.text_input("Enter 6-digit code from your app", max_chars=6, key="sec_enable_2fa_code")
+                            if st.button("Verify & Enable 2FA", key="sec_verify_2fa_btn", type="primary", use_container_width=True):
+                                with st.spinner("Verifying authenticator code..."):
+                                    ok, msg, backups = sec.enable_totp(
+                                        user_em, secret_b32, totp_code,
+                                        bool(st.session_state.get("authenticated", False)),
+                                    )
+                                if ok:
+                                    st.session_state.pop("pending_totp", None)
+                                    st.session_state.new_backup_codes = backups
+                                    cfg["two_factor"] = True
+                                    _save_persisted_settings()
+                                    st.success(msg)
+                                    st.rerun()
+                                else:
+                                    st.error(msg)
                 else:
-                    if SETTINGS_STORE_PATH.exists():
-                        SETTINGS_STORE_PATH.unlink()
-                    st.session_state.authenticated = False
-                    st.warning("Account deleted and session ended.")
-                    st.rerun()
+                    st.success("Two-Factor Authentication is **ENABLED** on your account.")
+                    if st.session_state.get("new_backup_codes"):
+                        st.warning("Save these one-time backup codes now — they will not be shown again:")
+                        st.code("\n".join(st.session_state.new_backup_codes))
+                    with st.form("sec_disable_2fa_form"):
+                        st.markdown("**Turn Off 2FA** *(requires password and authenticator/backup code)*")
+                        off_pw = st.text_input("Current Password", type="password", key="sec_off_pw")
+                        off_code = st.text_input("6-digit Authenticator Code or Backup Code", key="sec_off_code")
+                        if st.form_submit_button("Turn Off 2FA", use_container_width=True):
+                            with st.spinner("Verifying credentials..."):
+                                ok, msg = sec.disable_totp(
+                                    user_em, off_pw, off_code,
+                                    bool(st.session_state.get("authenticated", False)),
+                                )
+                            if ok:
+                                cfg["two_factor"] = False
+                                st.session_state.pop("new_backup_codes", None)
+                                _save_persisted_settings()
+                                st.success(msg)
+                                st.rerun()
+                            else:
+                                st.error(msg)
+
+            # 3. PROFILE PRIVACY
+            with t_vis:
+                st.markdown("**Profile Visibility**")
+                vis_opts = ["Private", "Public"]
+                cur_vis = sec_state["visibility"] if sec_state["visibility"] in vis_opts else "Private"
+                chosen_vis = st.radio(
+                    "Who can view your Eduverse profile?",
+                    vis_opts,
+                    index=vis_opts.index(cur_vis),
+                    format_func=lambda v: (
+                        "🔒 Private — Only you can view your profile and learning stats (default)."
+                        if v == "Private"
+                        else "🌐 Public — Other Eduverse learners can view your profile and achievements."
+                    ),
+                    key="sec_vis_radio",
+                )
+                if st.button("Save Visibility", key="sec_save_vis_btn", type="primary", use_container_width=True):
+                    with st.spinner("Saving visibility..."):
+                        ok, msg = sec.set_profile_visibility(
+                            user_em, chosen_vis,
+                            bool(st.session_state.get("authenticated", False)),
+                        )
+                    if ok:
+                        cfg["profile_visibility"] = chosen_vis
+                        _save_persisted_settings()
+                        st.success(msg)
+                    else:
+                        st.error(msg)
+
+            # 4. DEVICES
+            with t_dev:
+                sessions = sec.list_sessions(user_em)
+                other_cnt = sum(1 for s in sessions if s["session_id"] != cur_sid)
+                if other_cnt > 0:
+                    if st.button("Sign out all other devices", key="sec_signout_others", type="primary", use_container_width=True):
+                        cnt = sec.revoke_other_sessions(user_em, cur_sid, bool(st.session_state.get("authenticated", False)))
+                        st.success(f"Signed out {cnt} other device(s).")
+                        st.rerun()
+
+                for s in sessions:
+                    is_me = s["session_id"] == cur_sid
+                    last_str = "Active now" if is_me else time.strftime("%Y-%m-%d %H:%M", time.localtime(s["last_active"]))
+                    c_info, c_act = st.columns([3, 1.2])
+                    with c_info:
+                        badge = "🟢 This device" if is_me else "💻"
+                        st.markdown(f"{badge} **{s['device']} · {s['browser']}** — {s['location']} (`{last_str}`)")
+                    with c_act:
+                        if not is_me:
+                            if st.session_state.get(f"confirm_rev_{s['session_id']}"):
+                                if st.button("Confirm Revoke", key=f"do_rev_{s['session_id']}", type="primary", use_container_width=True):
+                                    ok, msg = sec.revoke_session(user_em, s["session_id"], bool(st.session_state.get("authenticated", False)))
+                                    st.session_state.pop(f"confirm_rev_{s['session_id']}", None)
+                                    if ok:
+                                        st.success(msg)
+                                    st.rerun()
+                            else:
+                                if st.button("Revoke", key=f"ask_rev_{s['session_id']}", use_container_width=True):
+                                    st.session_state[f"confirm_rev_{s['session_id']}"] = True
+                                    st.rerun()
+
+            # 5. LOGIN ACTIVITY
+            with t_log:
+                logs = sec.list_login_activity(user_em)
+                if not logs:
+                    st.info("No login activity recorded yet.")
+                else:
+                    if st.button("🚨 This wasn't me — Sign out other devices & change password", key="sec_wasnt_me", type="primary", use_container_width=True):
+                        sec.revoke_other_sessions(user_em, cur_sid, bool(st.session_state.get("authenticated", False)))
+                        st.session_state.sec_jump_password_msg = True
+                        st.rerun()
+                    for row in logs:
+                        ts_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(row["created_at"]))
+                        ico = "✅" if row["status"] == "Success" else "❌"
+                        st.markdown(f"{ico} **{row['status']}** — {row['device']} · {row['browser']} ({row['location']}) · `{ts_str}`")
+
+            # 6. DATA AND ACCOUNT
+            with t_data:
+                safe_settings = {k: v for k, v in cfg.items() if k not in ("pw_hash", "totp_secret", "backup_hashes")}
+                export_payload = {
+                    "user": {
+                        "name": st.session_state.user_name,
+                        "email": st.session_state.user_email,
+                        "xp": st.session_state.xp,
+                        "streak": st.session_state.streak,
+                        "visibility": sec_state["visibility"],
+                    },
+                    "settings": safe_settings,
+                    "completed_lessons": st.session_state.completed_lessons,
+                    "quiz_history": st.session_state.quiz_history,
+                    "login_activity": sec.list_login_activity(user_em, limit=25),
+                }
+                st.download_button(
+                    "⬇️ Export My Data (JSON)",
+                    json.dumps(export_payload, indent=2),
+                    file_name="eduverse_my_data.json",
+                    mime="application/json",
+                    use_container_width=True,
+                )
+
+                st.divider()
+                st.markdown(
+                    '<div style="border:1.5px solid #EF4444;border-radius:14px;padding:1rem;background:rgba(239,68,68,0.1);margin-bottom:0.75rem;">'
+                    '<strong style="color:#FCA5A5;">⚠️ Danger Zone — Delete Account</strong><br>'
+                    '<span style="font-size:0.85rem;">This permanently deletes your account, sessions, achievements, and saved data.</span>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+                confirm_del = st.checkbox("I understand deleting my account is permanent.", key="sec_del_chk")
+                del_pw = st.text_input("Confirm Password", type="password", key="sec_del_pw")
+                del_word = st.text_input("Type DELETE to confirm", key="sec_del_word")
+                if st.button("Delete Account Permanently", key="sec_del_btn", type="secondary", use_container_width=True):
+                    if not confirm_del:
+                        st.error("Please check the confirmation box first.")
+                    else:
+                        with st.spinner("Deleting account and all data..."):
+                            ok, msg = sec.delete_user_account(
+                                user_em, del_pw, del_word,
+                                bool(st.session_state.get("authenticated", False)),
+                            )
+                        if ok:
+                            if SETTINGS_STORE_PATH.exists():
+                                SETTINGS_STORE_PATH.unlink()
+                            st.session_state.authenticated = False
+                            st.warning(msg)
+                            st.rerun()
+                        else:
+                            st.error(msg)
