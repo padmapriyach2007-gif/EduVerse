@@ -10,6 +10,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 import achievements_engine as ach
 import avatar_studio as av
+from components.clock_picker import clock_picker
 
 st.set_page_config(
     page_title="Eduverse — Learn. Play. Practice. Evolve.",
@@ -3184,31 +3185,151 @@ elif section == "Settings":
                     st.success("Learning Preferences saved and synced!")
 
         elif active_cat == "Study Goals & Productivity":
-            with st.form("settings_goals_form"):
-                st.markdown("#### 🎯 Study Goals & Productivity")
-                daily_goal = st.slider("Daily Learning Goal (minutes)", 15, 180, st.session_state.daily_goal, help="Synced directly with your Overview daily goal tracker.")
-                weekly_hours = st.slider("Weekly Learning Goal (hours)", 1, 40, cfg["weekly_goal_hours"])
-                c1, c2 = st.columns(2)
-                with c1:
-                    daily_rem = st.toggle("Daily Study Reminders", value=cfg["daily_reminders"])
-                with c2:
-                    rem_time = st.text_input("Study Reminder Time (24h)", value=cfg["reminder_time"])
-                p1, p2 = st.columns(2)
-                with p1:
-                    pomodoro = st.slider("Pomodoro Timer Duration (min)", 15, 60, cfg["pomodoro_minutes"])
-                with p2:
-                    brk = st.slider("Break Duration (min)", 5, 20, cfg["break_minutes"])
+            st.markdown(
+                """
+                <style>
+                .sg-glass-card {
+                    background: linear-gradient(145deg, rgba(16, 22, 41, 0.92), rgba(11, 15, 29, 0.86));
+                    border-radius: 20px;
+                    padding: 1.25rem 1.5rem 0.9rem 1.5rem;
+                    border: 1.5px solid transparent;
+                    background-image: linear-gradient(145deg, rgba(16, 22, 41, 0.94), rgba(11, 15, 29, 0.88)),
+                                      linear-gradient(135deg, rgba(155, 123, 255, 0.55), rgba(90, 216, 236, 0.55));
+                    background-origin: border-box;
+                    background-clip: padding-box, border-box;
+                    box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.7);
+                    margin-bottom: 0.75rem;
+                }
+                .sg-save-wrap button[kind="primary"],
+                .sg-save-wrap button[data-testid="stBaseButton-primary"] {
+                    background: linear-gradient(135deg, #9B7BFF 0%, #5AD8EC 100%) !important;
+                    color: #0B1020 !important;
+                    font-weight: 800 !important;
+                    border: none !important;
+                    border-radius: 14px !important;
+                    height: 48px !important;
+                }
+                .sg-save-wrap button[kind="primary"] *,
+                .sg-save-wrap button[data-testid="stBaseButton-primary"] * {
+                    color: #0B1020 !important;
+                    font-weight: 800 !important;
+                }
+                @media (max-width: 768px) {
+                    div[data-testid="stHorizontalBlock"] {
+                        flex-direction: column !important;
+                    }
+                }
+                </style>
+                <div class="sg-glass-card">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <span style="font-size:1.65rem;line-height:1;">🎯</span>
+                        <div>
+                            <h4 style="margin:0;color:#F4F6FF;font-size:1.25rem;font-weight:700;">Study Goals &amp; Productivity</h4>
+                            <p style="margin:2px 0 0 0;color:#AAB2D0;font-size:0.86rem;">Set your daily targets, focus timers, and study reminders</p>
+                        </div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            # Convert existing saved minute/hour/HH:MM values to total seconds
+            init_daily_sec = int(cfg.get("daily_goal_seconds", st.session_state.daily_goal * 60))
+            init_weekly_sec = int(cfg.get("weekly_goal_seconds", cfg.get("weekly_goal_hours", 10) * 3600))
+            init_pomo_sec = int(cfg.get("pomodoro_seconds", cfg.get("pomodoro_minutes", 25) * 60))
+            init_brk_sec = int(cfg.get("break_seconds", cfg.get("break_minutes", 5) * 60))
+            try:
+                rh, rm = [int(x) for x in str(cfg.get("reminder_time", "19:00")).split(":")[:2]]
+                init_rem_sec = int(cfg.get("reminder_seconds", rh * 3600 + rm * 60))
+            except Exception:
+                init_rem_sec = 19 * 3600
+
+            g1, g2 = st.columns(2, gap="medium")
+            with g1:
+                daily_sec = clock_picker(
+                    "Daily Learning Goal (15–180 min)",
+                    value_seconds=init_daily_sec,
+                    min_seconds=15 * 60,
+                    max_seconds=180 * 60,
+                    mode="duration",
+                    size="normal",
+                    default_unit="minutes",
+                    key="clk_daily_goal",
+                )
+            with g2:
+                weekly_sec = clock_picker(
+                    "Weekly Learning Goal (1–40 hrs)",
+                    value_seconds=init_weekly_sec,
+                    min_seconds=1 * 3600,
+                    max_seconds=40 * 3600,
+                    mode="hours",
+                    size="normal",
+                    default_unit="hours",
+                    key="clk_weekly_goal",
+                )
+
+            p1, p2 = st.columns(2, gap="medium")
+            with p1:
+                pomo_sec = clock_picker(
+                    "Pomodoro Timer Duration (15–60 min)",
+                    value_seconds=init_pomo_sec,
+                    min_seconds=15 * 60,
+                    max_seconds=60 * 60,
+                    mode="duration",
+                    size="small",
+                    default_unit="minutes",
+                    key="clk_pomodoro",
+                )
+            with p2:
+                brk_sec = clock_picker(
+                    "Break Duration (5–20 min)",
+                    value_seconds=init_brk_sec,
+                    min_seconds=5 * 60,
+                    max_seconds=20 * 60,
+                    mode="duration",
+                    size="small",
+                    default_unit="minutes",
+                    key="clk_break",
+                )
+
+            t1, t2 = st.columns(2)
+            with t1:
+                daily_rem = st.toggle("Daily Study Reminders", value=cfg["daily_reminders"])
+            with t2:
                 focus = st.toggle("Focus Mode", value=cfg["focus_mode"], help="Hides non-essential alerts during active lessons and practice.")
-                if st.form_submit_button("Save Preferences", use_container_width=True):
-                    st.session_state.daily_goal = daily_goal
-                    cfg["weekly_goal_hours"] = weekly_hours
-                    cfg["daily_reminders"] = daily_rem
-                    cfg["reminder_time"] = rem_time
-                    cfg["pomodoro_minutes"] = pomodoro
-                    cfg["break_minutes"] = brk
-                    cfg["focus_mode"] = focus
-                    _save_persisted_settings()
-                    st.success("Study Goals & Productivity settings saved!")
+
+            rem_sec = init_rem_sec
+            if daily_rem:
+                _, rem_mid, _ = st.columns([0.5, 1.5, 0.5])
+                with rem_mid:
+                    rem_sec = clock_picker(
+                        "Study Reminder Time (24-Hour Clock)",
+                        value_seconds=init_rem_sec,
+                        min_seconds=0,
+                        max_seconds=86399,
+                        mode="clock24",
+                        size="normal",
+                        default_unit="hours",
+                        key="clk_reminder_time",
+                    )
+
+            st.markdown('<div class="sg-save-wrap">', unsafe_allow_html=True)
+            if st.button("Save Preferences", key="save_study_goals_btn", type="primary", use_container_width=True):
+                st.session_state.daily_goal = max(15, min(180, round(daily_sec / 60)))
+                cfg["daily_goal_seconds"] = int(daily_sec)
+                cfg["weekly_goal_hours"] = max(1, min(40, round(weekly_sec / 3600)))
+                cfg["weekly_goal_seconds"] = int(weekly_sec)
+                cfg["pomodoro_minutes"] = max(15, min(60, round(pomo_sec / 60)))
+                cfg["pomodoro_seconds"] = int(pomo_sec)
+                cfg["break_minutes"] = max(5, min(20, round(brk_sec / 60)))
+                cfg["break_seconds"] = int(brk_sec)
+                cfg["daily_reminders"] = daily_rem
+                cfg["reminder_seconds"] = int(rem_sec)
+                cfg["reminder_time"] = f"{(rem_sec // 3600) % 24:02d}:{(rem_sec % 3600) // 60:02d}"
+                cfg["focus_mode"] = focus
+                _save_persisted_settings()
+                st.success("Study Goals & Productivity settings saved!")
+            st.markdown("</div>", unsafe_allow_html=True)
 
         elif active_cat == "Notifications":
             with st.form("settings_notif_form"):
