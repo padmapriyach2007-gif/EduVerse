@@ -84,6 +84,28 @@
       align-items: center;
       gap: 10px;
     }
+    .unit-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .unit-tab {
+      background: #171D33;
+      border: 1px solid rgba(155, 123, 255, 0.35);
+      color: #AAB2D0;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .unit-tab:hover { border-color: #5AD8EC; color: #F4F6FF; }
+    .unit-tab.active {
+      background: linear-gradient(135deg, #9B7BFF, #5AD8EC);
+      border-color: transparent;
+      color: #0B1020;
+    }
     .step-btn {
       width: 34px;
       height: 30px;
@@ -143,6 +165,11 @@
         <button type="button" id="btnS" class="unit-btn">00</button>
       </div>
     </div>
+    <div class="unit-tabs" role="tablist" aria-label="Time unit">
+      <button type="button" id="tabH" class="unit-tab">Hour</button>
+      <button type="button" id="tabM" class="unit-tab active">Min</button>
+      <button type="button" id="tabS" class="unit-tab">Sec</button>
+    </div>
     <div class="controls">
       <button type="button" id="minusBtn" class="step-btn" aria-label="Decrease">−</button>
       <span id="unitPill" class="unit-pill">MIN</span>
@@ -168,6 +195,9 @@
       const btnH = document.getElementById("btnH");
       const btnM = document.getElementById("btnM");
       const btnS = document.getElementById("btnS");
+      const tabH = document.getElementById("tabH");
+      const tabM = document.getElementById("tabM");
+      const tabS = document.getElementById("tabS");
       const unitPill = document.getElementById("unitPill");
       const minusBtn = document.getElementById("minusBtn");
       const plusBtn = document.getElementById("plusBtn");
@@ -223,6 +253,9 @@
         btnH.classList.toggle("active", state.unit === "hours");
         btnM.classList.toggle("active", state.unit === "minutes");
         btnS.classList.toggle("active", state.unit === "seconds");
+        tabH.classList.toggle("active", state.unit === "hours");
+        tabM.classList.toggle("active", state.unit === "minutes");
+        tabS.classList.toggle("active", state.unit === "seconds");
         unitPill.textContent = state.unit === "hours" ? "HRS" : state.unit === "minutes" ? "MIN" : "SEC";
 
         let dialMax = 60;
@@ -252,7 +285,7 @@
 
         const angleDeg = (dialVal / dialMax) * 360;
         const rad = ((angleDeg - 90) * Math.PI) / 180;
-        const handR = 64;
+        const handR = 54;
         const hx = 100 + handR * Math.cos(rad);
         const hy = 100 + handR * Math.sin(rad);
         handLine.setAttribute("x2", hx.toFixed(1));
@@ -266,8 +299,8 @@
         ticksGroup.innerHTML = "";
         labels.forEach((num) => {
           const a = (((num / dialMax) * 360 - 90) * Math.PI) / 180;
-          const tx = 100 + 66 * Math.cos(a);
-          const ty = 100 + 66 * Math.sin(a) + 4;
+          const tx = 100 + 68 * Math.cos(a);
+          const ty = 100 + 68 * Math.sin(a) + 4;
           const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
           txt.setAttribute("x", tx.toFixed(1));
           txt.setAttribute("y", ty.toFixed(1));
@@ -330,6 +363,9 @@
       btnH.addEventListener("click", () => { state.unit = "hours"; renderDial(); });
       btnM.addEventListener("click", () => { state.unit = "minutes"; renderDial(); });
       btnS.addEventListener("click", () => { state.unit = "seconds"; renderDial(); });
+      tabH.addEventListener("click", () => { state.unit = "hours"; renderDial(); });
+      tabM.addEventListener("click", () => { state.unit = "minutes"; renderDial(); });
+      tabS.addEventListener("click", () => { state.unit = "seconds"; renderDial(); });
       minusBtn.addEventListener("click", () => adjustByStep(-1));
       plusBtn.addEventListener("click", () => adjustByStep(1));
 

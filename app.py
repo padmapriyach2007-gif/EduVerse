@@ -3385,8 +3385,8 @@ elif section == "Settings":
                     box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.7);
                     margin-bottom: 0.75rem;
                 }
-                .sg-save-wrap button[kind="primary"],
-                .sg-save-wrap button[data-testid="stBaseButton-primary"] {
+                div[data-testid="stElementContainer"]:has(.sg-save-marker) + div[data-testid="stElementContainer"] button[kind="primary"],
+                div[data-testid="stElementContainer"]:has(.sg-save-marker) + div[data-testid="stElementContainer"] button[data-testid="stBaseButton-primary"] {
                     background: linear-gradient(135deg, #9B7BFF 0%, #5AD8EC 100%) !important;
                     color: #0B1020 !important;
                     font-weight: 800 !important;
@@ -3394,8 +3394,8 @@ elif section == "Settings":
                     border-radius: 14px !important;
                     height: 48px !important;
                 }
-                .sg-save-wrap button[kind="primary"] *,
-                .sg-save-wrap button[data-testid="stBaseButton-primary"] * {
+                div[data-testid="stElementContainer"]:has(.sg-save-marker) + div[data-testid="stElementContainer"] button[kind="primary"] *,
+                div[data-testid="stElementContainer"]:has(.sg-save-marker) + div[data-testid="stElementContainer"] button[data-testid="stBaseButton-primary"] * {
                     color: #0B1020 !important;
                     font-weight: 800 !important;
                 }
@@ -3504,7 +3504,7 @@ elif section == "Settings":
                         key="clk_reminder_time",
                     )
 
-            st.markdown('<div class="sg-save-wrap">', unsafe_allow_html=True)
+            st.markdown('<div class="sg-save-marker"></div>', unsafe_allow_html=True)
             if st.button("Save Preferences", key="save_study_goals_btn", type="primary", use_container_width=True):
                 st.session_state.daily_goal = max(15, min(180, round(daily_sec / 60)))
                 cfg["daily_goal_seconds"] = int(daily_sec)
@@ -3519,8 +3519,8 @@ elif section == "Settings":
                 cfg["reminder_time"] = f"{(rem_sec // 3600) % 24:02d}:{(rem_sec % 3600) // 60:02d}"
                 cfg["focus_mode"] = focus
                 _save_persisted_settings()
+                st.toast("✅ Study Goals & Productivity preferences saved!")
                 st.success("Study Goals & Productivity settings saved!")
-            st.markdown("</div>", unsafe_allow_html=True)
 
         elif active_cat == "Notifications":
             with st.form("settings_notif_form"):
