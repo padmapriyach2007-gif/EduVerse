@@ -16,11 +16,11 @@
       background: linear-gradient(145deg, rgba(16, 22, 41, 0.92), rgba(11, 15, 29, 0.86));
       border: 1.5px solid rgba(155, 123, 255, 0.36);
       border-radius: 18px;
-      padding: 12px 14px 14px;
+      padding: 8px 12px 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 4px;
       box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.65);
     }
     .card:focus-visible {
@@ -392,7 +392,7 @@
           state.unit = args.defaultUnit || (state.mode === "hours" || state.mode === "clock24" ? "hours" : "minutes");
           state.initialized = true;
         }
-        const dim = state.size === "small" ? 154 : 186;
+        const dim = state.size === "small" ? 138 : 156;
         dialSvg.style.width = dim + "px";
         dialSvg.style.height = dim + "px";
         card.classList.toggle("small", state.size === "small");

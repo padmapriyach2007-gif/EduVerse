@@ -3744,15 +3744,15 @@ elif section == "Settings":
                 <style>
                 .sg-glass-card {
                     background: linear-gradient(145deg, rgba(16, 22, 41, 0.92), rgba(11, 15, 29, 0.86));
-                    border-radius: 20px;
-                    padding: 1.25rem 1.5rem 0.9rem 1.5rem;
+                    border-radius: 18px;
+                    padding: 0.85rem 1.25rem 0.7rem 1.25rem;
                     border: 1.5px solid transparent;
                     background-image: linear-gradient(145deg, rgba(16, 22, 41, 0.94), rgba(11, 15, 29, 0.88)),
                                       linear-gradient(135deg, rgba(155, 123, 255, 0.55), rgba(90, 216, 236, 0.55));
                     background-origin: border-box;
                     background-clip: padding-box, border-box;
-                    box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.7);
-                    margin-bottom: 0.75rem;
+                    box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.7);
+                    margin-bottom: 0.35rem;
                 }
                 div[data-testid="stElementContainer"]:has(.sg-save-marker) + div[data-testid="stElementContainer"] button[kind="primary"],
                 div[data-testid="stElementContainer"]:has(.sg-save-marker) + div[data-testid="stElementContainer"] button[data-testid="stBaseButton-primary"] {
