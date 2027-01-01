@@ -692,6 +692,137 @@ ach.init_db()
 init_state()
 
 
+def _contrast_text_for_hex(hex_col: str) -> str:
+    h = str(hex_col or "#9B7BFF").lstrip("#")
+    if len(h) != 6:
+        return "#0B1020"
+    try:
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+        lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+        return "#0B1020" if lum > 0.56 else "#FFFFFF"
+    except ValueError:
+        return "#0B1020"
+
+
+def _apply_global_appearance_css() -> None:
+    cfg_src = st.session_state.get("appearance_draft") or st.session_state.get("edu_settings") or {}
+    theme = cfg_src.get("theme_mode", "Dark")
+    accent = cfg_src.get("accent_color", "#9B7BFF")
+    accent_fg = _contrast_text_for_hex(accent)
+    font_sz = cfg_src.get("font_size", "Medium")
+    density = cfg_src.get("density", "Comfortable")
+    anims = bool(cfg_src.get("animations", True))
+
+    fs_px = {"Small": "14px", "Medium": "16px", "Large": "18px", "Extra Large": "20px"}.get(font_sz, "16px")
+    gap_rem, pad_rem, ctrl_h = {
+        "Compact": ("0.45rem", "0.75rem", "40px"),
+        "Comfortable": ("0.75rem", "1.15rem", "48px"),
+        "Spacious": ("1.15rem", "1.55rem", "56px"),
+    }.get(density, ("0.75rem", "1.15rem", "48px"))
+
+    dark_vars = """
+        --edu-bg: #05070E;
+        --edu-card: #0C101E;
+        --edu-text: #F8FAFC;
+        --edu-muted: #AAB2D0;
+        --edu-input-bg: #0B0F1C;
+        --edu-border: #272E4F;
+    """
+    light_vars = """
+        --edu-bg: #F4F6FB;
+        --edu-card: #FFFFFF;
+        --edu-text: #0F172A;
+        --edu-muted: #475569;
+        --edu-input-bg: #F8FAFC;
+        --edu-border: #CBD5E1;
+    """
+    if theme == "Light":
+        theme_css = f":root {{ {light_vars} }}"
+    elif theme == "System":
+        theme_css = (
+            f":root {{ {dark_vars} }}\n"
+            f"@media (prefers-color-scheme: light) {{ :root {{ {light_vars} }} }}"
+        )
+    else:
+        theme_css = f":root {{ {dark_vars} }}"
+
+    anim_off_css = (
+        ".study-bg-layer, .edu-spark-1, .edu-spark-2, .edu-spark-3, .edu-spark-4 { display: none !important; }\n"
+        "* { transition: none !important; animation: none !important; }"
+        if not anims
+        else "@media (prefers-reduced-motion: reduce) { .study-bg-layer, .edu-spark-1, .edu-spark-2, .edu-spark-3, .edu-spark-4 { animation: none !important; } * { transition: none !important; } }"
+    )
+
+    st.markdown(
+        f"""
+        <style>
+        {theme_css}
+        :root {{
+            --edu-accent: {accent};
+            --edu-accent-fg: {accent_fg};
+            --edu-font-size: {fs_px};
+            --edu-gap: {gap_rem};
+            --edu-pad: {pad_rem};
+            --edu-ctrl-h: {ctrl_h};
+        }}
+        html, body, [data-testid="stAppViewContainer"] {{
+            background-color: var(--edu-bg) !important;
+            color: var(--edu-text) !important;
+            font-size: var(--edu-font-size) !important;
+        }}
+        section[data-testid="stSidebar"] {{
+            background-color: var(--edu-card) !important;
+            border-right: 1px solid var(--edu-border) !important;
+        }}
+        .main .block-container [data-testid="stVerticalBlock"] {{
+            gap: var(--edu-gap) !important;
+        }}
+        .edu-card, div[data-testid="stVerticalBlockBorderWrapper"] {{
+            background-color: var(--edu-card) !important;
+            border-color: var(--edu-border) !important;
+            padding: var(--edu-pad) !important;
+        }}
+        h1, h2, h3, h4, h5, h6, p, label, span {{
+            color: var(--edu-text);
+        }}
+        [data-testid="stCaptionContainer"] p {{
+            color: var(--edu-muted) !important;
+        }}
+        div[data-baseweb="input"] > div,
+        div[data-baseweb="select"] > div,
+        div[data-baseweb="base-input"] {{
+            background-color: var(--edu-input-bg) !important;
+            border-color: var(--edu-border) !important;
+            color: var(--edu-text) !important;
+            min-height: var(--edu-ctrl-h) !important;
+        }}
+        button[kind="primary"],
+        button[data-testid="stBaseButton-primary"],
+        div[data-testid="stFormSubmitButton"] button {{
+            background: var(--edu-accent) !important;
+            color: var(--edu-accent-fg) !important;
+            border: none !important;
+            min-height: var(--edu-ctrl-h) !important;
+        }}
+        button[kind="primary"] *,
+        button[data-testid="stBaseButton-primary"] *,
+        div[data-testid="stFormSubmitButton"] button * {{
+            color: var(--edu-accent-fg) !important;
+        }}
+        button:focus-visible, input:focus-visible, select:focus-visible {{
+            outline: 2px solid var(--edu-accent) !important;
+            outline-offset: 2px !important;
+        }}
+        {anim_off_css}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+_apply_global_appearance_css()
+
+
 def _evaluate_achievements(source: str = "", reason: str = "", xp_gain: int = 0):
     email = st.session_state.user_email.strip().lower()
     if xp_gain > 0:
@@ -3509,29 +3640,166 @@ elif section == "Settings":
                     st.success("Notification preferences saved!")
 
         elif active_cat == "Appearance & Customization":
-            with st.form("settings_appearance_form"):
-                st.markdown("#### 🎨 Appearance & Customization")
-                c1, c2 = st.columns(2)
-                with c1:
-                    theme_mode = st.selectbox("Theme Mode", ["Dark", "Light", "System"], index=["Dark", "Light", "System"].index(cfg["theme_mode"]))
-                with c2:
-                    accent = st.selectbox("Accent Color", ["#9B7BFF", "#56D9EE", "#F17BC4", "#34D399"], index=["#9B7BFF", "#56D9EE", "#F17BC4", "#34D399"].index(cfg["accent_color"]))
-                d1, d2 = st.columns(2)
-                with d1:
-                    font_size = st.selectbox("Font Size", ["Small", "Medium", "Large"], index=["Small", "Medium", "Large"].index(cfg["font_size"]))
-                with d2:
-                    density = st.selectbox("Interface Density", ["Compact", "Comfortable", "Spacious"], index=["Compact", "Comfortable", "Spacious"].index(cfg["density"]))
-                anims = st.toggle("Enable Animation Effects", value=cfg["animations"], help="Toggle floating study icons and smooth transitions.")
-                if st.form_submit_button("Save Preferences", use_container_width=True):
-                    cfg.update({
-                        "theme_mode": theme_mode,
-                        "accent_color": accent,
-                        "font_size": font_size,
-                        "density": density,
-                        "animations": anims,
-                    })
+            if "appearance_draft" not in st.session_state:
+                st.session_state.appearance_draft = {
+                    "theme_mode": cfg.get("theme_mode", "Dark"),
+                    "accent_color": cfg.get("accent_color", "#9B7BFF"),
+                    "font_size": cfg.get("font_size", "Medium"),
+                    "density": cfg.get("density", "Comfortable"),
+                    "animations": bool(cfg.get("animations", True)),
+                }
+            adraft = st.session_state.appearance_draft
+
+            st.markdown("#### 🎨 Appearance & Customization")
+            st.caption("Every click updates the entire app immediately as a live preview.")
+
+            # 1. THEME MODE (three preview cards)
+            st.markdown("**Theme Mode**")
+            theme_cards = [
+                ("Dark", "🌙", "True Black", "#05070E", "#0C101E", "#F8FAFC"),
+                ("Light", "☀️", "Crisp Light", "#F4F6FB", "#FFFFFF", "#0F172A"),
+                ("System", "💻", "Device Auto", "linear-gradient(135deg,#05070E 50%,#F4F6FB 50%)", "#171D33", "#F8FAFC"),
+            ]
+            th_cols = st.columns(3, gap="medium")
+            for idx_t, (t_name, t_ico, t_sub, t_bg, t_card, t_fg) in enumerate(theme_cards):
+                is_t = adraft["theme_mode"] == t_name
+                with th_cols[idx_t]:
+                    bdr = f"2px solid {adraft['accent_color']}" if is_t else "1.5px solid var(--edu-border)"
+                    st.markdown(
+                        f'<div style="border:{bdr};border-radius:14px;padding:10px;background:{t_bg};margin-bottom:6px;">'
+                        f'<div style="height:28px;border-radius:8px;background:{t_card};border:1px solid rgba(148,163,184,0.28);display:flex;align-items:center;padding:0 8px;gap:6px;">'
+                        f'<span style="width:8px;height:8px;border-radius:999px;background:{adraft["accent_color"]};"></span>'
+                        f'<span style="font-size:11px;font-weight:700;color:{t_fg};">{t_sub}</span>'
+                        f'</div></div>',
+                        unsafe_allow_html=True,
+                    )
+                    if st.button(f"{t_ico} {t_name}", key=f"ap_theme_{t_name}", type="primary" if is_t else "secondary", use_container_width=True):
+                        adraft["theme_mode"] = t_name
+                        st.rerun()
+
+            # 2. ACCENT COLOUR (named swatches + custom picker)
+            st.markdown("**Accent Colour**")
+            swatches = [
+                ("Purple", "#9B7BFF"),
+                ("Blue", "#3B82F6"),
+                ("Cyan", "#5AD8EC"),
+                ("Green", "#22C55E"),
+                ("Pink", "#EC4899"),
+                ("Orange", "#F97316"),
+                ("Red", "#EF4444"),
+            ]
+            sw_cols = st.columns(8)
+            for idx_s, (s_name, s_hex) in enumerate(swatches):
+                is_s = adraft["accent_color"].upper() == s_hex.upper()
+                with sw_cols[idx_s]:
+                    st.markdown(
+                        f'<div style="height:18px;border-radius:999px;background:{s_hex};margin-bottom:4px;border:{"2px solid #FFFFFF" if is_s else "1px solid rgba(255,255,255,0.2)"};"></div>',
+                        unsafe_allow_html=True,
+                    )
+                    if st.button(s_name, key=f"ap_acc_{s_name}", type="primary" if is_s else "secondary", use_container_width=True):
+                        adraft["accent_color"] = s_hex
+                        st.rerun()
+            with sw_cols[7]:
+                picked_hex = st.color_picker("Custom", value=adraft["accent_color"], key="ap_acc_custom")
+                if picked_hex.upper() != adraft["accent_color"].upper():
+                    adraft["accent_color"] = picked_hex
+                    st.rerun()
+
+            # 3. FONT SIZE ("Aa" buttons)
+            st.markdown("**Font Size**")
+            font_opts = [("Small", "13px"), ("Medium", "16px"), ("Large", "19px"), ("Extra Large", "22px")]
+            fs_cols = st.columns(4, gap="small")
+            for idx_f, (f_name, f_px_prev) in enumerate(font_opts):
+                is_f = adraft["font_size"] == f_name
+                with fs_cols[idx_f]:
+                    st.markdown(
+                        f'<div style="text-align:center;font-size:{f_px_prev};font-weight:800;line-height:1.2;margin-bottom:4px;">Aa</div>',
+                        unsafe_allow_html=True,
+                    )
+                    if st.button(f_name, key=f"ap_fs_{f_name}", type="primary" if is_f else "secondary", use_container_width=True):
+                        adraft["font_size"] = f_name
+                        st.rerun()
+
+            # 4. INTERFACE DENSITY (with small layout illustrations)
+            st.markdown("**Interface Density**")
+            dens_opts = [
+                ("Compact", "2px", "6px"),
+                ("Comfortable", "5px", "10px"),
+                ("Spacious", "8px", "14px"),
+            ]
+            dn_cols = st.columns(3, gap="medium")
+            for idx_d, (d_name, d_gap, d_bar) in enumerate(dens_opts):
+                is_d = adraft["density"] == d_name
+                with dn_cols[idx_d]:
+                    st.markdown(
+                        f'<div style="border:1px solid var(--edu-border);border-radius:10px;padding:8px;margin-bottom:4px;display:flex;flex-direction:column;gap:{d_gap};">'
+                        f'<div style="height:{d_bar};border-radius:4px;background:{adraft["accent_color"]};opacity:0.85;"></div>'
+                        f'<div style="height:{d_bar};border-radius:4px;background:var(--edu-muted);opacity:0.45;"></div>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+                    if st.button(d_name, key=f"ap_dens_{d_name}", type="primary" if is_d else "secondary", use_container_width=True):
+                        adraft["density"] = d_name
+                        st.rerun()
+
+            # 5. ANIMATION EFFECTS
+            anims_val = st.toggle(
+                "Enable Animation Effects",
+                value=adraft["animations"],
+                key="ap_anim_toggle",
+                help="Turns floating study icons and UI transitions on or off (respects reduced motion).",
+            )
+            if anims_val != adraft["animations"]:
+                adraft["animations"] = anims_val
+                st.rerun()
+
+            # 6. SAMPLE LIVE PREVIEW CARD
+            st.markdown(
+                f"""
+                <div style="border:1.5px solid {adraft['accent_color']};border-radius:16px;padding:1rem 1.25rem;background:var(--edu-card);margin:0.5rem 0 0.75rem 0;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                        <div>
+                            <span style="font-size:0.75rem;font-weight:700;color:{adraft['accent_color']};text-transform:uppercase;">Live Preview Card</span>
+                            <div style="font-weight:700;font-size:1.05rem;color:var(--edu-text);">Eduverse Workspace Preview</div>
+                            <div style="font-size:0.85rem;color:var(--edu-muted);">
+                                {adraft['theme_mode']} · {adraft['accent_color']} · {adraft['font_size']} · {adraft['density']} · Animations {'On' if adraft['animations'] else 'Off'}
+                            </div>
+                        </div>
+                        <span style="padding:6px 14px;border-radius:999px;background:{adraft['accent_color']};color:{_contrast_text_for_hex(adraft['accent_color'])};font-weight:800;font-size:0.82rem;">Active Accent</span>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+            # 7. ACTIONS: Save Preferences / Cancel / Reset to default
+            ac1, ac2, ac3 = st.columns([2, 1, 1.2])
+            with ac1:
+                if st.button("Save Preferences", key="ap_save_btn", type="primary", use_container_width=True):
+                    cfg.update(dict(adraft))
                     _save_persisted_settings()
+                    st.toast("✅ Appearance preferences saved!")
                     st.success("Appearance preferences saved!")
+            with ac2:
+                if st.button("Cancel", key="ap_cancel_btn", use_container_width=True):
+                    st.session_state.appearance_draft = {
+                        "theme_mode": cfg.get("theme_mode", "Dark"),
+                        "accent_color": cfg.get("accent_color", "#9B7BFF"),
+                        "font_size": cfg.get("font_size", "Medium"),
+                        "density": cfg.get("density", "Comfortable"),
+                        "animations": bool(cfg.get("animations", True)),
+                    }
+                    st.rerun()
+            with ac3:
+                if st.button("Reset to default", key="ap_reset_btn", use_container_width=True):
+                    st.session_state.appearance_draft = {
+                        "theme_mode": "Dark",
+                        "accent_color": "#9B7BFF",
+                        "font_size": "Medium",
+                        "density": "Comfortable",
+                        "animations": True,
+                    }
+                    st.rerun()
 
         elif active_cat == "Privacy & Security":
             st.markdown("#### 🛡️ Privacy & Security")
