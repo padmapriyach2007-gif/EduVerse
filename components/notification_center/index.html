@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: transparent;
+      color: #F4F6FF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    .shell {
+      background: linear-gradient(145deg, rgba(16, 22, 41, 0.94), rgba(11, 15, 29, 0.9));
+      border: 1.5px solid rgba(155, 123, 255, 0.35);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .title-row { display: flex; align-items: center; gap: 12px; }
+    .bell {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: rgba(90, 216, 236, 0.14);
+      border: 1px solid rgba(90, 216, 236, 0.4);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .bell.ring { animation: bellRing 0.65s ease; }
+    @keyframes bellRing {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(15deg); }
+      40% { transform: rotate(-14deg); }
+      60% { transform: rotate(10deg); }
+      80% { transform: rotate(-6deg); }
+    }
+    .title { font-size: 18px; font-weight: 800; color: #F4F6FF; }
+    .count-sub { font-size: 13px; color: #5AD8EC; font-weight: 600; margin-top: 2px; }
+    .hdr-btns { display: flex; gap: 8px; }
+    .pill-btn {
+      padding: 7px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
+      border: 1px solid rgba(155, 123, 255, 0.45); background: #171D33; color: #F4F6FF;
+      cursor: pointer; transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .pill-btn:hover { border-color: #5AD8EC; color: #5AD8EC; transform: translateY(-1px); }
+    .pill-btn:focus-visible, .tile:focus-visible, .channel-card:focus-visible, .save-btn:focus-visible {
+      outline: 2px solid #5AD8EC; outline-offset: 2px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.75fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .tile {
+      border-radius: 14px;
+      padding: 12px;
+      border: 1.5px solid #3A4270;
+      background: #171D33;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+      opacity: 0.56;
+    }
+    .tile.on {
+      opacity: 1;
+      border-color: #5AD8EC;
+      background: linear-gradient(145deg, rgba(155, 123, 255, 0.16), rgba(90, 216, 236, 0.12));
+      box-shadow: 0 0 18px rgba(90, 216, 236, 0.18);
+    }
+    .tile-ico {
+      font-size: 20px; line-height: 1; flex-shrink: 0; margin-top: 2px;
+    }
+    .tile.on .tile-ico { animation: iconBob 2.4s ease-in-out infinite; }
+    @keyframes iconBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    .tile-title { font-size: 13px; font-weight: 700; color: #F4F6FF; }
+    .tile-desc { font-size: 11.5px; color: #AAB2D0; margin-top: 3px; line-height: 1.35; }
+    .switch {
+      width: 36px; height: 20px; border-radius: 999px; background: #2B3252;
+      position: relative; flex-shrink: 0; transition: background 0.2s ease;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 14px; height: 14px; border-radius: 999px; background: #F4F6FF;
+      transition: transform 0.2s ease;
+    }
+    .tile.on .switch, .channel-card.on .switch {
+      background: linear-gradient(135deg, #9B7BFF, #5AD8EC);
+    }
+    .tile.on .switch::after, .channel-card.on .switch::after { transform: translateX(16px); }
+
+    /* Phone Live Preview */
+    .phone {
+      border-radius: 26px;
+      border: 2px solid #3A4270;
+      background: #080B16;
+      padding: 12px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: inset 0 0 24px rgba(155, 123, 255, 0.14);
+    }
+    .notch {
+      width: 64px; height: 6px; border-radius: 999px;
+      background: #2A3154; margin: 0 auto 4px;
+    }
+    .phone-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #AAB2D0; text-align: center; font-weight: 700; }
+    .preview-toast {
+      border-radius: 14px;
+      padding: 11px;
+      background: linear-gradient(145deg, rgba(155, 123, 255, 0.22), rgba(90, 216, 236, 0.14));
+      border: 1px solid rgba(90, 216, 236, 0.45);
+      display: flex; gap: 9px; align-items: flex-start;
+    }
+    .preview-app { font-size: 10px; font-weight: 700; color: #5AD8EC; }
+    .preview-title { font-size: 12px; font-weight: 700; color: #F4F6FF; margin-top: 2px; }
+    .preview-body { font-size: 11px; color: #CBD5E1; margin-top: 2px; line-height: 1.35; }
+
+    /* Delivery Channels */
+    .section-lbl { font-size: 13px; font-weight: 700; color: #F4F6FF; margin-bottom: 8px; }
+    .channels-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .channel-card {
+      border-radius: 14px; padding: 14px;
+      border: 1.5px solid #3A4270; background: #171D33;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      cursor: pointer; text-align: left; transition: all 0.2s ease; opacity: 0.65;
+    }
+    .channel-card.on {
+      opacity: 1; border-color: #9B7BFF;
+      background: linear-gradient(145deg, rgba(155, 123, 255, 0.18), rgba(90, 216, 236, 0.1));
+    }
+    .warn-box {
+      border-radius: 12px; padding: 9px 12px; font-size: 12px; font-weight: 600;
+      background: rgba(255, 122, 156, 0.14); border: 1px solid rgba(255, 122, 156, 0.45);
+      color: #FFE4E6;
+    }
+    .push-note { font-size: 11.5px; color: #5AD8EC; margin-top: 4px; }
+
+    .save-btn {
+      width: 100%; height: 48px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #9B7BFF 0%, #5AD8EC 100%);
+      color: #0B1020; font-size: 14.5px; font-weight: 800; cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    .save-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(90, 216, 236, 0.35); }
+    .save-btn:disabled {
+      background: #262C4A; color: #AAB2D0; opacity: 0.55; cursor: not-allowed;
+    }
+    .save-btn.saved {
+      background: linear-gradient(135deg, #5EE6A8, #5AD8EC);
+      animation: savePop 0.35s ease;
+    }
+    @keyframes savePop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+      100% { transform: scale(1); }
+    }
+
+    @media (max-width: 720px) {
+      .main-grid, .tiles-grid, .channels-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bell.ring, .tile.on .tile-ico, .save-btn.saved { animation: none !important; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="header">
+      <div class="title-row">
+        <div id="bellIcon" class="bell" aria-hidden="true">🔔</div>
+        <div>
+          <div class="title">Notification Control Center</div>
+          <div id="activeCount" class="count-sub">5 of 5 alerts active</div>
+        </div>
+      </div>
+      <div class="hdr-btns">
+        <button type="button" id="enableAllBtn" class="pill-btn">Enable all</button>
+        <button type="button" id="muteAllBtn" class="pill-btn">Mute all</button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div id="tilesGrid" class="tiles-grid"></div>
+      <div class="phone" aria-label="Sample notification preview">
+        <div class="notch"></div>
+        <div class="phone-lbl">Sample Preview</div>
+        <div class="preview-toast">
+          <span id="prevIcon" style="font-size:20px;">⏰</span>
+          <div>
+            <div class="preview-app">EDUVERSE · SAMPLE</div>
+            <div id="prevTitle" class="preview-title">Daily Learning Reminder</div>
+            <div id="prevBody" class="preview-body">Time for your study session — keep your streak going!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-lbl">How should we reach you?</div>
+      <div class="channels-grid">
+        <button type="button" id="emailCard" class="channel-card" role="switch" aria-checked="true">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:22px;">📧</span>
+            <div>
+              <div class="tile-title">Email</div>
+              <div class="tile-desc">Summaries &amp; deadline alerts in your inbox</div>
+            </div>
+          </div>
+          <span class="switch"></span>
+        </button>
+        <button type="button" id="pushCard" class="channel-card" role="switch" aria-checked="false">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:22px;">📲</span>
+            <div>
+              <div class="tile-title">Push</div>
+              <div class="tile-desc">Instant browser alerts while studying</div>
+            </div>
+          </div>
+          <span class="switch"></span>
+        </button>
+      </div>
+      <div id="pushMsg" class="push-note"></div>
+    </div>
+
+    <div id="channelWarn" class="warn-box" style="display:none;">
+      ⚠️ Both Email and Push are off — no alerts will be delivered by email or push.
+    </div>
+
+    <button type="button" id="saveBtn" class="save-btn" disabled>Save Preferences</button>
+  </div>
+
+  <script>
+    (function () {
+      function sendMsg(type, extra) {
+        window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, extra || {}), "*");
+      }
+
+      const ALERTS = [
+        { key: "notif_daily", icon: "⏰", title: "Daily Learning Reminders", desc: "Daily nudge to keep your learning streak alive", sample: "Your 45m study goal is waiting — ready to jump in?" },
+        { key: "notif_assignments", icon: "📅", title: "Assignment Deadline Alerts", desc: "Heads-up before project and task due dates", sample: "Reminder: UI/UX Grid Challenge is due tomorrow." },
+        { key: "notif_quizzes", icon: "✏️", title: "Quiz and Test Reminders", desc: "Timely reminders for upcoming QuizVerse battles", sample: "New Python QuizVerse challenge is ready (+150 XP)." },
+        { key: "notif_achievements", icon: "🏆", title: "Achievement & Badge Notifications", desc: "Celebrate new badges, levels, and milestones", sample: "You unlocked a new Rare badge! View in Achievements." },
+        { key: "notif_weekly_report", icon: "📊", title: "Weekly Progress Reports", desc: "Weekly summary of XP, lessons, and goals", sample: "Weekly recap: 4 lessons completed & 620 XP earned!" },
+      ];
+
+      let saved = {};
+      let draft = {};
+      let initialized = false;
+      let lastTurnedOn = "notif_daily";
+      let pushStatus = "";
+
+      const bellIcon = document.getElementById("bellIcon");
+      const activeCount = document.getElementById("activeCount");
+      const tilesGrid = document.getElementById("tilesGrid");
+      const emailCard = document.getElementById("emailCard");
+      const pushCard = document.getElementById("pushCard");
+      const pushMsg = document.getElementById("pushMsg");
+      const channelWarn = document.getElementById("channelWarn");
+      const saveBtn = document.getElementById("saveBtn");
+      const prevIcon = document.getElementById("prevIcon");
+      const prevTitle = document.getElementById("prevTitle");
+      const prevBody = document.getElementById("prevBody");
+
+      function ringBell() {
+        bellIcon.classList.remove("ring");
+        void bellIcon.offsetWidth;
+        bellIcon.classList.add("ring");
+      }
+
+      function isDirty() {
+        return Object.keys(saved).some((k) => Boolean(draft[k]) !== Boolean(saved[k]));
+      }
+
+      function updateHeight() {
+        sendMsg("streamlit:setFrameHeight", { height: document.documentElement.scrollHeight + 4 });
+      }
+
+      function render() {
+        const onCount = ALERTS.filter((a) => draft[a.key]).length;
+        activeCount.textContent = `${onCount} of ${ALERTS.length} alerts active`;
+
+        tilesGrid.innerHTML = "";
+        ALERTS.forEach((a) => {
+          const isOn = !!draft[a.key];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tile" + (isOn ? " on" : "");
+          btn.setAttribute("role", "switch");
+          btn.setAttribute("aria-checked", String(isOn));
+          btn.innerHTML = `
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <span class="tile-ico">${a.icon}</span>
+              <div>
+                <div class="tile-title">${a.title}</div>
+                <div class="tile-desc">${a.desc}</div>
+              </div>
+            </div>
+            <span class="switch"></span>
+          `;
+          btn.addEventListener("click", () => {
+            draft[a.key] = !draft[a.key];
+            if (draft[a.key]) {
+              lastTurnedOn = a.key;
+              ringBell();
+            }
+            render();
+          });
+          tilesGrid.appendChild(btn);
+        });
+
+        const prevAlert = ALERTS.find((a) => a.key === lastTurnedOn) || ALERTS.find((a) => draft[a.key]) || ALERTS[0];
+        prevIcon.textContent = prevAlert.icon;
+        prevTitle.textContent = prevAlert.title;
+        prevBody.textContent = prevAlert.sample;
+
+        emailCard.classList.toggle("on", !!draft.notif_email);
+        emailCard.setAttribute("aria-checked", String(!!draft.notif_email));
+        pushCard.classList.toggle("on", !!draft.notif_push);
+        pushCard.setAttribute("aria-checked", String(!!draft.notif_push));
+
+        channelWarn.style.display = !draft.notif_email && !draft.notif_push ? "block" : "none";
+        pushMsg.textContent = pushStatus;
+
+        const dirty = isDirty();
+        saveBtn.disabled = !dirty;
+        if (dirty) {
+          saveBtn.classList.remove("saved");
+          saveBtn.textContent = "Save Preferences";
+        }
+        updateHeight();
+      }
+
+      document.getElementById("enableAllBtn").addEventListener("click", () => {
+        ALERTS.forEach((a) => { draft[a.key] = true; });
+        ringBell();
+        render();
+      });
+
+      document.getElementById("muteAllBtn").addEventListener("click", () => {
+        ALERTS.forEach((a) => { draft[a.key] = false; });
+        render();
+      });
+
+      emailCard.addEventListener("click", () => {
+        draft.notif_email = !draft.notif_email;
+        if (draft.notif_email) ringBell();
+        render();
+      });
+
+      pushCard.addEventListener("click", async () => {
+        if (draft.notif_push) {
+          draft.notif_push = false;
+          pushStatus = "";
+          render();
+          return;
+        }
+        if (typeof Notification === "undefined") {
+          pushStatus = "Browser push notifications are not supported in this browser.";
+          render();
+          return;
+        }
+        if (Notification.permission === "granted") {
+          draft.notif_push = true;
+          pushStatus = "Browser push permission granted.";
+          ringBell();
+          render();
+          return;
+        }
+        if (Notification.permission === "denied") {
+          draft.notif_push = false;
+          pushStatus = "Push notifications are blocked in your browser site settings. Allow notifications to enable.";
+          render();
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm === "granted") {
+            draft.notif_push = true;
+            pushStatus = "Browser push permission granted.";
+            ringBell();
+          } else {
+            draft.notif_push = false;
+            pushStatus = "Push permission was not granted — Push remains off.";
+          }
+        } catch (err) {
+          draft.notif_push = false;
+          pushStatus = "Browser blocked permission prompt in embedded view; allow notifications in browser settings.";
+        }
+        render();
+      });
+
+      saveBtn.addEventListener("click", () => {
+        if (!isDirty()) return;
+        saved = Object.assign({}, draft);
+        saveBtn.classList.add("saved");
+        saveBtn.textContent = "✓ Preferences Saved!";
+        saveBtn.disabled = true;
+        sendMsg("streamlit:setComponentValue", { value: Object.assign({ saved_at: Date.now() }, draft) });
+      });
+
+      window.addEventListener("message", (event) => {
+        if (!event.data || event.data.type !== "streamlit:render") return;
+        const incoming = (event.data.args && event.data.args.settings) || {};
+        if (!initialized) {
+          saved = Object.assign({}, incoming);
+          draft = Object.assign({}, incoming);
+          const firstOn = ALERTS.find((a) => draft[a.key]);
+          if (firstOn) lastTurnedOn = firstOn.key;
+          initialized = true;
+          render();
+        } else {
+          updateHeight();
+        }
+      });
+
+      sendMsg("streamlit:componentReady", { apiVersion: 1 });
+    })();
+  </script>
+</body>
+</html>

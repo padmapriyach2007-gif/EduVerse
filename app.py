@@ -12,6 +12,7 @@ import streamlit.components.v1 as components
 import achievements_engine as ach
 import avatar_studio as av
 from components.clock_picker import clock_picker
+from components.notification_center import notification_center
 
 st.set_page_config(
     page_title="Eduverse — Learn. Play. Practice. Evolve.",
@@ -3537,30 +3538,21 @@ elif section == "Settings":
                 st.success("Study Goals & Productivity settings saved!")
 
         elif active_cat == "Notifications":
-            with st.form("settings_notif_form"):
-                st.markdown("#### 🔔 Notifications")
-                n_daily = st.toggle("Daily Learning Reminders", value=cfg["notif_daily"])
-                n_assign = st.toggle("Assignment Deadline Alerts", value=cfg["notif_assignments"])
-                n_quiz = st.toggle("Quiz and Test Reminders", value=cfg["notif_quizzes"])
-                n_ach = st.toggle("Achievement & Badge Notifications", value=cfg["notif_achievements"])
-                n_rep = st.toggle("Weekly Progress Reports", value=cfg["notif_weekly_report"])
-                st.divider()
-                c1, c2 = st.columns(2)
-                with c1:
-                    n_email = st.toggle("Email Notifications", value=cfg["notif_email"])
-                with c2:
-                    n_push = st.toggle("Push Notifications", value=cfg["notif_push"])
-                if st.form_submit_button("Save Preferences", use_container_width=True):
+            notif_res = notification_center(cfg, key="edu_notif_center")
+            if isinstance(notif_res, dict) and notif_res.get("saved_at"):
+                if st.session_state.get("last_notif_saved_at") != notif_res["saved_at"]:
+                    st.session_state.last_notif_saved_at = notif_res["saved_at"]
                     cfg.update({
-                        "notif_daily": n_daily,
-                        "notif_assignments": n_assign,
-                        "notif_quizzes": n_quiz,
-                        "notif_achievements": n_ach,
-                        "notif_weekly_report": n_rep,
-                        "notif_email": n_email,
-                        "notif_push": n_push,
+                        "notif_daily": bool(notif_res.get("notif_daily", cfg["notif_daily"])),
+                        "notif_assignments": bool(notif_res.get("notif_assignments", cfg["notif_assignments"])),
+                        "notif_quizzes": bool(notif_res.get("notif_quizzes", cfg["notif_quizzes"])),
+                        "notif_achievements": bool(notif_res.get("notif_achievements", cfg["notif_achievements"])),
+                        "notif_weekly_report": bool(notif_res.get("notif_weekly_report", cfg["notif_weekly_report"])),
+                        "notif_email": bool(notif_res.get("notif_email", cfg["notif_email"])),
+                        "notif_push": bool(notif_res.get("notif_push", cfg["notif_push"])),
                     })
                     _save_persisted_settings()
+                    st.toast("✅ Notification preferences saved!")
                     st.success("Notification preferences saved!")
 
         elif active_cat == "Appearance & Customization":
