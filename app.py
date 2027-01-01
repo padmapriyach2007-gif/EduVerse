@@ -642,8 +642,8 @@ def init_state():
         "skill_requests": [],
         "quiz_history": [],
         "community_posts": [
-            {"author": "Maya Lin", "tag": "UI/UX", "title": "How I mastered CSS Grid + Glassmorphism in 7 days", "likes": 42},
-            {"author": "Arjun Patel", "tag": "DSA", "title": "Dynamic Programming pattern cheat-sheet", "likes": 67},
+            {"id": "p1", "author": "Maya Lin", "tag": "UI/UX", "title": "How I mastered CSS Grid + Glassmorphism in 7 days", "likes": 42, "created_at": time.time() - 3600 * 18, "liked_by_me": False},
+            {"id": "p2", "author": "Arjun Patel", "tag": "DSA", "title": "Dynamic Programming pattern cheat-sheet", "likes": 67, "created_at": time.time() - 3600 * 42, "liked_by_me": False},
         ],
         "ai_messages": [
             {"role": "assistant", "text": "Hello! I'm Nova, your Eduverse AI Tutor. Ask me to explain topics, summarize notes, or generate practice questions."}
@@ -2353,21 +2353,211 @@ elif section == "AI Tutor":
 
 # --- 9. Community ---
 elif section == "Community":
-    with st.form("new_post"):
-        p_title = st.text_input("Discussion Title")
-        p_tag = st.selectbox("Tag", ["General", "UI/UX", "DSA", "Project Collab", "AI/ML"])
-        if st.form_submit_button("Publish Discussion (+25 XP)") and p_title.strip():
-            st.session_state.community_posts.insert(0, {"author": st.session_state.user_name, "tag": p_tag, "title": p_title.strip(), "likes": 1})
-            _evaluate_achievements("community", f"Published discussion: {p_title.strip()}", 25)
-            st.rerun()
+    # Hide faint background icons & enforce high-contrast dark bold text on Community primary buttons
+    st.markdown(
+        """
+        <style>
+        .study-bg-layer { display: none !important; }
+        .comm-top-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 2px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+            background: rgba(251, 191, 36, 0.18); color: #FDE68A; border: 1px solid rgba(251, 191, 36, 0.45);
+        }
+        .comm-tag {
+            display: inline-block; padding: 2px 10px; border-radius: 999px;
+            font-size: 0.74rem; font-weight: 700;
+        }
+        .comm-avatar {
+            width: 34px; height: 34px; border-radius: 999px; display: inline-flex;
+            align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem;
+            color: #0B1020; background: linear-gradient(135deg, #9B7BFF, #5AD8EC); flex-shrink: 0;
+        }
+        div[data-testid="stExpander"] button[kind="primary"],
+        div[data-testid="stExpander"] button[data-testid="stBaseButton-primary"],
+        .comm-publish-wrap button {
+            background: linear-gradient(135deg, #9B7BFF 0%, #5AD8EC 100%) !important;
+            color: #0B1020 !important;
+            font-weight: 800 !important;
+            border: none !important;
+        }
+        div[data-testid="stExpander"] button[kind="primary"] *,
+        div[data-testid="stExpander"] button[data-testid="stBaseButton-primary"] * {
+            color: #0B1020 !important;
+            font-weight: 800 !important;
+        }
+        @keyframes heart-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.22); }
+            100% { transform: scale(1); }
+        }
+        .comm-liked button { animation: heart-pop 0.28s ease; border-color: #F17BC4 !important; color: #F4F6FF !important; }
+        @media (prefers-reduced-motion: reduce) {
+            .comm-liked button { animation: none !important; }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    for idx, post in enumerate(st.session_state.community_posts):
-        with st.container(border=True):
-            st.markdown(f"**{post['title']}** `{post['tag']}`")
-            st.caption(f"by {post['author']} · ❤️ {post['likes']} likes")
-            if st.button("❤️ Like", key=f"like_{idx}"):
-                post["likes"] += 1
+    if "comm_filter" not in st.session_state:
+        st.session_state.comm_filter = "Latest"
+    if "comm_tag_filter" not in st.session_state:
+        st.session_state.comm_tag_filter = "All"
+    if "comm_draft_title" not in st.session_state:
+        st.session_state.comm_draft_title = ""
+
+    def _rel_time(ts_val) -> str:
+        if not ts_val:
+            return "Earlier"
+        diff = max(0, int(time.time() - float(ts_val)))
+        if diff < 60:
+            return "Just now"
+        if diff < 3600:
+            return f"{diff // 60}m ago"
+        if diff < 86400:
+            return f"{diff // 3600}h ago"
+        return f"{diff // 86400}d ago"
+
+    # Collapsed Composer: expands on click
+    with st.expander("💬 Start a discussion (+25 XP)", expanded=False):
+        p_title = st.text_input(
+            "Discussion Title",
+            key="comm_title_input",
+            max_chars=120,
+            placeholder="Share a study tip, question, or project idea...",
+        )
+        st.caption(f"{len(p_title)}/120 characters")
+        c_tag, c_pub = st.columns([1.2, 1])
+        with c_tag:
+            p_tag = st.selectbox(
+                "Tag",
+                ["General", "UI/UX", "DSA", "Project Collab", "AI/ML"],
+                label_visibility="collapsed",
+            )
+        with c_pub:
+            can_publish = bool(p_title.strip())
+            if st.button(
+                "Publish (+25 XP)",
+                type="primary",
+                use_container_width=True,
+                disabled=not can_publish,
+            ):
+                new_post = {
+                    "id": f"p_{int(time.time() * 1000)}",
+                    "author": st.session_state.user_name,
+                    "tag": p_tag,
+                    "title": p_title.strip(),
+                    "likes": 0,
+                    "created_at": time.time(),
+                    "liked_by_me": False,
+                }
+                st.session_state.community_posts.insert(0, new_post)
+                _evaluate_achievements("community", f"Published discussion: {p_title.strip()}", 25)
+                st.toast("🎉 +25 XP earned! Discussion published.")
                 st.rerun()
+
+    # Finding Posts: Filter Tabs + Search + Tag Chips
+    f_cols = st.columns([1, 1, 1, 2])
+    for i, tab_name in enumerate(["Latest", "Popular", "My Posts"]):
+        with f_cols[i]:
+            if st.button(
+                tab_name,
+                key=f"comm_tab_{tab_name}",
+                type="primary" if st.session_state.comm_filter == tab_name else "secondary",
+                use_container_width=True,
+            ):
+                st.session_state.comm_filter = tab_name
+                st.rerun()
+    with f_cols[3]:
+        comm_search = st.text_input("Search posts", placeholder="🔍 Search discussions...", label_visibility="collapsed")
+
+    all_tags = ["All", "General", "UI/UX", "DSA", "Project Collab", "AI/ML"]
+    for p in st.session_state.community_posts:
+        if p.get("tag") and p["tag"] not in all_tags:
+            all_tags.append(p["tag"])
+    tag_cols = st.columns(len(all_tags))
+    for idx_t, t_name in enumerate(all_tags):
+        with tag_cols[idx_t]:
+            if st.button(
+                t_name,
+                key=f"comm_chip_{t_name}",
+                type="primary" if st.session_state.comm_tag_filter == t_name else "secondary",
+                use_container_width=True,
+            ):
+                st.session_state.comm_tag_filter = t_name
+                st.rerun()
+
+    # Filter & Sort Posts
+    posts_all = st.session_state.community_posts
+    top_post_id = None
+    if posts_all:
+        top_p = max(posts_all, key=lambda x: x.get("likes", 0))
+        if top_p.get("likes", 0) > 0:
+            top_post_id = top_p.get("id") or top_p.get("title")
+
+    filtered = list(posts_all)
+    if st.session_state.comm_filter == "My Posts":
+        filtered = [p for p in filtered if p.get("author") == st.session_state.user_name]
+    elif st.session_state.comm_filter == "Popular":
+        filtered = sorted(filtered, key=lambda x: x.get("likes", 0), reverse=True)
+    else:
+        filtered = sorted(filtered, key=lambda x: x.get("created_at", 0), reverse=True)
+
+    if st.session_state.comm_tag_filter != "All":
+        filtered = [p for p in filtered if p.get("tag") == st.session_state.comm_tag_filter]
+    if comm_search.strip():
+        q = comm_search.strip().lower()
+        filtered = [p for p in filtered if q in p.get("title", "").lower() or q in p.get("author", "").lower()]
+
+    tag_styles = {
+        "General": ("rgba(155,123,255,0.18)", "#C4B5FD"),
+        "UI/UX": ("rgba(241,123,196,0.18)", "#F9A8D4"),
+        "DSA": ("rgba(90,216,236,0.18)", "#67E8F9"),
+        "Project Collab": ("rgba(94,230,168,0.18)", "#6EE7B7"),
+        "AI/ML": ("rgba(251,191,36,0.18)", "#FDE68A"),
+    }
+
+    if not filtered:
+        st.info("No posts yet. Start the first one.")
+    else:
+        for idx, post in enumerate(filtered):
+            author_name = post.get("author", "Student")
+            initials = "".join(w[0].upper() for w in author_name.split()[:2]) or "S"
+            t_bg, t_fg = tag_styles.get(post.get("tag", "General"), ("rgba(155,123,255,0.18)", "#C4B5FD"))
+            is_top = (post.get("id") or post.get("title")) == top_post_id
+            top_badge = '<span class="comm-top-badge">🏆 Top this week</span>' if is_top else ""
+            liked_now = bool(post.get("liked_by_me", False))
+
+            c_card, c_like = st.columns([5.2, 1])
+            with c_card:
+                st.markdown(
+                    f"""
+                    <div style="display:flex;align-items:center;gap:0.75rem;padding:0.65rem 0.9rem;border-radius:14px;background:rgba(16,22,41,0.88);border:1px solid rgba(155,123,255,0.22);">
+                        <span class="comm-avatar">{initials}</span>
+                        <div style="min-width:0;flex:1;">
+                            <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                                <span style="font-weight:700;font-size:0.96rem;color:#F4F6FF;">{post['title']}</span>
+                                <span class="comm-tag" style="background:{t_bg};color:{t_fg};">{post.get('tag', 'General')}</span>
+                                {top_badge}
+                            </div>
+                            <div style="font-size:0.8rem;color:#E2E8F0;margin-top:2px;">
+                                <strong style="color:#F4F6FF;">{author_name}</strong> · <span style="color:#AAB6C8;">{_rel_time(post.get('created_at'))}</span>
+                            </div>
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            with c_like:
+                heart = "❤️" if liked_now else "🤍"
+                if st.button(f"{heart} {post.get('likes', 0)}", key=f"like_{post.get('id', idx)}_{idx}", use_container_width=True):
+                    if liked_now:
+                        post["likes"] = max(0, post.get("likes", 0) - 1)
+                        post["liked_by_me"] = False
+                    else:
+                        post["likes"] = post.get("likes", 0) + 1
+                        post["liked_by_me"] = True
+                    st.rerun()
 
 # --- 10. Achievements ---
 elif section == "Achievements":
