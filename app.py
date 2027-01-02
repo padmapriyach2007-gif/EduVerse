@@ -14,6 +14,7 @@ import ai_video_learn as avl
 import avatar_studio as av
 import security_backend as sec
 import translations as i18n
+from components.cartoon_feature_cards import cartoon_feature_cards
 from components.clock_picker import clock_picker
 from components.notification_center import notification_center
 from components.password_strength import password_panel
@@ -2694,7 +2695,7 @@ elif section == "Video Learning":
         u_col, b_col = st.columns([3.2, 1])
         with u_col:
             yt_url = st.text_input(
-                "▶ Paste any video URL (YouTube, Vimeo, Dailymotion, Facebook, Direct MP4/WebM, or Webpages)",
+                "Paste any video URL (YouTube, Vimeo, Dailymotion, Facebook, Direct MP4/WebM, or Webpages)",
                 value=st.session_state.get("ai_learn_url", ""),
                 placeholder="Paste any video link here and turn it into study material...",
                 key="ai_learn_url_input",
@@ -2716,20 +2717,47 @@ elif section == "Video Learning":
                     st.markdown(f"**{live_meta['title']}**")
                     st.caption(f"Detected: **{live_meta['platform']}** · Ready to analyze!")
 
-        with st.expander("No captions? Paste transcript", expanded=False):
-            up_col, txt_col = st.columns([1, 1.8])
-            with up_col:
+        # Open Transcript Cards (No dropdowns: Cartoon Folder + Cartoon Notepad)
+        up_col, txt_col = st.columns(2, gap="medium")
+        with up_col:
+            with st.container(border=True):
+                st.markdown(
+                    '<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">'
+                    '<svg width="48" height="44" viewBox="0 0 60 54" aria-hidden="true">'
+                    '<path d="M6 14 Q6 8 12 8 L24 8 L29 14 L50 14 Q54 14 54 20 L54 44 Q54 48 48 48 L12 48 Q6 48 6 44 Z" fill="#8B5CF6" stroke="#080B16" stroke-width="2.5"/>'
+                    '<circle cx="24" cy="30" r="2.6" fill="#FFF"/><circle cx="36" cy="30" r="2.6" fill="#FFF"/>'
+                    '<path d="M26 37 Q30 41 34 37" stroke="#FFF" stroke-width="2" fill="none" stroke-linecap="round"/>'
+                    '</svg>'
+                    '<div><strong>Drop Transcript File</strong><br><span style="font-size:0.8rem;opacity:0.8;">Supports TXT, SRT, or VTT files</span></div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
                 uploaded_tx_file = st.file_uploader(
-                    "Upload Transcript (TXT, SRT, VTT)",
+                    "Drop TXT, SRT or VTT file",
                     type=["txt", "srt", "vtt"],
                     key="ai_learn_tx_file",
+                    label_visibility="collapsed",
                 )
-            with txt_col:
+        with txt_col:
+            with st.container(border=True):
+                st.markdown(
+                    '<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">'
+                    '<svg width="48" height="44" viewBox="0 0 60 54" aria-hidden="true">'
+                    '<rect x="10" y="6" width="40" height="42" rx="8" fill="#22D3EE" stroke="#080B16" stroke-width="2.5"/>'
+                    '<line x1="18" y1="16" x2="42" y2="16" stroke="#080B16" stroke-width="2" stroke-linecap="round"/>'
+                    '<circle cx="24" cy="28" r="2.6" fill="#080B16"/><circle cx="36" cy="28" r="2.6" fill="#080B16"/>'
+                    '<path d="M26 35 Q30 39 34 35" stroke="#080B16" stroke-width="2" fill="none" stroke-linecap="round"/>'
+                    '</svg>'
+                    '<div><strong>Paste Transcript</strong><br><span style="font-size:0.8rem;opacity:0.8;">If captions are unavailable, paste text here</span></div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
                 manual_tx = st.text_area(
                     "Paste lecture transcript",
-                    height=82,
+                    height=78,
                     key="ai_learn_manual_tx",
-                    placeholder="Paste transcript text here if the source has no accessible captions...",
+                    placeholder="Paste transcript text here...",
+                    label_visibility="collapsed",
                 )
 
         if start_btn:
@@ -2782,43 +2810,70 @@ elif section == "Video Learning":
                             status_box.update(label=f"Ready via {method_used} (+40 XP)!", state="complete")
                             st.success(f"Study materials ready via {method_used} (+40 XP)!")
 
-        # Spacious Progress strip + 3 interactive feature cards below input
-        st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+        # Fun Cartoon Progress Strip
+        st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
+        streak_n = st.session_state.streak
+        xp_n = st.session_state.xp
+        vid_n = len(hist_all)
+        flame_scale = min(1.35, 0.85 + streak_n * 0.08)
+        xp_pct = min(100, int((xp_n % 500) / 500 * 100)) if xp_n > 0 else 8
+        trophies = "🏆 " * min(5, vid_n) if vid_n > 0 else "▫️ ▫️ ▫️"
+
         p_cols = st.columns(3, gap="medium")
         with p_cols[0]:
-            st.markdown(f'<div class="vl-stat-card"><div style="font-size:0.82rem;opacity:0.78;">🔥 Study Streak</div><div style="font-size:1.35rem;font-weight:800;color:#FBBF24;">{st.session_state.streak} Days</div></div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="vl-stat-card" style="display:flex;align-items:center;gap:12px;">'
+                f'<svg width="46" height="46" viewBox="0 0 60 60" style="transform:scale({flame_scale:.2f});" aria-hidden="true">'
+                f'<path d="M30 6 C38 18 48 24 44 40 C42 48 36 52 30 52 C22 52 16 46 16 36 C16 24 26 18 30 6 Z" fill="#F97316" stroke="#080B16" stroke-width="2.5"/>'
+                f'<path d="M30 22 C35 30 39 34 36 44 C34 48 26 48 24 44 C21 36 26 30 30 22 Z" fill="#FBBF24"/>'
+                f'<circle cx="26" cy="37" r="2" fill="#080B16"/><circle cx="34" cy="37" r="2" fill="#080B16"/>'
+                f'<path d="M27 42 Q30 45 33 42" stroke="#080B16" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+                f'</svg>'
+                f'<div><div style="font-size:0.8rem;opacity:0.8;">Study Streak</div><div style="font-size:1.3rem;font-weight:800;color:#FBBF24;">{streak_n} Days</div></div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
         with p_cols[1]:
-            st.markdown(f'<div class="vl-stat-card"><div style="font-size:0.82rem;opacity:0.78;">⚡ Total XP</div><div style="font-size:1.35rem;font-weight:800;color:#22D3EE;">{st.session_state.xp:,} XP</div></div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="vl-stat-card">'
+                f'<div style="display:flex;align-items:center;gap:10px;">'
+                f'<svg width="40" height="40" viewBox="0 0 60 60" aria-hidden="true">'
+                f'<polygon points="34,6 14,34 28,34 24,54 46,26 32,26" fill="#22D3EE" stroke="#080B16" stroke-width="2.5"/>'
+                f'<circle cx="28" cy="29" r="2" fill="#080B16"/><circle cx="35" cy="29" r="2" fill="#080B16"/>'
+                f'</svg>'
+                f'<div><div style="font-size:0.8rem;opacity:0.8;">Total XP</div><div style="font-size:1.3rem;font-weight:800;color:#22D3EE;">{xp_n:,} XP</div></div>'
+                f'</div>'
+                f'<div style="height:6px;border-radius:999px;background:#171D33;margin-top:8px;overflow:hidden;"><div style="height:100%;width:{xp_pct}%;background:linear-gradient(90deg,#8B5CF6,#22D3EE);"></div></div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
         with p_cols[2]:
-            st.markdown(f'<div class="vl-stat-card"><div style="font-size:0.82rem;opacity:0.78;">🎬 Videos Completed</div><div style="font-size:1.35rem;font-weight:800;color:#8B5CF6;">{len(hist_all)}</div></div>', unsafe_allow_html=True)
+            st.markdown(
+                f'<div class="vl-stat-card">'
+                f'<div style="font-size:0.8rem;opacity:0.8;">Videos Completed</div>'
+                f'<div style="font-size:1.3rem;font-weight:800;color:#8B5CF6;">{vid_n}</div>'
+                f'<div style="font-size:0.95rem;margin-top:4px;">{trophies}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
 
-        if not st.session_state.get("ai_learn_kit"):
-            st.markdown('<div class="vl-feat-row-marker"></div>', unsafe_allow_html=True)
-            fc1, fc2, fc3 = st.columns(3, gap="medium")
-            with fc1:
-                if st.button(
-                    "📝 Smart Notes\n\nStructured headings, definitions, examples & PDF export.",
-                    key="vl_card_notes_btn",
-                    use_container_width=True,
-                ):
-                    st.session_state.active_section = "Study Notes"
-                    st.rerun()
-            with fc2:
-                if st.button(
-                    "🧪 AI Quizzes\n\nInstant MCQs with explanations, scoring & XP rewards.",
-                    key="vl_card_quiz_btn",
-                    use_container_width=True,
-                ):
-                    st.session_state.active_section = "QuizVerse"
-                    st.rerun()
-            with fc3:
-                if st.button(
-                    "🗂️ Flashcards\n\nFlip cards & track Learned vs Needs Revision. (Tap for sample)",
-                    key="vl_card_sample_btn",
-                    use_container_width=True,
-                ):
-                    st.session_state.ai_learn_url = "https://www.youtube.com/watch?v=rfscVS0vtbw"
-                    st.rerun()
+        if streak_n == 0 and vid_n == 0:
+            st.caption("🔥 Watch your first video to light the flame!")
+
+        # Big Cartoon Buttons (bidirectional component — preserves state & processed video)
+        cfc_res = cartoon_feature_cards(has_video=bool(st.session_state.get("ai_learn_kit")), key="edu_vl_cartoon_cards")
+        if isinstance(cfc_res, dict) and cfc_res.get("ts") and st.session_state.get("last_cfc_ts") != cfc_res["ts"]:
+            st.session_state.last_cfc_ts = cfc_res["ts"]
+            sec_pick = cfc_res.get("section")
+            if sec_pick == "notes":
+                st.session_state.vl_active_tab = "My Saved Notes"
+                st.rerun()
+            elif sec_pick == "quiz":
+                st.session_state.vl_active_tab = "My Quizzes"
+                st.rerun()
+            elif sec_pick == "flashcards":
+                st.session_state.vl_active_tab = "My Flashcards"
+                st.rerun()
 
         meta = st.session_state.get("ai_learn_meta")
         segs = st.session_state.get("ai_learn_segs") or []

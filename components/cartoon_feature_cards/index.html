@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: transparent;
+      color: #F4F6FF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      padding: 4px 2px;
+    }
+    .card {
+      height: 280px;
+      border-radius: 20px;
+      padding: 20px 18px;
+      background: linear-gradient(155deg, rgba(16, 22, 41, 0.94), rgba(9, 13, 28, 0.9));
+      border: 2px solid var(--c, #8B5CF6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      cursor: pointer;
+      color: #F4F6FF;
+      transition: transform 0.2s ease, box-shadow 0.22s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 32px -12px var(--c, #8B5CF6);
+    }
+    .card:focus-visible {
+      outline: 3px solid #22D3EE;
+      outline-offset: 2px;
+    }
+    .card.squish {
+      animation: squishBounce 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes squishBounce {
+      0% { transform: scale(1); }
+      35% { transform: scale(0.94, 1.05); }
+      70% { transform: scale(1.04, 0.97); }
+      100% { transform: scale(1); }
+    }
+    .title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+      color: #F8FAFC;
+    }
+    .desc {
+      font-size: 12.5px;
+      color: #CBD5E1;
+      line-height: 1.4;
+    }
+    .open-pill {
+      display: inline-block;
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      background: var(--c, #8B5CF6);
+      color: #080B16;
+    }
+    /* Hover SVG animations */
+    .pencil-grp { transform-origin: 96px 76px; transition: transform 0.25s ease; }
+    .card:hover .pencil-grp { animation: pencilWrite 0.6s ease-in-out infinite alternate; }
+    @keyframes pencilWrite {
+      0% { transform: rotate(-6deg) translate(0, 0); }
+      100% { transform: rotate(6deg) translate(-6px, 4px); }
+    }
+    .page-flip { transform-origin: 60px 62px; transition: transform 0.25s ease; }
+    .card:hover .page-flip { transform: skewY(-6deg) scaleX(0.92); }
+
+    .qmark { transition: transform 0.25s ease; }
+    .card:hover .qmark { animation: qPop 0.7s ease-in-out infinite alternate; }
+    @keyframes qPop {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-7px); }
+    }
+
+    .fc-back { transform-origin: 60px 85px; transition: transform 0.28s ease; }
+    .fc-front { transform-origin: 60px 85px; transition: transform 0.28s ease; }
+    .card:hover .fc-back { transform: rotate(-16deg) translateX(-10px); }
+    .card:hover .fc-front { transform: rotate(12deg) translateX(8px); }
+
+    .warn-toast {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #FDE68A;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+      .card { height: 245px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card, .pencil-grp, .page-flip, .qmark, .fc-back, .fc-front { transition: none !important; animation: none !important; }
+      .card.squish { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid">
+    <!-- Smart Notes (Violet) -->
+    <button type="button" class="card" style="--c:#8B5CF6;" data-sec="notes">
+      <svg width="116" height="108" viewBox="0 0 120 110" aria-hidden="true">
+        <rect x="22" y="16" width="66" height="82" rx="12" fill="#8B5CF6" stroke="#080B16" stroke-width="3"/>
+        <rect class="page-flip" x="28" y="22" width="54" height="70" rx="8" fill="#EDE9FE"/>
+        <circle cx="46" cy="50" r="4" fill="#0F172A"/><circle cx="64" cy="50" r="4" fill="#0F172A"/>
+        <circle cx="47.2" cy="48.8" r="1.4" fill="#FFF"/><circle cx="65.2" cy="48.8" r="1.4" fill="#FFF"/>
+        <path d="M48 62 Q55 69 62 62" stroke="#0F172A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <g class="pencil-grp">
+          <rect x="86" y="34" width="12" height="44" rx="4" transform="rotate(24 92 56)" fill="#FBBF24" stroke="#080B16" stroke-width="2.5"/>
+          <polygon points="75,74 84,78 74,84" fill="#FDE68A" stroke="#080B16" stroke-width="2"/>
+        </g>
+      </svg>
+      <div>
+        <div class="title">Smart Notes</div>
+        <div class="desc">Headings, examples &amp; PDF export in one click.</div>
+      </div>
+      <span class="open-pill">Open</span>
+    </button>
+
+    <!-- AI Quizzes (Cyan) -->
+    <button type="button" class="card" style="--c:#22D3EE;" data-sec="quiz">
+      <svg width="116" height="108" viewBox="0 0 120 110" aria-hidden="true">
+        <text class="qmark" x="30" y="28" fill="#22D3EE" font-size="18" font-weight="900">?</text>
+        <text class="qmark" x="78" y="24" fill="#67E8F9" font-size="16" font-weight="900">?</text>
+        <rect x="40" y="22" width="40" height="72" rx="20" fill="#0F172A" stroke="#22D3EE" stroke-width="3.5"/>
+        <path d="M42 58 Q60 50 78 58 L78 74 A18 18 0 0 1 42 74 Z" fill="#22D3EE"/>
+        <circle cx="53" cy="64" r="3.6" fill="#080B16"/><circle cx="67" cy="64" r="3.6" fill="#080B16"/>
+        <path d="M54 74 Q60 80 66 74" stroke="#080B16" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="title">AI Quizzes</div>
+        <div class="desc">Interactive MCQs with instant explanations.</div>
+      </div>
+      <span class="open-pill">Open</span>
+    </button>
+
+    <!-- Flashcards (Amber) -->
+    <button type="button" class="card" style="--c:#FBBF24;" data-sec="flashcards">
+      <svg width="116" height="108" viewBox="0 0 120 110" aria-hidden="true">
+        <rect class="fc-back" x="24" y="24" width="58" height="68" rx="10" fill="#D97706" stroke="#080B16" stroke-width="2.5"/>
+        <rect class="fc-front" x="38" y="20" width="58" height="68" rx="10" fill="#FBBF24" stroke="#080B16" stroke-width="3"/>
+        <circle cx="58" cy="50" r="4" fill="#080B16"/><circle cx="76" cy="50" r="4" fill="#080B16"/>
+        <circle cx="59.2" cy="48.8" r="1.4" fill="#FFF"/><circle cx="77.2" cy="48.8" r="1.4" fill="#FFF"/>
+        <path d="M60 62 Q67 68 74 62" stroke="#080B16" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="title">Flashcards</div>
+        <div class="desc">Flip cards &amp; track what you have mastered.</div>
+      </div>
+      <span class="open-pill">Open</span>
+    </button>
+  </div>
+  <div id="warnToast" class="warn-toast">Add a video first! Paste a link above and click Start Learning.</div>
+
+  <script>
+    (function () {
+      function sendMsg(type, extra) {
+        window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, extra || {}), "*");
+      }
+      let hasVideo = false;
+      const warnToast = document.getElementById("warnToast");
+      function setHeight() {
+        sendMsg("streamlit:setFrameHeight", { height: document.documentElement.scrollHeight + 4 });
+      }
+      document.querySelectorAll(".card").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          btn.classList.remove("squish");
+          void btn.offsetWidth;
+          btn.classList.add("squish");
+          const sec = btn.getAttribute("data-sec");
+          if (!hasVideo) {
+            warnToast.style.display = "block";
+            setHeight();
+            return;
+          }
+          warnToast.style.display = "none";
+          setTimeout(() => {
+            sendMsg("streamlit:setComponentValue", { value: { section: sec, ts: Date.now() } });
+          }, 180);
+        });
+      });
+      window.addEventListener("message", (event) => {
+        if (!event.data || event.data.type !== "streamlit:render") return;
+        hasVideo = Boolean(event.data.args && event.data.args.hasVideo);
+        if (hasVideo) warnToast.style.display = "none";
+        setHeight();
+      });
+      sendMsg("streamlit:componentReady", { apiVersion: 1 });
+      setHeight();
+    })();
+  </script>
+</body>
+</html>
