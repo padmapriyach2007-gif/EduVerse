@@ -23,12 +23,12 @@
       border-radius: 18px;
       border: 1.5px solid rgba(139, 92, 246, 0.36);
       background: linear-gradient(135deg, rgba(16, 22, 41, 0.9), rgba(8, 11, 22, 0.88));
-      padding: 10px 14px;
+      padding: 8px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      min-height: 158px;
+      gap: 8px;
+      min-height: 132px;
     }
     .buddy-strip.hidden-mode {
       min-height: 44px;
@@ -36,7 +36,7 @@
     }
     #stageWrap {
       width: 100%;
-      height: 142px;
+      height: 110px;
       position: relative;
       cursor: grab;
       touch-action: none;
@@ -148,7 +148,9 @@
       let activeVideoId = "";
 
       function setHeight() {
-        sendMsg("streamlit:setFrameHeight", { height: document.documentElement.scrollHeight + 6 });
+        const wrapEl = document.querySelector(".wrap");
+        const h = wrapEl ? wrapEl.getBoundingClientRect().height : document.documentElement.scrollHeight;
+        sendMsg("streamlit:setFrameHeight", { height: Math.ceil(h) + 4 });
       }
 
       function say(text) {

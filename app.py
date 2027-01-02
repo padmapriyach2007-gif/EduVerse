@@ -2483,28 +2483,35 @@ elif section == "Video Learning":
             animation: vlGlowShift 12s ease infinite;
             border: 1.5px solid rgba(139, 92, 246, 0.38);
             border-radius: 18px;
-            padding: 1.6rem 1.85rem;
-            margin-bottom: 1.35rem;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 0;
             box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
         }
         .vl-headline {
             font-family: 'Poppins', sans-serif;
-            font-size: 1.85rem;
+            font-size: 1.65rem;
             font-weight: 800;
-            line-height: 1.24;
-            margin: 0.55rem 0 0.65rem 0;
+            line-height: 1.22;
+            margin: 0.4rem 0 0.45rem 0;
             background: linear-gradient(90deg, #8B5CF6, #22D3EE, #FBBF24);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-        .vl-steps { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 0.85rem; }
+        .vl-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 0.65rem; }
         .vl-chip {
-            padding: 5px 13px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+            padding: 4px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
             background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(34, 211, 238, 0.38);
         }
-        /* Spacious layout, tabs, and button breathing room */
+        /* Compact vertical spacing so no big empty gap appears between header and tabs */
         .main .block-container [data-testid="stVerticalBlock"] {
-            gap: 1.15rem !important;
+            gap: 0.65rem !important;
+        }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) {
+            height: 0 !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
         }
         div[data-testid="stTabs"] [role="tablist"] {
             gap: 14px !important;
