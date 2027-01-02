@@ -2460,16 +2460,108 @@ if section == "Overview":
 # --- 2. Video Learning (Eduverse AI Learn) ---
 elif section == "Video Learning":
     user_em = st.session_state.user_email.strip().lower()
+    hist_all = avl.list_video_history(user_em)
+
     st.markdown(
         """
-        <div class="edu-card" style="margin-bottom:0.85rem;">
-            <span class="edu-badge">✨ Eduverse AI Learn</span>
-            <h2 style="margin:0.45rem 0 0.25rem 0;">Turn Any Video Into Your Personal Study Material.</h2>
-            <p style="margin:0;opacity:0.85;">Welcome to Eduverse! Transform the way you learn.</p>
-        </div>
+        <style>
+        .study-bg-layer { display: none !important; }
+        @keyframes vlGlowShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .vl-hero {
+            background: radial-gradient(circle at 12% 20%, rgba(139, 92, 246, 0.24), transparent 48%),
+                        radial-gradient(circle at 88% 80%, rgba(34, 211, 238, 0.2), transparent 48%),
+                        linear-gradient(135deg, rgba(12, 18, 38, 0.94), rgba(8, 11, 22, 0.92));
+            background-size: 160% 160%;
+            animation: vlGlowShift 12s ease infinite;
+            border: 1.5px solid rgba(139, 92, 246, 0.38);
+            border-radius: 16px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 0.85rem;
+            box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+        }
+        .vl-headline {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin: 0.35rem 0 0.5rem 0;
+            background: linear-gradient(90deg, #8B5CF6, #22D3EE, #FBBF24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .vl-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 0.5rem; }
+        .vl-chip {
+            padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+            background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(34, 211, 238, 0.38);
+        }
+        /* Pill-style tabs */
+        div[data-testid="stTabs"] button[data-baseweb="tab"] {
+            border-radius: 999px !important;
+            padding: 7px 16px !important;
+            margin-right: 6px !important;
+            border: 1px solid rgba(139, 92, 246, 0.25) !important;
+            transition: all 0.2s ease !important;
+        }
+        div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.28), rgba(34, 211, 238, 0.22)) !important;
+            border-color: #22D3EE !important;
+            box-shadow: 0 0 14px rgba(34, 211, 238, 0.25) !important;
+        }
+        /* Feature cards */
+        .vl-feat-card {
+            border-radius: 16px; padding: 1rem 1.15rem;
+            background: rgba(16, 22, 41, 0.85);
+            border: 1.5px solid var(--vl-c, #8B5CF6);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .vl-feat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 26px -10px var(--vl-c, #8B5CF6);
+        }
+        .vl-url-box div[data-baseweb="input"] > div {
+            border-radius: 16px !important;
+            min-height: 52px !important;
+        }
+        .vl-url-box div[data-baseweb="input"]:focus-within > div {
+            border-color: #22D3EE !important;
+            box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.25), 0 0 22px rgba(139, 92, 246, 0.28) !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .vl-hero { animation: none !important; }
+            .vl-feat-card, div[data-testid="stTabs"] button[data-baseweb="tab"] { transition: none !important; }
+        }
+        </style>
         """,
         unsafe_allow_html=True,
     )
+
+    h_left, h_right = st.columns([2.2, 1])
+    with h_left:
+        st.markdown(
+            """
+            <div class="vl-hero">
+                <span class="edu-badge">✨ Eduverse AI Learn</span>
+                <div class="vl-headline">Turn Any Video Into Your Personal Study Material.</div>
+                <p style="margin:0;opacity:0.88;font-size:0.95rem;">Welcome to Eduverse! Transform the way you learn.</p>
+                <div class="vl-steps">
+                    <span class="vl-chip">1. Paste link</span>
+                    <span class="vl-chip">→</span>
+                    <span class="vl-chip">2. AI processes</span>
+                    <span class="vl-chip">→</span>
+                    <span class="vl-chip">3. Learn &amp; quiz</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with h_right:
+        cur_url_val = st.session_state.get("ai_learn_url_input", "")
+        has_valid_preview = bool(avl.detect_video_source(cur_url_val))
+        buddy_msg = "Ooh, great video! Click Start Learning whenever you're ready!" if has_valid_preview else "Paste any lecture link and I will turn it into notes & quizzes!"
+        _render_study_buddy_3d(st.session_state.get("quest_buddy", "lumi"), "idle", buddy_msg)
 
     vl_ws, vl_notes, vl_quiz, vl_fc, vl_hist = st.tabs([
         "🎓 AI Video Learning",
@@ -2480,32 +2572,47 @@ elif section == "Video Learning":
     ])
 
     with vl_ws:
+        st.markdown('<div class="vl-url-box">', unsafe_allow_html=True)
         u_col, b_col = st.columns([3.2, 1])
         with u_col:
             yt_url = st.text_input(
-                "Universal Video URL (YouTube, Vimeo, Dailymotion, Facebook, Direct MP4/WebM, or Educational Webpages)",
+                "▶ Paste any video URL (YouTube, Vimeo, Dailymotion, Facebook, Direct MP4/WebM, or Webpages)",
                 value=st.session_state.get("ai_learn_url", ""),
                 placeholder="Paste any video link here and turn it into study material...",
                 key="ai_learn_url_input",
             )
         with b_col:
             st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
-            start_btn = st.button("🚀 Analyze Video", type="primary", use_container_width=True, key="ai_learn_start")
+            start_btn = st.button("🚀 Start Learning", type="primary", use_container_width=True, key="ai_learn_start")
+        st.markdown("</div>", unsafe_allow_html=True)
 
-        up_col, txt_col = st.columns([1, 1.8])
-        with up_col:
-            uploaded_tx_file = st.file_uploader(
-                "Method 4: Upload Transcript (TXT, SRT, VTT)",
-                type=["txt", "srt", "vtt"],
-                key="ai_learn_tx_file",
-            )
-        with txt_col:
-            manual_tx = st.text_area(
-                "Or paste lecture transcript (when automatic extraction is unavailable)",
-                height=82,
-                key="ai_learn_manual_tx",
-                placeholder="Paste transcript text here if the source has no accessible captions...",
-            )
+        # Live thumbnail preview as soon as a valid link is pasted
+        live_src = avl.detect_video_source(yt_url)
+        if live_src and not st.session_state.get("ai_learn_kit"):
+            live_meta = avl.fetch_source_metadata(live_src)
+            if live_meta.get("thumbnail"):
+                pv1, pv2 = st.columns([0.8, 2.6])
+                with pv1:
+                    st.image(live_meta["thumbnail"], width=170)
+                with pv2:
+                    st.markdown(f"**{live_meta['title']}**")
+                    st.caption(f"Detected: **{live_meta['platform']}** · Ready to analyze!")
+
+        with st.expander("No captions? Paste transcript", expanded=False):
+            up_col, txt_col = st.columns([1, 1.8])
+            with up_col:
+                uploaded_tx_file = st.file_uploader(
+                    "Upload Transcript (TXT, SRT, VTT)",
+                    type=["txt", "srt", "vtt"],
+                    key="ai_learn_tx_file",
+                )
+            with txt_col:
+                manual_tx = st.text_area(
+                    "Paste lecture transcript",
+                    height=82,
+                    key="ai_learn_manual_tx",
+                    placeholder="Paste transcript text here if the source has no accessible captions...",
+                )
 
         if start_btn:
             src = avl.detect_video_source(yt_url)
@@ -2515,42 +2622,62 @@ elif section == "Video Learning":
                 st.session_state.ai_learn_url = yt_url
                 gem_key = _get_secret("GEMINI_API_KEY") or ""
                 oai_key = _get_secret("OPENAI_API_KEY") or ""
-                with st.spinner(f"Detected {src['platform']} ({src['source_type']}). Fetching metadata & transcript..."):
+                with st.status(f"🤖 Study buddy is reading your {src['platform']} video...", expanded=True) as status_box:
+                    st.write(f"1. Detected **{src['platform']}** ({src['source_type']})")
                     meta = avl.fetch_source_metadata(src)
+                    st.write("2. Extracting accessible transcript / captions...")
                     segs, method_used, tx_err = avl.process_universal_video(src, meta, openai_key=oai_key, gemini_key=gem_key)
 
-                if not segs and uploaded_tx_file is not None:
-                    raw_file_txt = uploaded_tx_file.getvalue().decode("utf-8", errors="ignore")
-                    segs = avl.parse_vtt_srt(raw_file_txt)
-                    method_used = f"Method 4: Uploaded {uploaded_tx_file.name}"
-                    tx_err = ""
-                elif not segs and manual_tx.strip():
-                    segs = avl.parse_vtt_srt(manual_tx.strip())
-                    method_used = "Method 4: Manual Transcript"
-                    tx_err = ""
+                    if not segs and uploaded_tx_file is not None:
+                        raw_file_txt = uploaded_tx_file.getvalue().decode("utf-8", errors="ignore")
+                        segs = avl.parse_vtt_srt(raw_file_txt)
+                        method_used = f"Method 4: Uploaded {uploaded_tx_file.name}"
+                        tx_err = ""
+                    elif not segs and manual_tx.strip():
+                        segs = avl.parse_vtt_srt(manual_tx.strip())
+                        method_used = "Method 4: Manual Transcript"
+                        tx_err = ""
 
-                st.session_state.ai_learn_meta = meta
-                st.session_state.ai_learn_method = method_used
-                st.session_state.ai_learn_segs = segs or []
-                st.session_state.ai_learn_start_sec = 0
+                    st.session_state.ai_learn_meta = meta
+                    st.session_state.ai_learn_method = method_used
+                    st.session_state.ai_learn_segs = segs or []
+                    st.session_state.ai_learn_start_sec = 0
 
-                if not segs:
-                    st.session_state.ai_learn_kit = None
-                    st.error(tx_err)
-                else:
-                    full_tx = " ".join(s["text"] for s in segs)
-                    with st.spinner("Generating AI Summary, Smart Notes, Questions, Quiz & Flashcards..."):
-                        kit, ai_err = avl.generate_study_kit_with_ai(meta["title"], full_tx, gem_key, oai_key)
-                    if ai_err or not kit:
+                    if not segs:
                         st.session_state.ai_learn_kit = None
-                        st.warning(ai_err)
+                        status_box.update(label="Captions unavailable", state="error")
+                        st.error(tx_err)
                     else:
-                        st.session_state.ai_learn_kit = kit
-                        st.session_state.ai_fc_idx = 0
-                        st.session_state.ai_fc_flipped = False
-                        avl.save_video_history(user_em, meta, segs, kit)
-                        _evaluate_achievements("lesson", f"AI Learn: {meta['title']}", 40)
-                        st.success(f"Study materials ready via {method_used} (+40 XP)!")
+                        st.write("3. Generating AI Summary, Smart Notes, Questions, Quiz & Flashcards...")
+                        full_tx = " ".join(s["text"] for s in segs)
+                        kit, ai_err = avl.generate_study_kit_with_ai(meta["title"], full_tx, gem_key, oai_key)
+                        if ai_err or not kit:
+                            st.session_state.ai_learn_kit = None
+                            status_box.update(label="AI generation paused", state="error")
+                            st.warning(ai_err)
+                        else:
+                            st.session_state.ai_learn_kit = kit
+                            st.session_state.ai_fc_idx = 0
+                            st.session_state.ai_fc_flipped = False
+                            avl.save_video_history(user_em, meta, segs, kit)
+                            _evaluate_achievements("lesson", f"AI Learn: {meta['title']}", 40)
+                            status_box.update(label=f"Ready via {method_used} (+40 XP)!", state="complete")
+                            st.success(f"Study materials ready via {method_used} (+40 XP)!")
+
+        # Progress strip + 3 colorful feature cards below input
+        p_cols = st.columns(3)
+        p_cols[0].metric("🔥 Study Streak", f"{st.session_state.streak} Days")
+        p_cols[1].metric("⚡ Total XP", f"{st.session_state.xp:,} XP")
+        p_cols[2].metric("🎬 Videos Completed", len(hist_all))
+
+        if not st.session_state.get("ai_learn_kit"):
+            fc1, fc2, fc3 = st.columns(3, gap="medium")
+            with fc1:
+                st.markdown('<div class="vl-feat-card" style="--vl-c:#8B5CF6;"><strong>📝 Smart Notes</strong><br><span style="font-size:0.84rem;opacity:0.82;">Structured headings, definitions, examples &amp; PDF export.</span></div>', unsafe_allow_html=True)
+            with fc2:
+                st.markdown('<div class="vl-feat-card" style="--vl-c:#22D3EE;"><strong>🧪 AI Quizzes</strong><br><span style="font-size:0.84rem;opacity:0.82;">Instant MCQs with explanations, scoring &amp; XP rewards.</span></div>', unsafe_allow_html=True)
+            with fc3:
+                st.markdown('<div class="vl-feat-card" style="--vl-c:#FBBF24;"><strong>🗂️ Flashcards</strong><br><span style="font-size:0.84rem;opacity:0.82;">Flip cards &amp; track Learned vs Needs Revision.</span></div>', unsafe_allow_html=True)
 
         meta = st.session_state.get("ai_learn_meta")
         segs = st.session_state.get("ai_learn_segs") or []
@@ -2667,11 +2794,14 @@ elif section == "Video Learning":
                         if st.button("Submit Quiz", key="ai_qz_submit", type="primary", use_container_width=True):
                             st.session_state.ai_quiz_answers = answers
                             st.session_state.ai_quiz_submitted = True
+                            st.session_state.ai_quiz_confetti = True
                             correct = sum(1 for i, qobj in enumerate(quiz_items) if answers[i] == int(qobj.get("answer_index", 0)))
                             st.session_state.quiz_history.append({"topic": meta["title"][:32], "score": f"{correct}/{len(quiz_items)}", "xp": correct * 25})
                             _evaluate_achievements("quiz", f"AI Quiz: {meta['title'][:30]}", max(15, correct * 25))
                             st.rerun()
                     else:
+                        if st.session_state.pop("ai_quiz_confetti", False):
+                            st.balloons()
                         user_ans = st.session_state.get("ai_quiz_answers", [])
                         correct = sum(1 for i, qobj in enumerate(quiz_items) if i < len(user_ans) and user_ans[i] == int(qobj.get("answer_index", 0)))
                         st.success(f"Score: **{correct} / {len(quiz_items)}**")
@@ -2779,7 +2909,7 @@ elif section == "Video Learning":
     with vl_hist:
         hist_rows = avl.list_video_history(user_em)
         if not hist_rows:
-            st.info("No videos processed yet.")
+            st.info("No videos yet. Paste your first link!")
         else:
             for hr in hist_rows:
                 c_hi, c_hb = st.columns([3.5, 1])
