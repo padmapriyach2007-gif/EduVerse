@@ -2497,14 +2497,20 @@ elif section == "Video Learning":
             padding: 5px 13px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
             background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(34, 211, 238, 0.38);
         }
-        /* Pill-style tabs */
+        /* Spacious layout, tabs, and button breathing room */
+        .main .block-container [data-testid="stVerticalBlock"] {
+            gap: 1.15rem !important;
+        }
         div[data-testid="stTabs"] [role="tablist"] {
-            gap: 8px !important;
-            margin-bottom: 1rem !important;
+            gap: 14px !important;
+            margin-top: 0.5rem !important;
+            margin-bottom: 1.5rem !important;
+            flex-wrap: wrap !important;
         }
         div[data-testid="stTabs"] button[data-baseweb="tab"] {
             border-radius: 999px !important;
-            padding: 8px 18px !important;
+            padding: 10px 22px !important;
+            letter-spacing: 0.02em !important;
             border: 1px solid rgba(139, 92, 246, 0.28) !important;
             transition: all 0.2s ease !important;
         }
@@ -2515,16 +2521,18 @@ elif section == "Video Learning":
         }
         /* Progress strip cards & Feature cards */
         .vl-stat-card {
-            border-radius: 16px; padding: 1rem 1.25rem;
+            border-radius: 16px; padding: 1.2rem 1.4rem;
             background: rgba(16, 22, 41, 0.78);
             border: 1px solid rgba(139, 92, 246, 0.25);
-            margin: 0.75rem 0 1rem 0;
+            margin: 1rem 0 1.25rem 0;
+            line-height: 1.55;
         }
         .vl-feat-card {
-            border-radius: 16px; padding: 1.25rem 1.35rem; min-height: 118px;
+            border-radius: 16px; padding: 1.45rem 1.5rem; min-height: 130px;
             background: rgba(16, 22, 41, 0.85);
             border: 1.5px solid var(--vl-c, #8B5CF6);
-            margin-bottom: 0.5rem;
+            margin-bottom: 0.85rem;
+            line-height: 1.6;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         .vl-feat-card:hover {
