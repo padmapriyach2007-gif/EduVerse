@@ -2094,7 +2094,6 @@ if not st.session_state.authenticated:
 # --- Sidebar Navigation ---
 NAV_ITEMS = [
     ("Overview", "❖"),
-    ("Video Learning", "▷"),
     ("Study Notes", "📖"),
     ("Practice Arena", "01"),
     ("QuizVerse", "◎"),
@@ -2142,6 +2141,9 @@ with st.sidebar:
             st.session_state.active_section = label
             st.rerun()
     section = st.session_state.active_section
+    if section == "Video Learning":
+        section = "Overview"
+        st.session_state.active_section = "Overview"
 
 i18n.inject_dom_translator(st.session_state.edu_settings.get("language", "English"))
 
@@ -2455,31 +2457,6 @@ if section == "Overview":
     with c_lb:
         st.markdown("#### Leaderboards")
         _render_leaderboards()
-
-# --- 2. Video Learning ---
-elif section == "Video Learning":
-    cat = st.selectbox("Category", ["All", "Web Dev", "DSA & Algorithms", "UI/UX Design"])
-    visible = COURSES if cat == "All" else [c for c in COURSES if c["category"] == cat]
-    course_titles = [c["title"] for c in visible]
-    chosen_title = st.selectbox("Select Course", course_titles)
-    course = next(c for c in visible if c["title"] == chosen_title)
-
-    lesson_titles = [f"{l['title']} ({l['duration']})" for l in course["lessons"]]
-    chosen_lesson_idx = st.selectbox("Playlist Lesson", range(len(lesson_titles)), format_func=lambda i: lesson_titles[i])
-    lesson = course["lessons"][chosen_lesson_idx]
-
-    st.video(lesson["url"])
-    done = lesson["id"] in st.session_state.completed_lessons
-    col_a, col_b = st.columns([3, 1])
-    with col_a:
-        st.write(f"**Instructor:** {course['instructor']} · **Level:** {course['level']} · **Reward:** `+{lesson['xp']} XP`")
-    with col_b:
-        if st.button("✅ Completed" if done else f"Mark Complete (+{lesson['xp']} XP)", disabled=done, use_container_width=True):
-            st.session_state.completed_lessons.append(lesson["id"])
-            st.session_state.daily_progress += 10
-            _evaluate_achievements("lesson", f"Completed lesson: {lesson['title']}", lesson["xp"])
-            st.success(f"Lesson completed! +{lesson['xp']} XP")
-            st.rerun()
 
 # --- 3. Study Notes ---
 elif section == "Study Notes":
