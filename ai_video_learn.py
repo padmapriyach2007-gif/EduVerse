@@ -1,11 +1,15 @@
+import base64
 import json
 import os
 import re
+import shutil
 import sqlite3
+import subprocess
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urljoin, urlparse
 
 import requests
 
@@ -54,10 +58,61 @@ def init_ai_learn_db() -> None:
         )
 
 
+def format_timestamp(seconds: float) -> str:
+    sec = max(0, int(seconds))
+    m, s = divmod(sec, 60)
+    h, m = divmod(m, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
+
+
+def _ts_to_seconds(ts: str) -> float:
+    parts = ts.replace(",", ".").strip().split(":")
+    try:
+        if len(parts) == 3:
+            return float(parts[0]) * 3600 + float(parts[1]) * 60 + float(parts[2])
+        if len(parts) == 2:
+            return float(parts[0]) * 60 + float(parts[1])
+        return float(parts[0])
+    except Exception:
+        return 0.0
+
+
+def parse_vtt_srt(raw_text: str) -> list[dict]:
+    """Parse VTT, SRT, or plain TXT transcript into [{start, text}] segments."""
+    lines = raw_text.replace("\r\n", "\n").splitlines()
+    segs: list[dict] = []
+    cur_start = 0.0
+    buf: list[str] = []
+    ts_pat = re.compile(r"(\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{3}\s*-->\s*(\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{3}")
+
+    for ln in lines:
+        s = ln.strip()
+        if not s or s.upper() == "WEBVTT" or s.isdigit():
+            if buf:
+                segs.append({"start": cur_start, "text": re.sub(r"<[^>]+>", "", " ".join(buf)).strip()})
+                buf = []
+            continue
+        if ts_pat.search(s):
+            if buf:
+                segs.append({"start": cur_start, "text": re.sub(r"<[^>]+>", "", " ".join(buf)).strip()})
+                buf = []
+            cur_start = _ts_to_seconds(s.split("-->")[0].strip())
+            continue
+        buf.append(s)
+
+    if buf:
+        segs.append({"start": cur_start, "text": re.sub(r"<[^>]+>", "", " ".join(buf)).strip()})
+
+    # Plain text fallback (no timestamps)
+    if not segs and raw_text.strip():
+        chunks = [c.strip() for c in re.split(r"(?<=[.!?])\s+", raw_text.strip()) if c.strip()]
+        segs = [{"start": float(i * 15), "text": c} for i, c in enumerate(chunks)]
+    return [x for x in segs if x["text"]]
+
+
+# --- Modular Platform Adapters ---
 def extract_youtube_id(url: str) -> str | None:
     raw = (url or "").strip()
-    if not raw:
-        return None
     if re.fullmatch(r"[A-Za-z0-9_-]{11}", raw):
         return raw
     try:
@@ -79,54 +134,149 @@ def extract_youtube_id(url: str) -> str | None:
     return None
 
 
-def fetch_video_metadata(video_id: str) -> dict:
-    watch_url = f"https://www.youtube.com/watch?v={video_id}"
-    thumb = f"https://img.youtube.com/vi/{video_id}/hqdefault.jpg"
+def detect_video_source(url: str) -> dict | None:
+    """Detect platform, source type (embed/direct/webpage), and embed URL."""
+    raw = (url or "").strip()
+    if not raw:
+        return None
+    if not raw.startswith(("http://", "https://")):
+        return None
+    try:
+        parsed = urlparse(raw)
+        if not parsed.netloc:
+            return None
+    except Exception:
+        return None
+
+    host = parsed.netloc.lower().replace("www.", "")
+    path_low = parsed.path.lower()
+
+    # 1. YouTube
+    yt_id = extract_youtube_id(raw)
+    if yt_id:
+        return {
+            "platform": "YouTube",
+            "source_type": "embed",
+            "video_id": yt_id,
+            "url": raw,
+            "embed_url": f"https://www.youtube.com/embed/{yt_id}",
+        }
+
+    # 2. Vimeo
+    if "vimeo.com" in host:
+        m = re.search(r"/(?:video/)?(\d+)", parsed.path)
+        if m:
+            vid = m.group(1)
+            return {
+                "platform": "Vimeo",
+                "source_type": "embed",
+                "video_id": f"vimeo_{vid}",
+                "raw_id": vid,
+                "url": raw,
+                "embed_url": f"https://player.vimeo.com/video/{vid}",
+            }
+
+    # 3. Dailymotion
+    if "dailymotion.com" in host or host == "dai.ly":
+        m = re.search(r"/(?:video/)?([A-Za-z0-9]+)", parsed.path)
+        if m:
+            vid = m.group(1)
+            return {
+                "platform": "Dailymotion",
+                "source_type": "embed",
+                "video_id": f"dm_{vid}",
+                "raw_id": vid,
+                "url": raw,
+                "embed_url": f"https://www.dailymotion.com/embed/video/{vid}",
+            }
+
+    # 4. Facebook public videos
+    if "facebook.com" in host or "fb.watch" in host:
+        return {
+            "platform": "Facebook",
+            "source_type": "embed",
+            "video_id": f"fb_{abs(hash(raw)) % 10**9}",
+            "url": raw,
+            "embed_url": f"https://www.facebook.com/plugins/video.php?href={quote(raw)}&show_text=false",
+        }
+
+    # 5. Direct Video / Audio File URL
+    if path_low.endswith((".mp4", ".webm", ".mov", ".m4v", ".ogg", ".mp3", ".wav", ".m4a")):
+        return {
+            "platform": "Direct Media",
+            "source_type": "direct",
+            "video_id": f"media_{abs(hash(raw)) % 10**9}",
+            "url": raw,
+            "embed_url": raw,
+        }
+
+    # 6. Public Educational Webpage
+    return {
+        "platform": host,
+        "source_type": "webpage",
+        "video_id": f"web_{abs(hash(raw)) % 10**9}",
+        "url": raw,
+        "embed_url": None,
+    }
+
+
+def fetch_source_metadata(source: dict) -> dict:
+    plat = source["platform"]
     meta = {
-        "video_id": video_id,
-        "url": watch_url,
-        "title": f"YouTube Lecture ({video_id})",
-        "channel": "YouTube Creator",
-        "thumbnail": thumb,
+        "video_id": source["video_id"],
+        "url": source["url"],
+        "platform": plat,
+        "source_type": source["source_type"],
+        "embed_url": source.get("embed_url"),
+        "title": f"{plat} Video",
+        "channel": plat,
+        "thumbnail": "",
     }
     try:
-        r = requests.get(
-            "https://www.youtube.com/oembed",
-            params={"url": watch_url, "format": "json"},
-            timeout=6,
-        )
-        if r.ok:
-            data = r.json()
-            meta["title"] = data.get("title") or meta["title"]
-            meta["channel"] = data.get("author_name") or meta["channel"]
-            meta["thumbnail"] = data.get("thumbnail_url") or thumb
+        if plat == "YouTube":
+            r = requests.get("https://www.youtube.com/oembed", params={"url": source["url"], "format": "json"}, timeout=6)
+            if r.ok:
+                d = r.json()
+                meta["title"] = d.get("title") or meta["title"]
+                meta["channel"] = d.get("author_name") or plat
+                meta["thumbnail"] = d.get("thumbnail_url") or f"https://img.youtube.com/vi/{source['video_id']}/hqdefault.jpg"
+        elif plat == "Vimeo":
+            r = requests.get("https://vimeo.com/api/oembed.json", params={"url": source["url"]}, timeout=6)
+            if r.ok:
+                d = r.json()
+                meta["title"] = d.get("title") or meta["title"]
+                meta["channel"] = d.get("author_name") or "Vimeo"
+                meta["thumbnail"] = d.get("thumbnail_url") or ""
+        elif plat == "Dailymotion":
+            r = requests.get("https://www.dailymotion.com/services/oembed", params={"url": source["url"]}, timeout=6)
+            if r.ok:
+                d = r.json()
+                meta["title"] = d.get("title") or meta["title"]
+                meta["channel"] = d.get("author_name") or "Dailymotion"
+                meta["thumbnail"] = d.get("thumbnail_url") or ""
+        elif source["source_type"] == "direct":
+            meta["title"] = Path(urlparse(source["url"]).path).name or "Direct Video"
     except Exception:
         pass
     return meta
 
 
-def fetch_youtube_transcript(video_id: str) -> tuple[list[dict] | None, str]:
-    """Fetch real captions via youtube-transcript-api or public captionTracks. Never fabricates transcripts."""
-    # 1. Try youtube-transcript-api if available
+def _fetch_youtube_transcript(video_id: str) -> list[dict] | None:
     try:
         from youtube_transcript_api import YouTubeTranscriptApi  # type: ignore
 
-        try:
-            api_obj = YouTubeTranscriptApi()
-            if hasattr(api_obj, "fetch"):
-                fetched = api_obj.fetch(video_id)
-                segs = [{"start": float(s.start), "text": str(s.text).strip()} for s in fetched if str(s.text).strip()]
-            else:
-                fetched = YouTubeTranscriptApi.get_transcript(video_id)
-                segs = [{"start": float(s.get("start", 0)), "text": str(s.get("text", "")).strip()} for s in fetched if str(s.get("text", "")).strip()]
-            if segs:
-                return segs, ""
-        except Exception:
-            pass
-    except ImportError:
+        api_obj = YouTubeTranscriptApi()
+        if hasattr(api_obj, "fetch"):
+            fetched = api_obj.fetch(video_id)
+            segs = [{"start": float(s.start), "text": str(s.text).strip()} for s in fetched if str(s.text).strip()]
+        else:
+            fetched = YouTubeTranscriptApi.get_transcript(video_id)
+            segs = [{"start": float(s.get("start", 0)), "text": str(s.get("text", "")).strip()} for s in fetched if str(s.get("text", "")).strip()]
+        if segs:
+            return segs
+    except Exception:
         pass
 
-    # 2. Fallback: public timedtext captionTracks on YouTube watch page
     try:
         r = requests.get(
             f"https://www.youtube.com/watch?v={video_id}",
@@ -142,28 +292,162 @@ def fetch_youtube_transcript(video_id: str) -> tuple[list[dict] | None, str]:
                     xml_r = requests.get(en_track["baseUrl"], timeout=8)
                     if xml_r.ok and xml_r.text.strip():
                         root = ET.fromstring(xml_r.text)
-                        segs = []
-                        for node in root.findall("text"):
-                            txt = "".join(node.itertext()).replace("\n", " ").strip()
-                            if txt:
-                                segs.append({"start": float(node.attrib.get("start", 0)), "text": txt})
+                        segs = [
+                            {"start": float(n.attrib.get("start", 0)), "text": "".join(n.itertext()).replace("\n", " ").strip()}
+                            for n in root.findall("text")
+                            if "".join(n.itertext()).strip()
+                        ]
                         if segs:
-                            return segs, ""
+                            return segs
     except Exception:
         pass
+    return None
 
-    return None, (
-        "Captions or transcripts could not be accessed for this YouTube video "
-        "(captions may be disabled, private, or blocked). Please choose a video with captions enabled "
-        "or paste the lecture transcript below."
+
+def _transcribe_direct_media(media_url: str, openai_key: str = "", gemini_key: str = "") -> tuple[list[dict] | None, str]:
+    """Method 2: Download accessible direct media (max 25MB), extract audio with FFmpeg if available, transcribe via Whisper/Gemini."""
+    if not openai_key and not gemini_key:
+        return None, "Direct video transcription requires `OPENAI_API_KEY` (Whisper) or `GEMINI_API_KEY`."
+    try:
+        head = requests.head(media_url, allow_redirects=True, timeout=8)
+        if head.status_code in (401, 403):
+            return None, "This video URL is private or restricted (HTTP 401/403)."
+        if head.status_code == 404 or head.status_code == 410:
+            return None, "This video link appears expired or unavailable (HTTP 404/410)."
+
+        r = requests.get(media_url, stream=True, timeout=20)
+        if not r.ok:
+            return None, f"Unable to access direct media (HTTP {r.status_code})."
+
+        with tempfile.TemporaryDirectory() as tmpd:
+            raw_path = Path(tmpd) / "input_media"
+            total = 0
+            max_bytes = 24 * 1024 * 1024
+            with raw_path.open("wb") as f:
+                for chunk in r.iter_content(chunk_size=65536):
+                    total += len(chunk)
+                    if total > max_bytes:
+                        return None, "Direct video exceeds the 24MB inline limit; please upload its VTT/SRT/TXT transcript."
+                    f.write(chunk)
+
+            audio_path = raw_path
+            ffmpeg_bin = shutil.which("ffmpeg")
+            if ffmpeg_bin:
+                mp3_path = Path(tmpd) / "audio.mp3"
+                proc = subprocess.run(
+                    [ffmpeg_bin, "-y", "-i", str(raw_path), "-vn", "-acodec", "libmp3lame", "-b:a", "64k", str(mp3_path)],
+                    capture_output=True,
+                    timeout=30,
+                )
+                if proc.returncode == 0 and mp3_path.exists():
+                    audio_path = mp3_path
+
+            if openai_key:
+                with audio_path.open("rb") as af:
+                    wr = requests.post(
+                        "https://api.openai.com/v1/audio/transcriptions",
+                        headers={"Authorization": f"Bearer {openai_key}"},
+                        files={"file": (audio_path.name, af, "audio/mpeg")},
+                        data={"model": "whisper-1", "response_format": "verbose_json"},
+                        timeout=60,
+                    )
+                if wr.ok:
+                    wd = wr.json()
+                    if wd.get("segments"):
+                        return [{"start": float(s["start"]), "text": s["text"].strip()} for s in wd["segments"] if s.get("text")], ""
+                    if wd.get("text"):
+                        return parse_vtt_srt(wd["text"]), ""
+                return None, f"Whisper transcription failed ({wr.status_code})."
+
+            if gemini_key:
+                b64 = base64.b64encode(audio_path.read_bytes()).decode("ascii")
+                gr = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_key}",
+                    json={
+                        "contents": [{
+                            "parts": [
+                                {"text": "Transcribe the spoken educational audio accurately into clean paragraphs."},
+                                {"inline_data": {"mime_type": "audio/mp3", "data": b64}},
+                            ]
+                        }]
+                    },
+                    timeout=60,
+                )
+                if gr.ok:
+                    txt = gr.json()["candidates"][0]["content"]["parts"][0]["text"]
+                    return parse_vtt_srt(txt), ""
+                return None, f"Gemini audio transcription failed ({gr.status_code})."
+    except Exception as exc:
+        return None, f"Media processing failed: {exc}"
+    return None, "Transcription unavailable."
+
+
+def process_universal_video(
+    source: dict,
+    meta: dict,
+    openai_key: str = "",
+    gemini_key: str = "",
+) -> tuple[list[dict] | None, str, str]:
+    """
+    4-tier processing priority:
+      1. Existing Transcripts (YouTube / HTML5 <track> VTT/SRT)
+      2. Direct Video Processing (FFmpeg + Whisper/Gemini)
+      3. Webpage Video/Caption Inspection
+      4. Honest fallback for Manual Upload (TXT/SRT/VTT)
+    """
+    plat = source["platform"]
+
+    # Method 1: YouTube transcripts
+    if plat == "YouTube":
+        segs = _fetch_youtube_transcript(source["video_id"])
+        if segs:
+            return segs, "Method 1: Existing Captions", ""
+        return None, "Unavailable", (
+            "Captions are disabled or inaccessible for this YouTube video. "
+            "Upload a TXT/SRT/VTT transcript file or paste the transcript below."
+        )
+
+    # Method 2: Direct media file (MP4/WebM/audio)
+    if source["source_type"] == "direct":
+        segs, err = _transcribe_direct_media(source["url"], openai_key=openai_key, gemini_key=gemini_key)
+        if segs:
+            return segs, "Method 2: Direct Audio Transcription", ""
+        return None, "Unavailable", err
+
+    # Method 3: Public educational webpage — inspect og:title, <video>, <track kind="captions|subtitles">
+    if source["source_type"] == "webpage":
+        try:
+            r = requests.get(source["url"], headers={"User-Agent": "Mozilla/5.0"}, timeout=8)
+            if r.status_code in (401, 403):
+                return None, "Restricted", "This webpage requires login or is restricted (HTTP 401/403). Eduverse never bypasses authentication or paywalls."
+            if r.ok:
+                html = r.text
+                t_m = re.search(r'<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)["\']', html, re.I)
+                if t_m:
+                    meta["title"] = t_m.group(1)
+                track_m = re.search(r'<track[^>]+src=["\']([^"\']+\.(?:vtt|srt))["\']', html, re.I)
+                if track_m:
+                    t_url = urljoin(source["url"], track_m.group(1))
+                    tr = requests.get(t_url, timeout=8)
+                    if tr.ok and tr.text.strip():
+                        segs = parse_vtt_srt(tr.text)
+                        if segs:
+                            return segs, "Method 1: Webpage VTT/SRT Captions", ""
+                vid_m = re.search(r'<(?:video|source)[^>]+src=["\']([^"\']+\.(?:mp4|webm))["\']', html, re.I)
+                if vid_m:
+                    v_url = urljoin(source["url"], vid_m.group(1))
+                    meta["embed_url"] = v_url
+                    meta["source_type"] = "direct"
+                    segs, err = _transcribe_direct_media(v_url, openai_key=openai_key, gemini_key=gemini_key)
+                    if segs:
+                        return segs, "Method 2: Extracted Webpage Video", ""
+        except Exception as exc:
+            return None, "Unavailable", f"Could not inspect webpage ({exc}). Please upload a TXT/SRT/VTT transcript below."
+
+    return None, "Manual Needed", (
+        f"Automatic transcript extraction is not available for **{plat}** without platform-restricted access. "
+        "Upload a TXT, SRT, or VTT transcript file or paste the transcript below to generate AI study materials."
     )
-
-
-def format_timestamp(seconds: float) -> str:
-    sec = max(0, int(seconds))
-    m, s = divmod(sec, 60)
-    h, m = divmod(m, 60)
-    return f"{h}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
 
 
 def _extract_json_block(text: str) -> dict:
@@ -184,14 +468,13 @@ def generate_study_kit_with_ai(
     gemini_key: str = "",
     openai_key: str = "",
 ) -> tuple[dict | None, str]:
-    """Generate structured study materials strictly from the provided transcript using Gemini or OpenAI."""
     trimmed = transcript_text.strip()[:18000]
     if len(trimmed) < 30:
         return None, "Transcript is too short to generate study materials."
 
     prompt = (
         f"You are Eduverse AI Learn, an expert educational tutor. Analyze ONLY this video transcript "
-        f"for the lecture titled '{title}' and return valid JSON with this exact schema:\n"
+        f"for '{title}' and return valid JSON with this exact schema:\n"
         "{\n"
         '  "short_summary": "2-3 sentence student-friendly overview",\n'
         '  "detailed_summary": "Detailed multi-paragraph explanation in simple language",\n'
@@ -202,21 +485,16 @@ def generate_study_kit_with_ai(
         '  "quiz": [{"question": "...", "options": ["A","B","C","D"], "answer_index": 0, "explanation": "..."}],\n'
         '  "flashcards": [{"question": "...", "answer": "..."}]\n'
         "}\n"
-        "Provide at least 4 quiz questions, 5 flashcards, and 4 important questions. Return ONLY JSON.\n\n"
+        "Provide at least 4 quiz questions, 5 flashcards, and 4 important questions. Do not invent facts outside the transcript. Return ONLY JSON.\n\n"
         f"TRANSCRIPT:\n{trimmed}"
     )
 
     if gemini_key:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_key}"
-            r = requests.post(
-                url,
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-                timeout=45,
-            )
+            r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=45)
             if r.ok:
-                data = r.json()
-                txt = data["candidates"][0]["content"]["parts"][0]["text"]
+                txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
                 return _extract_json_block(txt), ""
             return None, f"Gemini API error ({r.status_code}): {r.text[:240]}"
         except Exception as exc:
@@ -248,7 +526,6 @@ def generate_study_kit_with_ai(
 
 
 def build_simple_pdf(title: str, body_text: str) -> bytes:
-    """Generate a valid minimal PDF from plain text without external dependencies."""
     lines = [title, "=" * min(60, len(title)), ""]
     for raw_line in body_text.splitlines():
         clean = raw_line.encode("latin-1", "replace").decode("latin-1")
@@ -256,7 +533,7 @@ def build_simple_pdf(title: str, body_text: str) -> bytes:
             lines.append(clean[:84])
             clean = clean[84:]
         lines.append(clean)
-    lines = lines[:48]  # single clean page
+    lines = lines[:48]
 
     escaped = []
     y = 750
@@ -301,7 +578,7 @@ def save_video_history(email: str, meta: dict, transcript: list[dict], kit: dict
                 meta["url"],
                 meta["title"],
                 meta["channel"],
-                meta["thumbnail"],
+                meta.get("thumbnail", ""),
                 json.dumps(transcript),
                 json.dumps(kit),
                 time.time(),

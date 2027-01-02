@@ -2483,37 +2483,54 @@ elif section == "Video Learning":
         u_col, b_col = st.columns([3.2, 1])
         with u_col:
             yt_url = st.text_input(
-                "Paste a YouTube Video URL",
+                "Universal Video URL (YouTube, Vimeo, Dailymotion, Facebook, Direct MP4/WebM, or Educational Webpages)",
                 value=st.session_state.get("ai_learn_url", ""),
-                placeholder="https://www.youtube.com/watch?v=...",
+                placeholder="Paste any video link here and turn it into study material...",
                 key="ai_learn_url_input",
             )
         with b_col:
             st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
-            start_btn = st.button("🚀 Start Learning", type="primary", use_container_width=True, key="ai_learn_start")
+            start_btn = st.button("🚀 Analyze Video", type="primary", use_container_width=True, key="ai_learn_start")
 
-        manual_tx = st.text_area(
-            "Optional: Paste lecture transcript (only if the video has captions disabled)",
-            height=90,
-            key="ai_learn_manual_tx",
-            placeholder="Paste transcript text here if YouTube captions are unavailable...",
-        )
+        up_col, txt_col = st.columns([1, 1.8])
+        with up_col:
+            uploaded_tx_file = st.file_uploader(
+                "Method 4: Upload Transcript (TXT, SRT, VTT)",
+                type=["txt", "srt", "vtt"],
+                key="ai_learn_tx_file",
+            )
+        with txt_col:
+            manual_tx = st.text_area(
+                "Or paste lecture transcript (when automatic extraction is unavailable)",
+                height=82,
+                key="ai_learn_manual_tx",
+                placeholder="Paste transcript text here if the source has no accessible captions...",
+            )
 
         if start_btn:
-            vid = avl.extract_youtube_id(yt_url)
-            if not vid:
-                st.error("Invalid YouTube URL. Please paste a valid `youtube.com` or `youtu.be` link.")
+            src = avl.detect_video_source(yt_url)
+            if not src:
+                st.error("Invalid video URL. Please enter a full `https://` link from YouTube, Vimeo, Dailymotion, Facebook, a direct `.mp4`/`.webm` file, or a public lecture page.")
             else:
                 st.session_state.ai_learn_url = yt_url
-                with st.spinner("Fetching video details and captions..."):
-                    meta = avl.fetch_video_metadata(vid)
-                    segs, tx_err = avl.fetch_youtube_transcript(vid)
+                gem_key = _get_secret("GEMINI_API_KEY") or ""
+                oai_key = _get_secret("OPENAI_API_KEY") or ""
+                with st.spinner(f"Detected {src['platform']} ({src['source_type']}). Fetching metadata & transcript..."):
+                    meta = avl.fetch_source_metadata(src)
+                    segs, method_used, tx_err = avl.process_universal_video(src, meta, openai_key=oai_key, gemini_key=gem_key)
 
-                if not segs and manual_tx.strip():
-                    segs = [{"start": 0.0, "text": manual_tx.strip()}]
+                if not segs and uploaded_tx_file is not None:
+                    raw_file_txt = uploaded_tx_file.getvalue().decode("utf-8", errors="ignore")
+                    segs = avl.parse_vtt_srt(raw_file_txt)
+                    method_used = f"Method 4: Uploaded {uploaded_tx_file.name}"
+                    tx_err = ""
+                elif not segs and manual_tx.strip():
+                    segs = avl.parse_vtt_srt(manual_tx.strip())
+                    method_used = "Method 4: Manual Transcript"
                     tx_err = ""
 
                 st.session_state.ai_learn_meta = meta
+                st.session_state.ai_learn_method = method_used
                 st.session_state.ai_learn_segs = segs or []
                 st.session_state.ai_learn_start_sec = 0
 
@@ -2522,8 +2539,6 @@ elif section == "Video Learning":
                     st.error(tx_err)
                 else:
                     full_tx = " ".join(s["text"] for s in segs)
-                    gem_key = _get_secret("GEMINI_API_KEY") or ""
-                    oai_key = _get_secret("OPENAI_API_KEY") or ""
                     with st.spinner("Generating AI Summary, Smart Notes, Questions, Quiz & Flashcards..."):
                         kit, ai_err = avl.generate_study_kit_with_ai(meta["title"], full_tx, gem_key, oai_key)
                     if ai_err or not kit:
@@ -2535,20 +2550,36 @@ elif section == "Video Learning":
                         st.session_state.ai_fc_flipped = False
                         avl.save_video_history(user_em, meta, segs, kit)
                         _evaluate_achievements("lesson", f"AI Learn: {meta['title']}", 40)
-                        st.success("Study materials generated and saved to your Learning History (+40 XP)!")
+                        st.success(f"Study materials ready via {method_used} (+40 XP)!")
 
         meta = st.session_state.get("ai_learn_meta")
         segs = st.session_state.get("ai_learn_segs") or []
         kit = st.session_state.get("ai_learn_kit")
+        method_used = st.session_state.get("ai_learn_method", "")
 
         if meta:
             m_left, m_right = st.columns([1.4, 1])
             with m_left:
-                st.video(meta["url"], start_time=int(st.session_state.get("ai_learn_start_sec", 0)))
+                plat = meta.get("platform", "")
+                stype = meta.get("source_type", "")
+                eurl = meta.get("embed_url")
+                start_s = int(st.session_state.get("ai_learn_start_sec", 0))
+                if plat == "YouTube" or stype == "direct":
+                    st.video(eurl or meta["url"], start_time=start_s)
+                elif eurl and stype == "embed":
+                    st.components.v1.html(
+                        f'<iframe src="{eurl}" width="100%" height="315" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="border-radius:14px;"></iframe>',
+                        height=325,
+                    )
+                else:
+                    st.info(f"Embedded playback is not supported for **{plat}**, but you can study the extracted/uploaded transcript and AI materials below.")
             with m_right:
-                st.image(meta["thumbnail"], width=220)
+                if meta.get("thumbnail"):
+                    st.image(meta["thumbnail"], width=220)
                 st.markdown(f"**{meta['title']}**")
-                st.caption(f"Channel: {meta['channel']} · Video ID: `{meta['video_id']}`")
+                st.caption(f"Platform: **{meta.get('platform', 'Web')}** · Channel: {meta.get('channel', 'Creator')}")
+                if method_used:
+                    st.caption(f"Processing: `{method_used}`")
 
         if kit:
             t_sum, t_not, t_imp, t_q, t_fc, t_tr = st.tabs([
