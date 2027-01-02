@@ -2342,8 +2342,10 @@ def _render_leaderboards():
 
         # XP TO OVERTAKE bar
         if above_entry:
-            my_xp = int(my_entry["xp"])
-            above_xp = int(above_entry["xp"])
+            _my_raw = my_entry.get("xp", 0)
+            _ab_raw = above_entry.get("xp", 0)
+            my_xp = _my_raw if isinstance(_my_raw, int) else 0
+            above_xp = _ab_raw if isinstance(_ab_raw, int) else 0
             gap = max(1, above_xp - my_xp + 1)
             pct = min(98, int((my_xp / max(1, above_xp)) * 100))
             st.markdown(f"**XP TO OVERTAKE:** You need `{gap:,} XP` to overtake **#{above_entry['rank']} {above_entry['name']}**!")
