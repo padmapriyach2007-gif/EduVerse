@@ -2527,17 +2527,40 @@ elif section == "Video Learning":
             margin: 1rem 0 1.25rem 0;
             line-height: 1.55;
         }
-        .vl-feat-card {
-            border-radius: 16px; padding: 1.45rem 1.5rem; min-height: 130px;
-            background: rgba(16, 22, 41, 0.85);
-            border: 1.5px solid var(--vl-c, #8B5CF6);
-            margin-bottom: 0.85rem;
-            line-height: 1.6;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        /* Unified clickable Feature Cards (no separate Open buttons) */
+        div[data-testid="stElementContainer"]:has(.vl-feat-row-marker) + div[data-testid="stHorizontalBlock"] button {
+            min-height: 136px !important;
+            height: auto !important;
+            border-radius: 16px !important;
+            padding: 1.3rem 1.4rem !important;
+            text-align: left !important;
+            justify-content: flex-start !important;
+            align-items: flex-start !important;
+            white-space: pre-wrap !important;
+            line-height: 1.55 !important;
+            background: rgba(16, 22, 41, 0.88) !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease !important;
         }
-        .vl-feat-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 26px -10px var(--vl-c, #8B5CF6);
+        div[data-testid="stElementContainer"]:has(.vl-feat-row-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(1) button {
+            border: 1.5px solid #8B5CF6 !important;
+        }
+        div[data-testid="stElementContainer"]:has(.vl-feat-row-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(1) button:hover {
+            transform: translateY(-3px) !important;
+            box-shadow: 0 12px 26px -10px #8B5CF6 !important;
+        }
+        div[data-testid="stElementContainer"]:has(.vl-feat-row-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) button {
+            border: 1.5px solid #22D3EE !important;
+        }
+        div[data-testid="stElementContainer"]:has(.vl-feat-row-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) button:hover {
+            transform: translateY(-3px) !important;
+            box-shadow: 0 12px 26px -10px #22D3EE !important;
+        }
+        div[data-testid="stElementContainer"]:has(.vl-feat-row-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button {
+            border: 1.5px solid #FBBF24 !important;
+        }
+        div[data-testid="stElementContainer"]:has(.vl-feat-row-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button:hover {
+            transform: translateY(-3px) !important;
+            box-shadow: 0 12px 26px -10px #FBBF24 !important;
         }
         .vl-url-box div[data-baseweb="input"] > div {
             border-radius: 16px !important;
@@ -2707,20 +2730,30 @@ elif section == "Video Learning":
             st.markdown(f'<div class="vl-stat-card"><div style="font-size:0.82rem;opacity:0.78;">🎬 Videos Completed</div><div style="font-size:1.35rem;font-weight:800;color:#8B5CF6;">{len(hist_all)}</div></div>', unsafe_allow_html=True)
 
         if not st.session_state.get("ai_learn_kit"):
+            st.markdown('<div class="vl-feat-row-marker"></div>', unsafe_allow_html=True)
             fc1, fc2, fc3 = st.columns(3, gap="medium")
             with fc1:
-                st.markdown('<div class="vl-feat-card" style="--vl-c:#8B5CF6;"><strong>📝 Smart Notes</strong><br><span style="font-size:0.86rem;opacity:0.82;">Structured headings, definitions, examples &amp; PDF export.</span></div>', unsafe_allow_html=True)
-                if st.button("Open Study Notes →", key="vl_card_notes_btn", use_container_width=True):
+                if st.button(
+                    "📝 Smart Notes\n\nStructured headings, definitions, examples & PDF export.",
+                    key="vl_card_notes_btn",
+                    use_container_width=True,
+                ):
                     st.session_state.active_section = "Study Notes"
                     st.rerun()
             with fc2:
-                st.markdown('<div class="vl-feat-card" style="--vl-c:#22D3EE;"><strong>🧪 AI Quizzes</strong><br><span style="font-size:0.86rem;opacity:0.82;">Instant MCQs with explanations, scoring &amp; XP rewards.</span></div>', unsafe_allow_html=True)
-                if st.button("Open QuizVerse →", key="vl_card_quiz_btn", use_container_width=True):
+                if st.button(
+                    "🧪 AI Quizzes\n\nInstant MCQs with explanations, scoring & XP rewards.",
+                    key="vl_card_quiz_btn",
+                    use_container_width=True,
+                ):
                     st.session_state.active_section = "QuizVerse"
                     st.rerun()
             with fc3:
-                st.markdown('<div class="vl-feat-card" style="--vl-c:#FBBF24;"><strong>🗂️ Flashcards</strong><br><span style="font-size:0.86rem;opacity:0.82;">Flip cards &amp; track Learned vs Needs Revision.</span></div>', unsafe_allow_html=True)
-                if st.button("Load Sample Lecture →", key="vl_card_sample_btn", use_container_width=True):
+                if st.button(
+                    "🗂️ Flashcards\n\nFlip cards & track Learned vs Needs Revision. (Tap for sample)",
+                    key="vl_card_sample_btn",
+                    use_container_width=True,
+                ):
                     st.session_state.ai_learn_url = "https://www.youtube.com/watch?v=rfscVS0vtbw"
                     st.rerun()
 
