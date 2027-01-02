@@ -10,6 +10,7 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 import achievements_engine as ach
+import ai_video_learn as avl
 import avatar_studio as av
 import security_backend as sec
 import translations as i18n
@@ -2456,12 +2457,317 @@ if section == "Overview":
         st.markdown("#### Leaderboards")
         _render_leaderboards()
 
-# --- 2. Video Learning ---
+# --- 2. Video Learning (Eduverse AI Learn) ---
 elif section == "Video Learning":
+    user_em = st.session_state.user_email.strip().lower()
     st.markdown(
-        '<div class="edu-card" style="min-height: 260px;"></div>',
+        """
+        <div class="edu-card" style="margin-bottom:0.85rem;">
+            <span class="edu-badge">✨ Eduverse AI Learn</span>
+            <h2 style="margin:0.45rem 0 0.25rem 0;">Turn Any Video Into Your Personal Study Material.</h2>
+            <p style="margin:0;opacity:0.85;">Welcome to Eduverse! Transform the way you learn.</p>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
+
+    vl_ws, vl_notes, vl_quiz, vl_fc, vl_hist = st.tabs([
+        "🎓 AI Video Learning",
+        "📝 My Saved Notes",
+        "🧪 My Quizzes",
+        "🗂️ My Flashcards",
+        "🕘 Learning History",
+    ])
+
+    with vl_ws:
+        u_col, b_col = st.columns([3.2, 1])
+        with u_col:
+            yt_url = st.text_input(
+                "Paste a YouTube Video URL",
+                value=st.session_state.get("ai_learn_url", ""),
+                placeholder="https://www.youtube.com/watch?v=...",
+                key="ai_learn_url_input",
+            )
+        with b_col:
+            st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
+            start_btn = st.button("🚀 Start Learning", type="primary", use_container_width=True, key="ai_learn_start")
+
+        manual_tx = st.text_area(
+            "Optional: Paste lecture transcript (only if the video has captions disabled)",
+            height=90,
+            key="ai_learn_manual_tx",
+            placeholder="Paste transcript text here if YouTube captions are unavailable...",
+        )
+
+        if start_btn:
+            vid = avl.extract_youtube_id(yt_url)
+            if not vid:
+                st.error("Invalid YouTube URL. Please paste a valid `youtube.com` or `youtu.be` link.")
+            else:
+                st.session_state.ai_learn_url = yt_url
+                with st.spinner("Fetching video details and captions..."):
+                    meta = avl.fetch_video_metadata(vid)
+                    segs, tx_err = avl.fetch_youtube_transcript(vid)
+
+                if not segs and manual_tx.strip():
+                    segs = [{"start": 0.0, "text": manual_tx.strip()}]
+                    tx_err = ""
+
+                st.session_state.ai_learn_meta = meta
+                st.session_state.ai_learn_segs = segs or []
+                st.session_state.ai_learn_start_sec = 0
+
+                if not segs:
+                    st.session_state.ai_learn_kit = None
+                    st.error(tx_err)
+                else:
+                    full_tx = " ".join(s["text"] for s in segs)
+                    gem_key = _get_secret("GEMINI_API_KEY") or ""
+                    oai_key = _get_secret("OPENAI_API_KEY") or ""
+                    with st.spinner("Generating AI Summary, Smart Notes, Questions, Quiz & Flashcards..."):
+                        kit, ai_err = avl.generate_study_kit_with_ai(meta["title"], full_tx, gem_key, oai_key)
+                    if ai_err or not kit:
+                        st.session_state.ai_learn_kit = None
+                        st.warning(ai_err)
+                    else:
+                        st.session_state.ai_learn_kit = kit
+                        st.session_state.ai_fc_idx = 0
+                        st.session_state.ai_fc_flipped = False
+                        avl.save_video_history(user_em, meta, segs, kit)
+                        _evaluate_achievements("lesson", f"AI Learn: {meta['title']}", 40)
+                        st.success("Study materials generated and saved to your Learning History (+40 XP)!")
+
+        meta = st.session_state.get("ai_learn_meta")
+        segs = st.session_state.get("ai_learn_segs") or []
+        kit = st.session_state.get("ai_learn_kit")
+
+        if meta:
+            m_left, m_right = st.columns([1.4, 1])
+            with m_left:
+                st.video(meta["url"], start_time=int(st.session_state.get("ai_learn_start_sec", 0)))
+            with m_right:
+                st.image(meta["thumbnail"], width=220)
+                st.markdown(f"**{meta['title']}**")
+                st.caption(f"Channel: {meta['channel']} · Video ID: `{meta['video_id']}`")
+
+        if kit:
+            t_sum, t_not, t_imp, t_q, t_fc, t_tr = st.tabs([
+                "✨ A. AI Summary",
+                "📝 B. Smart Notes",
+                "❓ C. Important Questions",
+                "🧪 D. AI Quiz",
+                "🗂️ E. Flashcards",
+                "📜 F. Transcript",
+            ])
+
+            with t_sum:
+                st.markdown("##### Short Summary")
+                st.info(kit.get("short_summary", ""))
+                st.markdown("##### Detailed Summary")
+                st.write(kit.get("detailed_summary", ""))
+                if kit.get("simple_explanations"):
+                    st.markdown("##### Simple Concept Explanations")
+                    for item in kit["simple_explanations"]:
+                        st.markdown(f"- **{item.get('concept', '')}:** {item.get('explanation', '')}")
+                if kit.get("key_topics"):
+                    st.markdown("**Key Topics:** " + " · ".join(f"`{t}`" for t in kit["key_topics"]))
+                c_s1, c_s2 = st.columns(2)
+                with c_s1:
+                    if st.button("💾 Save Summary to My Notes", key="ai_save_sum", use_container_width=True):
+                        avl.save_user_note(user_em, meta["video_id"], f"Summary: {meta['title']}", kit.get("detailed_summary", ""))
+                        st.toast("✅ Summary saved!")
+                with c_s2:
+                    st.download_button(
+                        "⬇️ Download Summary PDF",
+                        avl.build_simple_pdf(f"Summary - {meta['title']}", kit.get("detailed_summary", "")),
+                        file_name=f"{meta['video_id']}_summary.pdf",
+                        mime="application/pdf",
+                        use_container_width=True,
+                    )
+
+            with t_not:
+                edited_notes = st.text_area(
+                    "Edit Smart Notes (Markdown)",
+                    value=st.session_state.get("ai_notes_editor", kit.get("smart_notes", "")),
+                    height=260,
+                    key="ai_notes_editor_box",
+                )
+                n1, n2, n3 = st.columns(3)
+                with n1:
+                    if st.button("💾 Save Notes", key="ai_save_notes_btn", type="primary", use_container_width=True):
+                        avl.save_user_note(user_em, meta["video_id"], meta["title"], edited_notes)
+                        st.success("Notes saved to My Saved Notes!")
+                with n2:
+                    st.download_button(
+                        "⬇️ Download PDF",
+                        avl.build_simple_pdf(meta["title"], edited_notes),
+                        file_name=f"{meta['video_id']}_notes.pdf",
+                        mime="application/pdf",
+                        use_container_width=True,
+                    )
+                with n3:
+                    st.download_button(
+                        "📋 Download .md",
+                        edited_notes,
+                        file_name=f"{meta['video_id']}_notes.md",
+                        mime="text/markdown",
+                        use_container_width=True,
+                    )
+
+            with t_imp:
+                for idx_q, q in enumerate(kit.get("important_questions", []), 1):
+                    with st.expander(f"{idx_q}. [{q.get('type', 'Question')} · {q.get('topic', 'Topic')}] {q.get('question', '')}"):
+                        st.markdown(f"**Answer:** {q.get('answer', '')}")
+                        if q.get("explanation"):
+                            st.caption(f"Explanation: {q['explanation']}")
+
+            with t_q:
+                quiz_items = kit.get("quiz", [])
+                if not quiz_items:
+                    st.info("No quiz questions available.")
+                else:
+                    if not st.session_state.get("ai_quiz_submitted"):
+                        answers = []
+                        for qi, qobj in enumerate(quiz_items):
+                            st.markdown(f"**Q{qi+1}. {qobj.get('question', '')}**")
+                            opts = qobj.get("options", [])
+                            choice = st.radio("Select an option", opts, key=f"ai_qz_{meta['video_id']}_{qi}", label_visibility="collapsed")
+                            answers.append(opts.index(choice) if choice in opts else 0)
+                        if st.button("Submit Quiz", key="ai_qz_submit", type="primary", use_container_width=True):
+                            st.session_state.ai_quiz_answers = answers
+                            st.session_state.ai_quiz_submitted = True
+                            correct = sum(1 for i, qobj in enumerate(quiz_items) if answers[i] == int(qobj.get("answer_index", 0)))
+                            st.session_state.quiz_history.append({"topic": meta["title"][:32], "score": f"{correct}/{len(quiz_items)}", "xp": correct * 25})
+                            _evaluate_achievements("quiz", f"AI Quiz: {meta['title'][:30]}", max(15, correct * 25))
+                            st.rerun()
+                    else:
+                        user_ans = st.session_state.get("ai_quiz_answers", [])
+                        correct = sum(1 for i, qobj in enumerate(quiz_items) if i < len(user_ans) and user_ans[i] == int(qobj.get("answer_index", 0)))
+                        st.success(f"Score: **{correct} / {len(quiz_items)}**")
+                        for qi, qobj in enumerate(quiz_items):
+                            opts = qobj.get("options", [])
+                            ci = int(qobj.get("answer_index", 0))
+                            ui = user_ans[qi] if qi < len(user_ans) else -1
+                            if ui == ci:
+                                st.markdown(f"✅ **Q{qi+1}:** {opts[ci] if ci < len(opts) else ''}")
+                            else:
+                                st.error(f"❌ **Q{qi+1}:** Correct answer is **{opts[ci] if ci < len(opts) else ''}**. {qobj.get('explanation', '')}")
+                        if st.button("🔄 Retake Quiz", key="ai_qz_retake", use_container_width=True):
+                            st.session_state.ai_quiz_submitted = False
+                            st.rerun()
+
+            with t_fc:
+                cards = kit.get("flashcards", [])
+                if cards:
+                    fc_idx = min(st.session_state.get("ai_fc_idx", 0), len(cards) - 1)
+                    fc_states = avl.get_flashcard_states(user_em, meta["video_id"])
+                    cur_status = fc_states.get(fc_idx, "Unmarked")
+                    card = cards[fc_idx]
+                    flipped = st.session_state.get("ai_fc_flipped", False)
+                    st.caption(f"Card {fc_idx + 1} of {len(cards)} · Status: **{cur_status}**")
+                    st.markdown(
+                        f'<div class="edu-card" style="text-align:center;padding:1.6rem;">'
+                        f'<div style="font-size:0.75rem;opacity:0.75;text-transform:uppercase;">{"Answer" if flipped else "Question"}</div>'
+                        f'<div style="font-size:1.1rem;font-weight:700;margin-top:0.5rem;">{card["answer"] if flipped else card["question"]}</div>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+                    f1, f2, f3, f4, f5 = st.columns(5)
+                    with f1:
+                        if st.button("⬅️ Prev", key="fc_prev", disabled=fc_idx == 0, use_container_width=True):
+                            st.session_state.ai_fc_idx = max(0, fc_idx - 1)
+                            st.session_state.ai_fc_flipped = False
+                            st.rerun()
+                    with f2:
+                        if st.button("🔄 Flip", key="fc_flip", type="primary", use_container_width=True):
+                            st.session_state.ai_fc_flipped = not flipped
+                            st.rerun()
+                    with f3:
+                        if st.button("Next ➡️", key="fc_next", disabled=fc_idx >= len(cards) - 1, use_container_width=True):
+                            st.session_state.ai_fc_idx = min(len(cards) - 1, fc_idx + 1)
+                            st.session_state.ai_fc_flipped = False
+                            st.rerun()
+                    with f4:
+                        if st.button("✅ Learned", key="fc_learned", use_container_width=True):
+                            avl.set_flashcard_status(user_em, meta["video_id"], fc_idx, "Learned")
+                            st.rerun()
+                    with f5:
+                        if st.button("🔁 Revise", key="fc_revise", use_container_width=True):
+                            avl.set_flashcard_status(user_em, meta["video_id"], fc_idx, "Needs Revision")
+                            st.rerun()
+
+            with t_tr:
+                tx_q = st.text_input("Search transcript", key="ai_tx_search", placeholder="Search keywords...")
+                for idx_s, seg in enumerate(segs):
+                    if tx_q.strip() and tx_q.strip().lower() not in seg["text"].lower():
+                        continue
+                    ts_lbl = avl.format_timestamp(seg["start"])
+                    c_ts, c_tx = st.columns([0.8, 5])
+                    with c_ts:
+                        if st.button(ts_lbl, key=f"tx_jump_{idx_s}", use_container_width=True):
+                            st.session_state.ai_learn_start_sec = int(seg["start"])
+                            st.rerun()
+                    with c_tx:
+                        st.write(seg["text"])
+
+    with vl_notes:
+        saved_notes = avl.list_user_notes(user_em)
+        if not saved_notes:
+            st.info("No saved notes yet. Generate notes from a YouTube video and click **Save Notes**.")
+        else:
+            for sn in saved_notes:
+                with st.expander(f"📝 {sn['title']} ({time.strftime('%Y-%m-%d %H:%M', time.localtime(sn['updated_at']))})"):
+                    st.markdown(sn["content"])
+                    st.download_button(
+                        "⬇️ Download PDF",
+                        avl.build_simple_pdf(sn["title"], sn["content"]),
+                        file_name=f"notes_{sn['id']}.pdf",
+                        mime="application/pdf",
+                        key=f"dl_sn_{sn['id']}",
+                    )
+
+    with vl_quiz:
+        if not st.session_state.quiz_history:
+            st.info("No quizzes completed yet.")
+        else:
+            for qh in reversed(st.session_state.quiz_history):
+                st.markdown(f"• **{qh['topic']}** — Score: `{qh['score']}` (+{qh['xp']} XP)")
+
+    with vl_fc:
+        hist_rows = avl.list_video_history(user_em)
+        if not hist_rows:
+            st.info("Process a video first to build your Flashcards deck.")
+        else:
+            latest = hist_rows[0]
+            kit_l = json.loads(latest["study_kit_json"])
+            states_l = avl.get_flashcard_states(user_em, latest["video_id"])
+            st.markdown(f"**Deck:** {latest['title']}")
+            for ci, c in enumerate(kit_l.get("flashcards", [])):
+                st.markdown(f"- **Q:** {c['question']} → **A:** {c['answer']} (`{states_l.get(ci, 'Unmarked')}`)")
+
+    with vl_hist:
+        hist_rows = avl.list_video_history(user_em)
+        if not hist_rows:
+            st.info("No videos processed yet.")
+        else:
+            for hr in hist_rows:
+                c_hi, c_hb = st.columns([3.5, 1])
+                with c_hi:
+                    st.markdown(f"🎬 **{hr['title']}** — {hr['channel']} (`{time.strftime('%Y-%m-%d %H:%M', time.localtime(hr['created_at']))}`)")
+                with c_hb:
+                    if st.button("Open", key=f"open_hist_{hr['id']}", use_container_width=True):
+                        st.session_state.ai_learn_url = hr["url"]
+                        st.session_state.ai_learn_meta = {
+                            "video_id": hr["video_id"],
+                            "url": hr["url"],
+                            "title": hr["title"],
+                            "channel": hr["channel"],
+                            "thumbnail": hr["thumbnail"],
+                        }
+                        st.session_state.ai_learn_segs = json.loads(hr["transcript_json"])
+                        st.session_state.ai_learn_kit = json.loads(hr["study_kit_json"])
+                        st.session_state.ai_quiz_submitted = False
+                        st.rerun()
 
 # --- 3. Study Notes ---
 elif section == "Study Notes":
