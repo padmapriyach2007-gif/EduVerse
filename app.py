@@ -2877,16 +2877,14 @@ elif section == "Video Learning":
                         st.success("Study materials generated from uploaded transcript!")
                         st.rerun()
 
-        if start_btn or st.session_state.pop("ai_retry_start", False):
+        if start_btn:
             src = avl.detect_video_source(yt_url)
             if not src:
                 st.error("Invalid video URL. Please enter a full `https://` link from YouTube, Vimeo, Dailymotion, Facebook, a direct `.mp4`/`.webm` file, or a public lecture page.")
             else:
                 st.session_state.ai_learn_url = yt_url
-                with st.status(f"🤖 Study buddy is reading your {src['platform']} video...", expanded=True) as status_box:
-                    st.write(f"1. Detected **{src['platform']}** ({src['source_type']})")
+                with st.spinner(f"Processing {src['platform']} video..."):
                     meta = avl.fetch_source_metadata(src)
-                    st.write("2. Extracting accessible transcript / captions...")
                     segs, method_used, tx_err = avl.process_universal_video(src, meta, openai_key=oai_key, gemini_key=gem_key)
 
                     if not segs and uploaded_tx_file is not None:
@@ -2906,25 +2904,15 @@ elif section == "Video Learning":
 
                     if not segs:
                         st.session_state.ai_learn_kit = None
-                        status_box.update(label="Captions unavailable", state="error")
-                        st.error(tx_err)
-                        if st.button("🔄 Retry Extraction", key="ai_retry_btn"):
-                            st.session_state.ai_retry_start = True
-                            st.rerun()
+                        st.info(tx_err)
                     else:
-                        st.write("3. Generating AI Summary, Smart Notes, Questions, Quiz & Flashcards...")
                         full_tx = " ".join(s["text"] for s in segs)
                         kit, ai_err = avl.generate_study_kit_with_ai(meta["title"], full_tx, gem_key, oai_key)
                         if ai_err or not kit:
                             st.session_state.ai_learn_kit = None
-                            status_box.update(label="AI generation paused", state="error")
                             st.warning(ai_err)
-                            if st.button("🔄 Retry AI Generation", key="ai_retry_ai_btn"):
-                                st.session_state.ai_retry_start = True
-                                st.rerun()
                         else:
                             _finalize_study_kit(meta, segs, kit, method_used)
-                            status_box.update(label=f"Ready via {method_used}!", state="complete")
                             st.success(f"Study materials ready via {method_used}!")
                             st.rerun()
 
