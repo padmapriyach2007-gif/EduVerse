@@ -2477,32 +2477,35 @@ elif section == "Video Learning":
             background-size: 160% 160%;
             animation: vlGlowShift 12s ease infinite;
             border: 1.5px solid rgba(139, 92, 246, 0.38);
-            border-radius: 16px;
-            padding: 1.25rem 1.5rem;
-            margin-bottom: 0.85rem;
+            border-radius: 18px;
+            padding: 1.6rem 1.85rem;
+            margin-bottom: 1.35rem;
             box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
         }
         .vl-headline {
             font-family: 'Poppins', sans-serif;
-            font-size: 1.75rem;
+            font-size: 1.85rem;
             font-weight: 800;
-            line-height: 1.2;
-            margin: 0.35rem 0 0.5rem 0;
+            line-height: 1.24;
+            margin: 0.55rem 0 0.65rem 0;
             background: linear-gradient(90deg, #8B5CF6, #22D3EE, #FBBF24);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-        .vl-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 0.5rem; }
+        .vl-steps { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 0.85rem; }
         .vl-chip {
-            padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+            padding: 5px 13px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
             background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(34, 211, 238, 0.38);
         }
         /* Pill-style tabs */
+        div[data-testid="stTabs"] [role="tablist"] {
+            gap: 8px !important;
+            margin-bottom: 1rem !important;
+        }
         div[data-testid="stTabs"] button[data-baseweb="tab"] {
             border-radius: 999px !important;
-            padding: 7px 16px !important;
-            margin-right: 6px !important;
-            border: 1px solid rgba(139, 92, 246, 0.25) !important;
+            padding: 8px 18px !important;
+            border: 1px solid rgba(139, 92, 246, 0.28) !important;
             transition: all 0.2s ease !important;
         }
         div[data-testid="stTabs"] button[data-baseweb="tab"][aria-selected="true"] {
@@ -2510,11 +2513,18 @@ elif section == "Video Learning":
             border-color: #22D3EE !important;
             box-shadow: 0 0 14px rgba(34, 211, 238, 0.25) !important;
         }
-        /* Feature cards */
+        /* Progress strip cards & Feature cards */
+        .vl-stat-card {
+            border-radius: 16px; padding: 1rem 1.25rem;
+            background: rgba(16, 22, 41, 0.78);
+            border: 1px solid rgba(139, 92, 246, 0.25);
+            margin: 0.75rem 0 1rem 0;
+        }
         .vl-feat-card {
-            border-radius: 16px; padding: 1rem 1.15rem;
+            border-radius: 16px; padding: 1.25rem 1.35rem; min-height: 118px;
             background: rgba(16, 22, 41, 0.85);
             border: 1.5px solid var(--vl-c, #8B5CF6);
+            margin-bottom: 0.5rem;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         .vl-feat-card:hover {
@@ -2523,11 +2533,25 @@ elif section == "Video Learning":
         }
         .vl-url-box div[data-baseweb="input"] > div {
             border-radius: 16px !important;
-            min-height: 52px !important;
+            min-height: 54px !important;
         }
         .vl-url-box div[data-baseweb="input"]:focus-within > div {
             border-color: #22D3EE !important;
             box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.25), 0 0 22px rgba(139, 92, 246, 0.28) !important;
+        }
+        .vl-start-marker + div button[kind="primary"],
+        div[data-testid="stElementContainer"]:has(.vl-start-marker) + div[data-testid="stElementContainer"] button {
+            background: linear-gradient(135deg, #8B5CF6 0%, #22D3EE 100%) !important;
+            color: #FFFFFF !important;
+            font-weight: 800 !important;
+            border: none !important;
+            border-radius: 16px !important;
+            min-height: 54px !important;
+            transition: transform 0.18s ease, box-shadow 0.2s ease !important;
+        }
+        div[data-testid="stElementContainer"]:has(.vl-start-marker) + div[data-testid="stElementContainer"] button:hover {
+            transform: translateY(-2px) !important;
+            box-shadow: 0 10px 26px rgba(34, 211, 238, 0.35) !important;
         }
         @media (prefers-reduced-motion: reduce) {
             .vl-hero { animation: none !important; }
@@ -2582,7 +2606,7 @@ elif section == "Video Learning":
                 key="ai_learn_url_input",
             )
         with b_col:
-            st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
+            st.markdown("<div class='vl-start-marker' style='height:28px;'></div>", unsafe_allow_html=True)
             start_btn = st.button("🚀 Start Learning", type="primary", use_container_width=True, key="ai_learn_start")
         st.markdown("</div>", unsafe_allow_html=True)
 
@@ -2664,20 +2688,33 @@ elif section == "Video Learning":
                             status_box.update(label=f"Ready via {method_used} (+40 XP)!", state="complete")
                             st.success(f"Study materials ready via {method_used} (+40 XP)!")
 
-        # Progress strip + 3 colorful feature cards below input
-        p_cols = st.columns(3)
-        p_cols[0].metric("🔥 Study Streak", f"{st.session_state.streak} Days")
-        p_cols[1].metric("⚡ Total XP", f"{st.session_state.xp:,} XP")
-        p_cols[2].metric("🎬 Videos Completed", len(hist_all))
+        # Spacious Progress strip + 3 interactive feature cards below input
+        st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+        p_cols = st.columns(3, gap="medium")
+        with p_cols[0]:
+            st.markdown(f'<div class="vl-stat-card"><div style="font-size:0.82rem;opacity:0.78;">🔥 Study Streak</div><div style="font-size:1.35rem;font-weight:800;color:#FBBF24;">{st.session_state.streak} Days</div></div>', unsafe_allow_html=True)
+        with p_cols[1]:
+            st.markdown(f'<div class="vl-stat-card"><div style="font-size:0.82rem;opacity:0.78;">⚡ Total XP</div><div style="font-size:1.35rem;font-weight:800;color:#22D3EE;">{st.session_state.xp:,} XP</div></div>', unsafe_allow_html=True)
+        with p_cols[2]:
+            st.markdown(f'<div class="vl-stat-card"><div style="font-size:0.82rem;opacity:0.78;">🎬 Videos Completed</div><div style="font-size:1.35rem;font-weight:800;color:#8B5CF6;">{len(hist_all)}</div></div>', unsafe_allow_html=True)
 
         if not st.session_state.get("ai_learn_kit"):
             fc1, fc2, fc3 = st.columns(3, gap="medium")
             with fc1:
-                st.markdown('<div class="vl-feat-card" style="--vl-c:#8B5CF6;"><strong>📝 Smart Notes</strong><br><span style="font-size:0.84rem;opacity:0.82;">Structured headings, definitions, examples &amp; PDF export.</span></div>', unsafe_allow_html=True)
+                st.markdown('<div class="vl-feat-card" style="--vl-c:#8B5CF6;"><strong>📝 Smart Notes</strong><br><span style="font-size:0.86rem;opacity:0.82;">Structured headings, definitions, examples &amp; PDF export.</span></div>', unsafe_allow_html=True)
+                if st.button("Open Study Notes →", key="vl_card_notes_btn", use_container_width=True):
+                    st.session_state.active_section = "Study Notes"
+                    st.rerun()
             with fc2:
-                st.markdown('<div class="vl-feat-card" style="--vl-c:#22D3EE;"><strong>🧪 AI Quizzes</strong><br><span style="font-size:0.84rem;opacity:0.82;">Instant MCQs with explanations, scoring &amp; XP rewards.</span></div>', unsafe_allow_html=True)
+                st.markdown('<div class="vl-feat-card" style="--vl-c:#22D3EE;"><strong>🧪 AI Quizzes</strong><br><span style="font-size:0.86rem;opacity:0.82;">Instant MCQs with explanations, scoring &amp; XP rewards.</span></div>', unsafe_allow_html=True)
+                if st.button("Open QuizVerse →", key="vl_card_quiz_btn", use_container_width=True):
+                    st.session_state.active_section = "QuizVerse"
+                    st.rerun()
             with fc3:
-                st.markdown('<div class="vl-feat-card" style="--vl-c:#FBBF24;"><strong>🗂️ Flashcards</strong><br><span style="font-size:0.84rem;opacity:0.82;">Flip cards &amp; track Learned vs Needs Revision.</span></div>', unsafe_allow_html=True)
+                st.markdown('<div class="vl-feat-card" style="--vl-c:#FBBF24;"><strong>🗂️ Flashcards</strong><br><span style="font-size:0.86rem;opacity:0.82;">Flip cards &amp; track Learned vs Needs Revision.</span></div>', unsafe_allow_html=True)
+                if st.button("Load Sample Lecture →", key="vl_card_sample_btn", use_container_width=True):
+                    st.session_state.ai_learn_url = "https://www.youtube.com/watch?v=rfscVS0vtbw"
+                    st.rerun()
 
         meta = st.session_state.get("ai_learn_meta")
         segs = st.session_state.get("ai_learn_segs") or []
