@@ -8,7 +8,6 @@ from urllib.parse import urlencode
 
 import requests
 import streamlit as st
-import streamlit.components.v1 as components
 import achievements_engine as ach
 import ai_video_learn as avl
 import avatar_studio as av
@@ -1679,7 +1678,7 @@ def _render_study_buddy_3d(buddy: str, mood: str, speech: str, glb_url: str = ""
     </body>
     </html>
     """
-    components.html(html, height=174, scrolling=False)
+    st.components.v1.html(html, height=174, scrolling=False)
 
 
 # --- Authentication View ---
