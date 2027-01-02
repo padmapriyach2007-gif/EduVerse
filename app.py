@@ -2428,15 +2428,14 @@ def _render_leaderboards():
                     st.markdown(f"• **{v['period_type']} ({v['period_key']})** — {v['medal_earned']} at `{v['xp_at_victory']:,} XP`")
 
 
-# --- Global Traveling 3D Study Partner (displays on every tab with user's selected character) ---
+# --- Global Traveling 3D Study Partner (roams across the entire app with user's selected character) ---
 if section not in ("Video Learning", "Logout"):
-    _, _global_buddy_col = st.columns([2.1, 1])
-    with _global_buddy_col:
-        video_study_partner(
-            buddy_id=st.session_state.get("quest_buddy", "lumi"),
-            section_name=section,
-            key="edu_vsp_global",
-        )
+    video_study_partner(
+        buddy_id=st.session_state.get("quest_buddy", "lumi"),
+        section_name=section,
+        roaming=True,
+        key="edu_vsp_global",
+    )
 
 # --- 1. Overview ---
 if section == "Overview":

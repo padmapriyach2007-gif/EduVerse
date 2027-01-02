@@ -17,6 +17,7 @@ def video_study_partner(
     glb_url: str = "",
     buddy_id: str = "lumi",
     section_name: str = "Video Learning",
+    roaming: bool = False,
     key: str | None = None,
 ) -> dict | None:
     """Unified 3D Study Partner (with Japanese Hachimaki study band, arms/legs, GLB support) & YouTube IFrame API player."""
@@ -32,6 +33,7 @@ def video_study_partner(
         glbUrl=glb_url,
         buddyId=buddy_id,
         sectionName=section_name,
+        roaming=bool(roaming),
         default=None,
         key=key,
     )

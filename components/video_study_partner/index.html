@@ -50,18 +50,20 @@
     }
     .bubble {
       flex: 1;
-      min-width: 200px;
-      padding: 8px 14px;
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      padding: 6px 11px;
       border-radius: 14px;
       background: rgba(17, 24, 39, 0.92);
       border: 1px solid rgba(34, 211, 238, 0.45);
       color: #F8FAFC;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
-      line-height: 1.4;
+      line-height: 1.35;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
     }
-    .ctrl-btns { display: flex; gap: 6px; shrink: 0; }
+    .ctrl-btns { display: flex; gap: 6px; flex-shrink: 0; }
     .mini-btn {
       background: #171D33;
       border: 1px solid rgba(139, 92, 246, 0.45);
@@ -131,8 +133,9 @@
 
       let muted = false;
       let hiddenBuddy = false;
+      let isHovering = false;
       let lastSpeech = "";
-      let currentProps = { videoUrl: "", platform: "", sourceType: "", embedUrl: "", videoId: "", startSec: 0, hasValidLink: false, isProcessing: false, glbUrl: "" };
+      let currentProps = { videoUrl: "", platform: "", sourceType: "", embedUrl: "", videoId: "", startSec: 0, hasValidLink: false, isProcessing: false, glbUrl: "", roaming: false };
       let currentAnim = "wave";
       let animUntil = performance.now() + 2600;
       let isWatching = false;
@@ -142,6 +145,82 @@
       let dragYaw = 0, isDragging = false, lastDragX = 0;
       let walkX = -0.65;
       let walkDir = 1;
+      const ROAM_W = 250;
+      const ROAM_H = 182;
+
+      function getRoamState() {
+        try {
+          const pWin = window.parent;
+          if (!pWin.__eduBuddyPos) {
+            const pw = pWin.innerWidth || 1200;
+            const ph = pWin.innerHeight || 800;
+            pWin.__eduBuddyPos = {
+              x: Math.max(24, pw - ROAM_W - 32),
+              y: Math.max(80, ph - ROAM_H - 28),
+              vx: -1.15,
+              vy: -0.45
+            };
+          }
+          return pWin.__eduBuddyPos;
+        } catch (e) {
+          return { x: 40, y: 400, vx: 1.0, vy: 0.3 };
+        }
+      }
+
+      function applyRoamingLayout() {
+        try {
+          const frame = window.frameElement;
+          if (!frame) return;
+          if (!currentProps.roaming) {
+            frame.style.position = "";
+            frame.style.left = "";
+            frame.style.top = "";
+            frame.style.zIndex = "";
+            frame.style.width = "";
+            if (frame.parentElement) {
+              frame.parentElement.style.height = "";
+              frame.parentElement.style.minHeight = "";
+              frame.parentElement.style.margin = "";
+              frame.parentElement.style.padding = "";
+              frame.parentElement.style.overflow = "";
+            }
+            return;
+          }
+          if (frame.parentElement) {
+            frame.parentElement.style.height = "0px";
+            frame.parentElement.style.minHeight = "0px";
+            frame.parentElement.style.margin = "0px";
+            frame.parentElement.style.padding = "0px";
+            frame.parentElement.style.overflow = "visible";
+          }
+          const pw = window.parent.innerWidth || 1200;
+          const ph = window.parent.innerHeight || 800;
+          frame.style.position = "fixed";
+          frame.style.zIndex = "99999";
+          frame.style.border = "none";
+          frame.style.background = "transparent";
+          frame.style.pointerEvents = "auto";
+          if (hiddenBuddy) {
+            frame.style.width = "128px";
+            frame.style.height = "44px";
+            frame.style.left = Math.max(12, pw - 144) + "px";
+            frame.style.top = Math.max(12, ph - 58) + "px";
+          } else {
+            const wrapEl = document.querySelector(".wrap");
+            const h = Math.max(165, Math.min(220, Math.ceil((wrapEl ? wrapEl.getBoundingClientRect().height : ROAM_H)) + 6));
+            const st = getRoamState();
+            st.x = Math.max(12, Math.min(pw - ROAM_W - 12, st.x));
+            st.y = Math.max(68, Math.min(ph - h - 12, st.y));
+            frame.style.width = ROAM_W + "px";
+            frame.style.height = h + "px";
+            frame.style.left = Math.round(st.x) + "px";
+            frame.style.top = Math.round(st.y) + "px";
+          }
+        } catch (e) {}
+      }
+
+      buddyStrip.addEventListener("pointerenter", () => { isHovering = true; });
+      buddyStrip.addEventListener("pointerleave", () => { isHovering = false; });
       const MOTIVATIONS = [
         "Hachimaki on! Let's focus and crush this study session!",
         "One focused 25-minute sprint beats 3 distracted hours. Let's start!",
@@ -157,6 +236,7 @@
         const wrapEl = document.querySelector(".wrap");
         const h = wrapEl ? wrapEl.getBoundingClientRect().height : document.documentElement.scrollHeight;
         sendMsg("streamlit:setFrameHeight", { height: Math.ceil(h) + 4 });
+        applyRoamingLayout();
       }
 
       function say(text) {
@@ -175,9 +255,11 @@
 
       hideBtn.addEventListener("click", () => {
         hiddenBuddy = !hiddenBuddy;
-        hideBtn.textContent = hiddenBuddy ? "✨ Show Buddy" : "👁️ Hide";
+        hideBtn.textContent = hiddenBuddy ? "✨ Show" : "👁️ Hide";
         hideBtn.setAttribute("aria-pressed", String(hiddenBuddy));
         stageWrap.style.display = hiddenBuddy ? "none" : "block";
+        bubble.style.display = hiddenBuddy && currentProps.roaming ? "none" : "";
+        muteBtn.style.display = hiddenBuddy && currentProps.roaming ? "none" : "";
         buddyStrip.classList.toggle("hidden-mode", hiddenBuddy);
         setHeight();
       });
@@ -412,8 +494,34 @@
             say(choices[Math.floor(Math.random() * choices.length)]);
           }
 
-          // Walk smoothly within view bounds [-0.75, 0.75] so buddy never clips
-          if (currentAnim === "walk" || (!isWatching && !currentProps.isProcessing && now > animUntil && !reduceMotion)) {
+          // Walk smoothly across the entire app viewport when roaming, or within view bounds otherwise
+          if (currentProps.roaming && !hiddenBuddy && !reduceMotion && !isHovering && !isDragging) {
+            try {
+              const frame = window.frameElement;
+              if (frame) {
+                const pw = window.parent.innerWidth || 1200;
+                const ph = window.parent.innerHeight || 800;
+                const fh = parseInt(frame.style.height || ROAM_H, 10) || ROAM_H;
+                const st = getRoamState();
+                st.x += st.vx;
+                st.y += st.vy;
+                if (st.x <= 12) { st.x = 12; st.vx = Math.abs(st.vx); }
+                if (st.x >= pw - ROAM_W - 12) { st.x = Math.max(12, pw - ROAM_W - 12); st.vx = -Math.abs(st.vx); }
+                if (st.y <= 68) { st.y = 68; st.vy = Math.abs(st.vy); }
+                if (st.y >= ph - fh - 12) { st.y = Math.max(68, ph - fh - 12); st.vy = -Math.abs(st.vy); }
+                frame.style.left = Math.round(st.x) + "px";
+                frame.style.top = Math.round(st.y) + "px";
+                walkDir = st.vx >= 0 ? 1 : -1;
+              }
+            } catch (e) {}
+            root.position.x += (0 - root.position.x) * 0.1;
+            const targetTurn = walkDir > 0 ? 0.42 : -0.42;
+            root.rotation.y += (targetTurn + dragYaw - root.rotation.y) * 0.08;
+            legL.rotation.x = Math.sin(t * 7) * 0.45;
+            legR.rotation.x = -Math.sin(t * 7) * 0.45;
+            armL.rotation.x = -Math.sin(t * 7) * 0.35;
+            armR.rotation.x = Math.sin(t * 7) * 0.35;
+          } else if (!currentProps.roaming && (currentAnim === "walk" || (!isWatching && !currentProps.isProcessing && now > animUntil && !reduceMotion))) {
             walkX += 0.008 * walkDir;
             if (walkX > 0.75) walkDir = -1;
             if (walkX < -0.75) walkDir = 1;
