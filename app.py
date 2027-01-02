@@ -2428,15 +2428,6 @@ def _render_leaderboards():
                     st.markdown(f"• **{v['period_type']} ({v['period_key']})** — {v['medal_earned']} at `{v['xp_at_victory']:,} XP`")
 
 
-# --- Global Traveling 3D Study Partner (roams across the entire app with user's selected character) ---
-if section not in ("Video Learning", "Logout"):
-    video_study_partner(
-        buddy_id=st.session_state.get("quest_buddy", "lumi"),
-        section_name=section,
-        roaming=True,
-        key="edu_vsp_global",
-    )
-
 # --- 1. Overview ---
 if section == "Overview":
     lvl_info = ach.get_level_info(st.session_state.xp)
@@ -2648,42 +2639,23 @@ elif section == "Video Learning":
         unsafe_allow_html=True,
     )
 
-    h_left, h_right = st.columns([1.85, 1], gap="medium")
-    with h_left:
-        st.markdown(
-            """
-            <div class="vl-hero" style="margin-bottom:0;">
-                <span class="edu-badge">✨ Eduverse AI Learn</span>
-                <div class="vl-headline">Turn Any Video Into Your Personal Study Material.</div>
-                <p style="margin:0;opacity:0.88;font-size:0.95rem;">Welcome to Eduverse! Transform the way you learn.</p>
-                <div class="vl-steps">
-                    <span class="vl-chip">1. Paste link</span>
-                    <span class="vl-chip">→</span>
-                    <span class="vl-chip">2. AI processes</span>
-                    <span class="vl-chip">→</span>
-                    <span class="vl-chip">3. Learn &amp; quiz</span>
-                </div>
+    st.markdown(
+        """
+        <div class="vl-hero" style="margin-bottom:14px;">
+            <span class="edu-badge">✨ Eduverse AI Learn</span>
+            <div class="vl-headline">Turn Any Video Into Your Personal Study Material.</div>
+            <p style="margin:0;opacity:0.88;font-size:0.95rem;">Welcome to Eduverse! Transform the way you learn.</p>
+            <div class="vl-steps">
+                <span class="vl-chip">1. Paste link</span>
+                <span class="vl-chip">→</span>
+                <span class="vl-chip">2. AI processes</span>
+                <span class="vl-chip">→</span>
+                <span class="vl-chip">3. Learn &amp; quiz</span>
             </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with h_right:
-        cur_url_val = st.session_state.get("ai_learn_url_input", "")
-        has_valid_preview = bool(avl.detect_video_source(cur_url_val))
-        active_meta = st.session_state.get("ai_learn_meta") or {}
-        video_study_partner(
-            video_url=active_meta.get("url", ""),
-            platform=active_meta.get("platform", ""),
-            source_type=active_meta.get("source_type", ""),
-            embed_url=active_meta.get("embed_url") or "",
-            video_id=active_meta.get("video_id", ""),
-            start_sec=int(st.session_state.get("ai_learn_start_sec", 0)),
-            has_valid_link=has_valid_preview,
-            is_processing=False,
-            buddy_id=st.session_state.get("quest_buddy", "lumi"),
-            section_name="Video Learning",
-            key="edu_vsp_main",
-        )
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     if "vl_active_tab" not in st.session_state:
         st.session_state.vl_active_tab = "AI Video Learning"
@@ -3027,12 +2999,21 @@ elif section == "Video Learning":
         method_used = st.session_state.get("ai_learn_method", "")
 
         if meta:
-            m_info1, m_info2 = st.columns([1, 2.4])
+            m_info1, m_info2 = st.columns([1.3, 1.7], gap="medium")
             with m_info1:
-                if meta.get("thumbnail"):
-                    st.image(meta["thumbnail"], width=200)
+                v_url = meta.get("url", "")
+                v_embed = meta.get("embed_url") or ""
+                v_start = int(st.session_state.get("ai_learn_start_sec", 0))
+                if meta.get("platform") == "YouTube" and v_url:
+                    st.video(v_url, start_time=v_start)
+                elif meta.get("source_type") == "direct" and (v_embed or v_url):
+                    st.video(v_embed or v_url, start_time=v_start)
+                elif v_embed:
+                    st.components.v1.iframe(v_embed, height=260)
+                elif meta.get("thumbnail"):
+                    st.image(meta["thumbnail"], use_container_width=True)
             with m_info2:
-                st.markdown(f"**{meta['title']}**")
+                st.markdown(f"### {meta['title']}")
                 st.caption(f"Platform: **{meta.get('platform', 'Web')}** · Channel: {meta.get('channel', 'Creator')}")
                 if method_used:
                     st.caption(f"Processing: `{method_used}`")
