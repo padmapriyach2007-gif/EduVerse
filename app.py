@@ -2712,6 +2712,49 @@ elif section == "Video Learning":
 
     cur_vl_tab = st.session_state.vl_active_tab
 
+    def _copy_to_clipboard_btn(text_to_copy: str, btn_label: str, uid: str) -> None:
+        safe_js = json.dumps(text_to_copy or "")
+        st.components.v1.html(
+            f"""
+            <button id="cp_{uid}" style="width:100%;padding:8px 12px;border-radius:10px;border:1px solid rgba(155,123,255,0.45);
+            background:#171D33;color:#F8FAFC;font-weight:700;font-size:13px;cursor:pointer;">{btn_label}</button>
+            <script>
+            document.getElementById("cp_{uid}").addEventListener("click", function() {{
+                const b = this;
+                navigator.clipboard.writeText({safe_js}).then(function() {{
+                    b.textContent = "✅ Copied!";
+                    setTimeout(function() {{ b.textContent = {json.dumps(btn_label)}; }}, 1800);
+                }});
+            }});
+            </script>
+            """,
+            height=42,
+        )
+
+    def _finalize_study_kit(meta: dict, segs: list[dict], kit: dict, method_used: str) -> None:
+        st.session_state.ai_learn_meta = meta
+        st.session_state.ai_learn_method = method_used
+        st.session_state.ai_learn_segs = segs
+        st.session_state.ai_learn_start_sec = 0
+        st.session_state.ai_learn_kit = kit
+        st.session_state.ai_notes_editor = kit.get("smart_notes", "")
+        st.session_state.ai_fc_idx = 0
+        st.session_state.ai_fc_flipped = False
+        st.session_state.ai_fc_order = list(range(len(kit.get("flashcards", []))))
+        st.session_state.ai_quiz_submitted = False
+        st.session_state.ai_quiz_q_idx = 0
+        st.session_state.ai_quiz_ans_map = {}
+
+        avl.save_video_history(user_em, meta, segs, kit)
+        if kit.get("quiz"):
+            qid = avl.save_quiz(user_em, meta["video_id"], f"Quiz: {meta['title'][:60]}", meta["title"], kit["quiz"])
+            st.session_state.ai_active_quiz_id = qid
+        if kit.get("flashcards"):
+            avl.save_flashcard_collection(user_em, meta["video_id"], meta["title"], kit["flashcards"])
+
+        if avl.claim_xp_once(user_em, f"video_{meta['video_id']}", 40):
+            _evaluate_achievements("lesson", f"AI Learn: {meta['title']}", 40)
+
     if cur_vl_tab == "AI Video Learning":
         st.markdown('<div class="vl-url-box">', unsafe_allow_html=True)
         u_col, b_col = st.columns([3.2, 1])
@@ -2729,15 +2772,17 @@ elif section == "Video Learning":
 
         # Live thumbnail preview as soon as a valid link is pasted
         live_src = avl.detect_video_source(yt_url)
-        if live_src and not st.session_state.get("ai_learn_kit"):
+        if yt_url.strip() and not live_src:
+            st.warning("Please enter a valid `http://` or `https://` video URL (YouTube, Vimeo, Dailymotion, Facebook, MP4/WebM, or public lecture page).")
+        elif live_src and not st.session_state.get("ai_learn_kit"):
             live_meta = avl.fetch_source_metadata(live_src)
-            if live_meta.get("thumbnail"):
-                pv1, pv2 = st.columns([0.8, 2.6])
-                with pv1:
+            pv1, pv2 = st.columns([0.8, 2.6])
+            with pv1:
+                if live_meta.get("thumbnail"):
                     st.image(live_meta["thumbnail"], width=170)
-                with pv2:
-                    st.markdown(f"**{live_meta['title']}**")
-                    st.caption(f"Detected: **{live_meta['platform']}** · Ready to analyze!")
+            with pv2:
+                st.markdown(f"**{live_meta['title']}**")
+                st.caption(f"Detected: **{live_meta['platform']}** ({live_meta['source_type']}) · Ready to analyze!")
 
         # Open Transcript Cards (No dropdowns: Cartoon Folder + Cartoon Notepad)
         up_col, txt_col = st.columns(2, gap="medium")
@@ -2750,7 +2795,7 @@ elif section == "Video Learning":
                     '<circle cx="24" cy="30" r="2.6" fill="#FFF"/><circle cx="36" cy="30" r="2.6" fill="#FFF"/>'
                     '<path d="M26 37 Q30 41 34 37" stroke="#FFF" stroke-width="2" fill="none" stroke-linecap="round"/>'
                     '</svg>'
-                    '<div><strong>Drop Transcript File</strong><br><span style="font-size:0.8rem;opacity:0.8;">Supports TXT, SRT, or VTT files</span></div>'
+                    '<div><strong>Drop Transcript File</strong><br><span style="font-size:0.8rem;opacity:0.8;">Supports TXT, SRT, or VTT files (max 200MB)</span></div>'
                     '</div>',
                     unsafe_allow_html=True,
                 )
@@ -2760,6 +2805,12 @@ elif section == "Video Learning":
                     key="ai_learn_tx_file",
                     label_visibility="collapsed",
                 )
+                if uploaded_tx_file is not None:
+                    f_kb = max(0.1, len(uploaded_tx_file.getvalue()) / 1024.0)
+                    st.caption(f"📄 `{uploaded_tx_file.name}` ({f_kb:.1f} KB)")
+                    gen_file_btn = st.button("✨ Generate Study Materials from File", key="ai_gen_from_file", type="primary", use_container_width=True)
+                else:
+                    gen_file_btn = False
         with txt_col:
             with st.container(border=True):
                 st.markdown(
@@ -2781,15 +2832,80 @@ elif section == "Video Learning":
                     placeholder="Paste transcript text here...",
                     label_visibility="collapsed",
                 )
+                tx_chars = len(manual_tx.strip())
+                st.caption(f"{tx_chars:,} characters")
+                pt_c1, pt_c2 = st.columns([1, 2])
+                with pt_c1:
+                    if st.button("🧹 Clear", key="ai_clear_manual_tx", use_container_width=True, disabled=tx_chars == 0):
+                        st.session_state.ai_learn_manual_tx = ""
+                        st.rerun()
+                with pt_c2:
+                    gen_paste_btn = st.button("✨ Generate Study Materials", key="ai_gen_from_paste", type="primary", use_container_width=True)
 
-        if start_btn:
+        gem_key = _get_secret("GEMINI_API_KEY") or ""
+        oai_key = _get_secret("OPENAI_API_KEY") or ""
+
+        if gen_file_btn and uploaded_tx_file is not None:
+            raw_file_txt = uploaded_tx_file.getvalue().decode("utf-8", errors="ignore")
+            segs = avl.parse_vtt_srt(raw_file_txt)
+            if not segs:
+                st.error("The uploaded file appears empty or could not be parsed.")
+            else:
+                src_meta = avl.fetch_source_metadata(live_src) if live_src else {
+                    "video_id": f"file_{abs(hash(uploaded_tx_file.name + raw_file_txt[:100])) % 10**9}",
+                    "url": yt_url.strip() or "",
+                    "platform": "Transcript Upload",
+                    "source_type": "transcript",
+                    "embed_url": None,
+                    "title": Path(uploaded_tx_file.name).stem.replace("_", " ").title(),
+                    "channel": uploaded_tx_file.name,
+                    "thumbnail": "",
+                }
+                with st.status("🤖 Generating study materials from uploaded transcript...", expanded=True) as status_box:
+                    full_tx = " ".join(s["text"] for s in segs)
+                    kit, ai_err = avl.generate_study_kit_with_ai(src_meta["title"], full_tx, gem_key, oai_key)
+                    if ai_err or not kit:
+                        status_box.update(label="AI generation paused", state="error")
+                        st.warning(ai_err)
+                    else:
+                        _finalize_study_kit(src_meta, segs, kit, f"Method 4: Uploaded {uploaded_tx_file.name}")
+                        status_box.update(label="Study materials ready!", state="complete")
+                        st.success("Study materials generated from uploaded transcript!")
+                        st.rerun()
+
+        if gen_paste_btn:
+            if not manual_tx.strip():
+                st.warning("Please paste transcript text before clicking Generate Study Materials.")
+            else:
+                segs = avl.parse_vtt_srt(manual_tx.strip())
+                src_meta = avl.fetch_source_metadata(live_src) if live_src else {
+                    "video_id": f"manual_{abs(hash(manual_tx.strip()[:120])) % 10**9}",
+                    "url": yt_url.strip() or "",
+                    "platform": "Manual Transcript",
+                    "source_type": "transcript",
+                    "embed_url": None,
+                    "title": f"Study Session ({time.strftime('%b %d, %H:%M')})",
+                    "channel": "Pasted Transcript",
+                    "thumbnail": "",
+                }
+                with st.status("🤖 Generating study materials from pasted transcript...", expanded=True) as status_box:
+                    full_tx = " ".join(s["text"] for s in segs)
+                    kit, ai_err = avl.generate_study_kit_with_ai(src_meta["title"], full_tx, gem_key, oai_key)
+                    if ai_err or not kit:
+                        status_box.update(label="AI generation paused", state="error")
+                        st.warning(ai_err)
+                    else:
+                        _finalize_study_kit(src_meta, segs, kit, "Method 4: Pasted Transcript")
+                        status_box.update(label="Study materials ready!", state="complete")
+                        st.success("Study materials generated from pasted transcript!")
+                        st.rerun()
+
+        if start_btn or st.session_state.pop("ai_retry_start", False):
             src = avl.detect_video_source(yt_url)
             if not src:
                 st.error("Invalid video URL. Please enter a full `https://` link from YouTube, Vimeo, Dailymotion, Facebook, a direct `.mp4`/`.webm` file, or a public lecture page.")
             else:
                 st.session_state.ai_learn_url = yt_url
-                gem_key = _get_secret("GEMINI_API_KEY") or ""
-                oai_key = _get_secret("OPENAI_API_KEY") or ""
                 with st.status(f"🤖 Study buddy is reading your {src['platform']} video...", expanded=True) as status_box:
                     st.write(f"1. Detected **{src['platform']}** ({src['source_type']})")
                     meta = avl.fetch_source_metadata(src)
@@ -2815,6 +2931,9 @@ elif section == "Video Learning":
                         st.session_state.ai_learn_kit = None
                         status_box.update(label="Captions unavailable", state="error")
                         st.error(tx_err)
+                        if st.button("🔄 Retry Extraction", key="ai_retry_btn"):
+                            st.session_state.ai_retry_start = True
+                            st.rerun()
                     else:
                         st.write("3. Generating AI Summary, Smart Notes, Questions, Quiz & Flashcards...")
                         full_tx = " ".join(s["text"] for s in segs)
@@ -2823,14 +2942,13 @@ elif section == "Video Learning":
                             st.session_state.ai_learn_kit = None
                             status_box.update(label="AI generation paused", state="error")
                             st.warning(ai_err)
+                            if st.button("🔄 Retry AI Generation", key="ai_retry_ai_btn"):
+                                st.session_state.ai_retry_start = True
+                                st.rerun()
                         else:
-                            st.session_state.ai_learn_kit = kit
-                            st.session_state.ai_fc_idx = 0
-                            st.session_state.ai_fc_flipped = False
-                            avl.save_video_history(user_em, meta, segs, kit)
-                            _evaluate_achievements("lesson", f"AI Learn: {meta['title']}", 40)
-                            status_box.update(label=f"Ready via {method_used} (+40 XP)!", state="complete")
-                            st.success(f"Study materials ready via {method_used} (+40 XP)!")
+                            _finalize_study_kit(meta, segs, kit, method_used)
+                            status_box.update(label=f"Ready via {method_used}!", state="complete")
+                            st.success(f"Study materials ready via {method_used}!")
 
         # Fun Cartoon Progress Strip
         st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
@@ -2934,11 +3052,11 @@ elif section == "Video Learning":
                         st.markdown(f"- **{item.get('concept', '')}:** {item.get('explanation', '')}")
                 if kit.get("key_topics"):
                     st.markdown("**Key Topics:** " + " · ".join(f"`{t}`" for t in kit["key_topics"]))
-                c_s1, c_s2 = st.columns(2)
+                c_s1, c_s2, c_s3 = st.columns(3)
                 with c_s1:
                     if st.button("💾 Save Summary to My Notes", key="ai_save_sum", use_container_width=True):
                         avl.save_user_note(user_em, meta["video_id"], f"Summary: {meta['title']}", kit.get("detailed_summary", ""))
-                        st.toast("✅ Summary saved!")
+                        st.toast("✅ Summary saved to My Saved Notes!")
                 with c_s2:
                     st.download_button(
                         "⬇️ Download Summary PDF",
@@ -2947,30 +3065,56 @@ elif section == "Video Learning":
                         mime="application/pdf",
                         use_container_width=True,
                     )
+                with c_s3:
+                    _copy_to_clipboard_btn(kit.get("detailed_summary", ""), "📋 Copy Summary", "sum_copy")
 
             with t_not:
+                note_search = st.text_input("Search inside notes", key="ai_note_search", placeholder="Filter headings, definitions, or keywords...")
                 edited_notes = st.text_area(
-                    "Edit Smart Notes (Markdown)",
+                    "Edit Smart Notes (Markdown — auto-saved when you click Save)",
                     value=st.session_state.get("ai_notes_editor", kit.get("smart_notes", "")),
                     height=260,
                     key="ai_notes_editor_box",
                 )
-                n1, n2, n3 = st.columns(3)
+                if note_search.strip():
+                    matches = [ln for ln in edited_notes.splitlines() if note_search.strip().lower() in ln.lower()]
+                    if matches:
+                        st.info("\n\n".join(matches[:12]))
+                    else:
+                        st.caption("No matching lines in notes.")
+                n1, n2, n3, n4, n5 = st.columns(5)
                 with n1:
                     if st.button("💾 Save Notes", key="ai_save_notes_btn", type="primary", use_container_width=True):
-                        avl.save_user_note(user_em, meta["video_id"], meta["title"], edited_notes)
+                        st.session_state.ai_notes_editor = edited_notes
+                        kit["smart_notes"] = edited_notes
+                        avl.upsert_video_note(user_em, meta["video_id"], meta["title"], edited_notes)
+                        if avl.claim_xp_once(user_em, f"note_{meta['video_id']}", 15):
+                            _evaluate_achievements("lesson", f"Saved Notes: {meta['title'][:28]}", 15)
                         st.success("Notes saved to My Saved Notes!")
                 with n2:
+                    if st.button("🔄 Regenerate", key="ai_regen_notes_btn", use_container_width=True):
+                        full_tx = " ".join(s["text"] for s in segs)
+                        new_n, r_err = avl.regenerate_notes_with_ai(meta["title"], full_tx, gem_key, oai_key)
+                        if r_err or not new_n:
+                            st.warning(r_err or "Could not regenerate notes.")
+                        else:
+                            kit["smart_notes"] = new_n
+                            st.session_state.ai_notes_editor = new_n
+                            st.success("Notes regenerated!")
+                            st.rerun()
+                with n3:
+                    _copy_to_clipboard_btn(edited_notes, "📋 Copy", "notes_copy")
+                with n4:
                     st.download_button(
-                        "⬇️ Download PDF",
+                        "⬇️ PDF",
                         avl.build_simple_pdf(meta["title"], edited_notes),
                         file_name=f"{meta['video_id']}_notes.pdf",
                         mime="application/pdf",
                         use_container_width=True,
                     )
-                with n3:
+                with n5:
                     st.download_button(
-                        "📋 Download .md",
+                        "⬇️ .md",
                         edited_notes,
                         file_name=f"{meta['video_id']}_notes.md",
                         mime="text/markdown",
@@ -2978,70 +3122,150 @@ elif section == "Video Learning":
                     )
 
             with t_imp:
-                for idx_q, q in enumerate(kit.get("important_questions", []), 1):
+                imp_list = kit.get("important_questions", [])
+                imp_filter = st.selectbox("Filter by type", ["All", "Short Answer", "Long Answer"], key="ai_imp_filter")
+                for idx_q, q in enumerate(imp_list, 1):
+                    if imp_filter != "All" and q.get("type", "").lower() != imp_filter.lower():
+                        continue
                     with st.expander(f"{idx_q}. [{q.get('type', 'Question')} · {q.get('topic', 'Topic')}] {q.get('question', '')}"):
                         st.markdown(f"**Answer:** {q.get('answer', '')}")
                         if q.get("explanation"):
                             st.caption(f"Explanation: {q['explanation']}")
 
             with t_q:
+                qc1, qc2, qc3 = st.columns([1.2, 1.2, 1.6])
+                with qc1:
+                    q_count_pick = st.selectbox("Question Count", [5, 10, 20], key="ai_qz_count_sel")
+                with qc2:
+                    st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
+                    if st.button("🔄 Generate Questions", key="ai_qz_regen_cnt", use_container_width=True):
+                        full_tx = " ".join(s["text"] for s in segs)
+                        new_qs, q_err = avl.generate_quiz_questions_with_ai(meta["title"], full_tx, q_count_pick, gem_key, oai_key)
+                        if q_err or not new_qs:
+                            st.warning(q_err or "Could not generate questions.")
+                        else:
+                            kit["quiz"] = new_qs
+                            st.session_state.ai_quiz_submitted = False
+                            st.session_state.ai_quiz_q_idx = 0
+                            st.session_state.ai_quiz_ans_map = {}
+                            qid = avl.save_quiz(user_em, meta["video_id"], f"Quiz ({len(new_qs)}Q): {meta['title'][:52]}", meta["title"], new_qs)
+                            st.session_state.ai_active_quiz_id = qid
+                            st.rerun()
+                with qc3:
+                    practice_mode = st.toggle("Practice Mode (instant feedback)", value=False, key="ai_qz_practice_mode")
+
                 quiz_items = kit.get("quiz", [])
                 if not quiz_items:
                     st.info("No quiz questions available.")
                 else:
+                    ans_map = st.session_state.setdefault("ai_quiz_ans_map", {})
+                    q_idx = min(st.session_state.get("ai_quiz_q_idx", 0), len(quiz_items) - 1)
+                    active_qid = st.session_state.get("ai_active_quiz_id", 0)
+
                     if not st.session_state.get("ai_quiz_submitted"):
-                        answers = []
-                        for qi, qobj in enumerate(quiz_items):
-                            st.markdown(f"**Q{qi+1}. {qobj.get('question', '')}**")
-                            opts = qobj.get("options", [])
-                            choice = st.radio("Select an option", opts, key=f"ai_qz_{meta['video_id']}_{qi}", label_visibility="collapsed")
-                            answers.append(opts.index(choice) if choice in opts else 0)
-                        if st.button("Submit Quiz", key="ai_qz_submit", type="primary", use_container_width=True):
-                            st.session_state.ai_quiz_answers = answers
-                            st.session_state.ai_quiz_submitted = True
-                            st.session_state.ai_quiz_confetti = True
-                            correct = sum(1 for i, qobj in enumerate(quiz_items) if answers[i] == int(qobj.get("answer_index", 0)))
-                            st.session_state.quiz_history.append({"topic": meta["title"][:32], "score": f"{correct}/{len(quiz_items)}", "xp": correct * 25})
-                            _evaluate_achievements("quiz", f"AI Quiz: {meta['title'][:30]}", max(15, correct * 25))
-                            st.rerun()
+                        answered_cnt = sum(1 for i in range(len(quiz_items)) if str(i) in ans_map)
+                        st.progress(answered_cnt / len(quiz_items), text=f"Question {q_idx + 1} of {len(quiz_items)} · {answered_cnt} answered")
+
+                        # Question navigation pills
+                        nav_cols = st.columns(min(10, len(quiz_items)))
+                        for ni in range(len(quiz_items)):
+                            with nav_cols[ni % len(nav_cols)]:
+                                lbl = f"✓{ni+1}" if str(ni) in ans_map else str(ni + 1)
+                                if st.button(lbl, key=f"ws_qnav_{ni}", type="primary" if ni == q_idx else "secondary", use_container_width=True):
+                                    st.session_state.ai_quiz_q_idx = ni
+                                    st.rerun()
+
+                        qobj = quiz_items[q_idx]
+                        opts = qobj.get("options", [])
+                        st.markdown(f"#### Q{q_idx + 1}. {qobj.get('question', '')}")
+                        prev_sel = ans_map.get(str(q_idx), None)
+                        choice = st.radio(
+                            "Select an option",
+                            opts,
+                            index=prev_sel if isinstance(prev_sel, int) and 0 <= prev_sel < len(opts) else None,
+                            key=f"ai_qz_{meta['video_id']}_{q_idx}",
+                            label_visibility="collapsed",
+                        )
+                        if choice in opts:
+                            ans_map[str(q_idx)] = opts.index(choice)
+                            if active_qid:
+                                avl.save_quiz_attempt(user_em, active_qid, meta["video_id"], ans_map, q_idx, 0, len(quiz_items), "in_progress")
+                            if practice_mode:
+                                ci = int(qobj.get("answer_index", 0))
+                                if ans_map[str(q_idx)] == ci:
+                                    st.success(f"✅ Correct! {qobj.get('explanation', '')}")
+                                else:
+                                    st.error(f"❌ Incorrect. Correct: **{opts[ci] if ci < len(opts) else ''}**. {qobj.get('explanation', '')}")
+
+                        qb1, qb2, qb3 = st.columns(3)
+                        with qb1:
+                            if st.button("⬅️ Previous", key="ws_qz_prev", disabled=q_idx == 0, use_container_width=True):
+                                st.session_state.ai_quiz_q_idx = max(0, q_idx - 1)
+                                st.rerun()
+                        with qb2:
+                            if st.button("Next ➡️", key="ws_qz_next", disabled=q_idx >= len(quiz_items) - 1, use_container_width=True):
+                                st.session_state.ai_quiz_q_idx = min(len(quiz_items) - 1, q_idx + 1)
+                                st.rerun()
+                        with qb3:
+                            if st.button("✅ Submit Quiz", key="ai_qz_submit", type="primary", use_container_width=True):
+                                correct = sum(1 for i, qo in enumerate(quiz_items) if ans_map.get(str(i), -1) == int(qo.get("answer_index", 0)))
+                                st.session_state.ai_quiz_answers = [ans_map.get(str(i), -1) for i in range(len(quiz_items))]
+                                st.session_state.ai_quiz_submitted = True
+                                st.session_state.ai_quiz_confetti = True
+                                if active_qid:
+                                    avl.save_quiz_attempt(user_em, active_qid, meta["video_id"], ans_map, q_idx, correct, len(quiz_items), "completed")
+                                st.session_state.quiz_history.append({"topic": meta["title"][:32], "score": f"{correct}/{len(quiz_items)}", "xp": correct * 25})
+                                if avl.claim_xp_once(user_em, f"quiz_{meta['video_id']}_{len(quiz_items)}", max(15, correct * 25)):
+                                    _evaluate_achievements("quiz", f"AI Quiz: {meta['title'][:30]}", max(15, correct * 25))
+                                st.rerun()
                     else:
                         if st.session_state.pop("ai_quiz_confetti", False):
                             st.balloons()
                         user_ans = st.session_state.get("ai_quiz_answers", [])
                         correct = sum(1 for i, qobj in enumerate(quiz_items) if i < len(user_ans) and user_ans[i] == int(qobj.get("answer_index", 0)))
-                        st.success(f"Score: **{correct} / {len(quiz_items)}**")
+                        pct = round((correct / len(quiz_items)) * 100, 1) if quiz_items else 0.0
+                        st.success(f"Final Score: **{correct} / {len(quiz_items)} ({pct}%)**")
                         for qi, qobj in enumerate(quiz_items):
                             opts = qobj.get("options", [])
                             ci = int(qobj.get("answer_index", 0))
                             ui = user_ans[qi] if qi < len(user_ans) else -1
                             if ui == ci:
-                                st.markdown(f"✅ **Q{qi+1}:** {opts[ci] if ci < len(opts) else ''}")
+                                st.markdown(f"✅ **Q{qi+1}:** {opts[ci] if ci < len(opts) else ''} — _{qobj.get('explanation', '')}_")
                             else:
                                 st.error(f"❌ **Q{qi+1}:** Correct answer is **{opts[ci] if ci < len(opts) else ''}**. {qobj.get('explanation', '')}")
-                        if st.button("🔄 Retake Quiz", key="ai_qz_retake", use_container_width=True):
+                        if st.button("🔄 Retake Quiz", key="ai_qz_retake", type="primary", use_container_width=True):
                             st.session_state.ai_quiz_submitted = False
+                            st.session_state.ai_quiz_q_idx = 0
+                            st.session_state.ai_quiz_ans_map = {}
                             st.rerun()
 
             with t_fc:
                 cards = kit.get("flashcards", [])
                 if cards:
-                    fc_idx = min(st.session_state.get("ai_fc_idx", 0), len(cards) - 1)
+                    order = st.session_state.get("ai_fc_order") or list(range(len(cards)))
+                    if len(order) != len(cards):
+                        order = list(range(len(cards)))
+                        st.session_state.ai_fc_order = order
+                    fc_pos = min(st.session_state.get("ai_fc_idx", 0), len(order) - 1)
+                    real_idx = order[fc_pos]
                     fc_states = avl.get_flashcard_states(user_em, meta["video_id"])
-                    cur_status = fc_states.get(fc_idx, "Unmarked")
-                    card = cards[fc_idx]
+                    learned_cnt = sum(1 for v in fc_states.values() if v == "Learned")
+                    cur_status = fc_states.get(real_idx, "Unmarked")
+                    card = cards[real_idx]
                     flipped = st.session_state.get("ai_fc_flipped", False)
-                    st.caption(f"Card {fc_idx + 1} of {len(cards)} · Status: **{cur_status}**")
+
+                    st.progress(learned_cnt / len(cards), text=f"Card {fc_pos + 1} of {len(cards)} · Learned: {learned_cnt}/{len(cards)} · Status: {cur_status}")
                     st.markdown(
-                        f'<div class="edu-card" style="text-align:center;padding:1.6rem;">'
-                        f'<div style="font-size:0.75rem;opacity:0.75;text-transform:uppercase;">{"Answer" if flipped else "Question"}</div>'
-                        f'<div style="font-size:1.1rem;font-weight:700;margin-top:0.5rem;">{card["answer"] if flipped else card["question"]}</div>'
+                        f'<div class="edu-card" style="text-align:center;padding:1.8rem;transition:transform 0.35s ease;border:2px solid {"#22D3EE" if flipped else "#8B5CF6"};">'
+                        f'<div style="font-size:0.75rem;opacity:0.75;text-transform:uppercase;letter-spacing:1px;">{"Answer" if flipped else "Question"}</div>'
+                        f'<div style="font-size:1.15rem;font-weight:700;margin-top:0.6rem;">{html_lib.escape(card["answer"] if flipped else card["question"])}</div>'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
-                    f1, f2, f3, f4, f5 = st.columns(5)
+                    f1, f2, f3, f4, f5, f6 = st.columns(6)
                     with f1:
-                        if st.button("⬅️ Prev", key="fc_prev", disabled=fc_idx == 0, use_container_width=True):
-                            st.session_state.ai_fc_idx = max(0, fc_idx - 1)
+                        if st.button("⬅️ Prev", key="fc_prev", disabled=fc_pos == 0, use_container_width=True):
+                            st.session_state.ai_fc_idx = max(0, fc_pos - 1)
                             st.session_state.ai_fc_flipped = False
                             st.rerun()
                     with f2:
@@ -3049,17 +3273,27 @@ elif section == "Video Learning":
                             st.session_state.ai_fc_flipped = not flipped
                             st.rerun()
                     with f3:
-                        if st.button("Next ➡️", key="fc_next", disabled=fc_idx >= len(cards) - 1, use_container_width=True):
-                            st.session_state.ai_fc_idx = min(len(cards) - 1, fc_idx + 1)
+                        if st.button("Next ➡️", key="fc_next", disabled=fc_pos >= len(order) - 1, use_container_width=True):
+                            st.session_state.ai_fc_idx = min(len(order) - 1, fc_pos + 1)
                             st.session_state.ai_fc_flipped = False
                             st.rerun()
                     with f4:
-                        if st.button("✅ Learned", key="fc_learned", use_container_width=True):
-                            avl.set_flashcard_status(user_em, meta["video_id"], fc_idx, "Learned")
+                        if st.button("🔀 Shuffle", key="fc_shuffle", use_container_width=True):
+                            import random as _rnd
+                            _rnd.shuffle(order)
+                            st.session_state.ai_fc_order = order
+                            st.session_state.ai_fc_idx = 0
+                            st.session_state.ai_fc_flipped = False
                             st.rerun()
                     with f5:
+                        if st.button("✅ Learned", key="fc_learned", use_container_width=True):
+                            avl.set_flashcard_status(user_em, meta["video_id"], real_idx, "Learned")
+                            if avl.claim_xp_once(user_em, f"fc_{meta['video_id']}_{real_idx}", 5):
+                                _evaluate_achievements("lesson", f"Mastered Flashcard", 5)
+                            st.rerun()
+                    with f6:
                         if st.button("🔁 Revise", key="fc_revise", use_container_width=True):
-                            avl.set_flashcard_status(user_em, meta["video_id"], fc_idx, "Needs Revision")
+                            avl.set_flashcard_status(user_em, meta["video_id"], real_idx, "Needs Revision")
                             st.rerun()
 
             with t_tr:
@@ -3078,62 +3312,315 @@ elif section == "Video Learning":
 
     elif cur_vl_tab == "My Saved Notes":
         saved_notes = avl.list_user_notes(user_em)
+        ns_c1, ns_c2 = st.columns([2.4, 1.2])
+        with ns_c1:
+            note_q = st.text_input("Search saved notes", key="sn_search_box", placeholder="🔍 Search by title or content...")
+        with ns_c2:
+            note_sort = st.selectbox("Sort by", ["Recently Modified", "Recently Created", "Title A-Z"], key="sn_sort_sel")
+
+        if note_q.strip():
+            ql = note_q.strip().lower()
+            saved_notes = [n for n in saved_notes if ql in n["title"].lower() or ql in n["content"].lower()]
+        if note_sort == "Recently Created":
+            saved_notes = sorted(saved_notes, key=lambda n: n.get("created_at", n["updated_at"]), reverse=True)
+        elif note_sort == "Title A-Z":
+            saved_notes = sorted(saved_notes, key=lambda n: n["title"].lower())
+
         if not saved_notes:
-            st.info("No saved notes yet. Generate notes from a YouTube video and click **Save Notes**.")
+            st.info("No saved notes found. Generate notes from a video or transcript and click **Save Notes**.")
         else:
             for sn in saved_notes:
-                with st.expander(f"📝 {sn['title']} ({time.strftime('%Y-%m-%d %H:%M', time.localtime(sn['updated_at']))})"):
-                    st.markdown(sn["content"])
-                    st.download_button(
-                        "⬇️ Download PDF",
-                        avl.build_simple_pdf(sn["title"], sn["content"]),
-                        file_name=f"notes_{sn['id']}.pdf",
-                        mime="application/pdf",
-                        key=f"dl_sn_{sn['id']}",
-                    )
+                c_at = time.strftime("%Y-%m-%d %H:%M", time.localtime(sn.get("created_at") or sn["updated_at"]))
+                u_at = time.strftime("%Y-%m-%d %H:%M", time.localtime(sn["updated_at"]))
+                with st.expander(f"📝 {sn['title']} · Modified {u_at}"):
+                    st.caption(f"Source ID: `{sn['video_id']}` · Created: {c_at} · Last modified: {u_at}")
+                    new_t = st.text_input("Note Title", value=sn["title"], key=f"sn_title_{sn['id']}")
+                    new_c = st.text_area("Note Content (Markdown)", value=sn["content"], height=200, key=f"sn_body_{sn['id']}")
+                    a1, a2, a3, a4, a5 = st.columns(5)
+                    with a1:
+                        if st.button("💾 Save", key=f"sn_save_{sn['id']}", type="primary", use_container_width=True):
+                            avl.update_user_note(user_em, sn["id"], new_t.strip() or sn["title"], new_c)
+                            st.success("Note updated!")
+                            st.rerun()
+                    with a2:
+                        _copy_to_clipboard_btn(new_c, "📋 Copy", f"sn_{sn['id']}")
+                    with a3:
+                        st.download_button(
+                            "⬇️ PDF",
+                            avl.build_simple_pdf(new_t, new_c),
+                            file_name=f"notes_{sn['id']}.pdf",
+                            mime="application/pdf",
+                            key=f"dl_sn_{sn['id']}",
+                            use_container_width=True,
+                        )
+                    with a4:
+                        st.download_button(
+                            "⬇️ .md",
+                            new_c,
+                            file_name=f"notes_{sn['id']}.md",
+                            mime="text/markdown",
+                            key=f"dl_sn_md_{sn['id']}",
+                            use_container_width=True,
+                        )
+                    with a5:
+                        confirm_del = st.checkbox("Confirm", key=f"sn_del_chk_{sn['id']}")
+                        if st.button("🗑️ Delete", key=f"sn_del_{sn['id']}", disabled=not confirm_del, use_container_width=True):
+                            avl.delete_user_note(user_em, sn["id"])
+                            st.toast("Note deleted.")
+                            st.rerun()
 
     elif cur_vl_tab == "My Quizzes":
-        if not st.session_state.quiz_history:
-            st.info("No quizzes completed yet.")
+        quizzes = avl.list_user_quizzes(user_em)
+        qc_s1, qc_s2 = st.columns([2.4, 1.2])
+        with qc_s1:
+            qz_search = st.text_input("Search quizzes", key="mq_search", placeholder="🔍 Search quiz or video title...")
+        with qc_s2:
+            qz_filter = st.selectbox("Filter", ["All", "In Progress", "Completed"], key="mq_filter")
+
+        active_qid = st.session_state.get("mq_open_quiz_id")
+        if active_qid:
+            chosen = next((q for q in quizzes if q["id"] == active_qid), None)
+            if chosen:
+                if st.button("⬅️ Back to All Quizzes", key="mq_back_btn"):
+                    st.session_state.mq_open_quiz_id = None
+                    st.rerun()
+                q_list = json.loads(chosen["questions_json"])
+                att = avl.get_latest_quiz_attempt(user_em, chosen["id"])
+                if st.session_state.get("mq_review_mode") and att and att["status"] == "completed":
+                    st.success(f"Score: **{att['score']} / {att['total']} ({att['percentage']}%)**")
+                    ans_d = json.loads(att["answers_json"])
+                    for qi, qo in enumerate(q_list):
+                        opts = qo.get("options", [])
+                        ci = int(qo.get("answer_index", 0))
+                        ui = ans_d.get(str(qi), -1) if isinstance(ans_d, dict) else -1
+                        if ui == ci:
+                            st.markdown(f"✅ **Q{qi+1}:** {opts[ci] if ci < len(opts) else ''} — _{qo.get('explanation', '')}_")
+                        else:
+                            st.error(f"❌ **Q{qi+1}:** Correct: **{opts[ci] if ci < len(opts) else ''}**. {qo.get('explanation', '')}")
+                    if st.button("🔄 Retake Quiz", key="mq_retake_now", type="primary"):
+                        st.session_state.mq_review_mode = False
+                        st.session_state.mq_ans_map = {}
+                        st.session_state.mq_q_idx = 0
+                        st.rerun()
+                else:
+                    ans_d = st.session_state.setdefault("mq_ans_map", json.loads(att["answers_json"]) if att and att["status"] == "in_progress" else {})
+                    qi = min(st.session_state.get("mq_q_idx", att["current_idx"] if att and att["status"] == "in_progress" else 0), max(0, len(q_list) - 1))
+                    st.markdown(f"### {chosen['title']}")
+                    st.progress((qi + 1) / max(1, len(q_list)), text=f"Question {qi + 1} of {len(q_list)}")
+                    qo = q_list[qi]
+                    opts = qo.get("options", [])
+                    prev_i = ans_d.get(str(qi))
+                    pick = st.radio(qo.get("question", ""), opts, index=prev_i if isinstance(prev_i, int) and 0 <= prev_i < len(opts) else None, key=f"mq_rad_{chosen['id']}_{qi}")
+                    if pick in opts:
+                        ans_d[str(qi)] = opts.index(pick)
+                        avl.save_quiz_attempt(user_em, chosen["id"], chosen["video_id"], ans_d, qi, 0, len(q_list), "in_progress")
+                    b1, b2, b3 = st.columns(3)
+                    with b1:
+                        if st.button("⬅️ Prev", key="mq_prev", disabled=qi == 0, use_container_width=True):
+                            st.session_state.mq_q_idx = max(0, qi - 1)
+                            st.rerun()
+                    with b2:
+                        if st.button("Next ➡️", key="mq_next", disabled=qi >= len(q_list) - 1, use_container_width=True):
+                            st.session_state.mq_q_idx = min(len(q_list) - 1, qi + 1)
+                            st.rerun()
+                    with b3:
+                        if st.button("✅ Submit Quiz", key="mq_submit", type="primary", use_container_width=True):
+                            score = sum(1 for i, qx in enumerate(q_list) if ans_d.get(str(i), -1) == int(qx.get("answer_index", 0)))
+                            avl.save_quiz_attempt(user_em, chosen["id"], chosen["video_id"], ans_d, qi, score, len(q_list), "completed")
+                            if avl.claim_xp_once(user_em, f"quiz_id_{chosen['id']}", max(15, score * 25)):
+                                _evaluate_achievements("quiz", chosen["title"][:35], max(15, score * 25))
+                            st.session_state.mq_review_mode = True
+                            st.balloons()
+                            st.rerun()
+            else:
+                st.session_state.mq_open_quiz_id = None
+                st.rerun()
         else:
-            for qh in reversed(st.session_state.quiz_history):
-                st.markdown(f"• **{qh['topic']}** — Score: `{qh['score']}` (+{qh['xp']} XP)")
+            if qz_search.strip():
+                ql = qz_search.strip().lower()
+                quizzes = [q for q in quizzes if ql in q["title"].lower() or ql in q["source_title"].lower()]
+            if not quizzes:
+                st.info("No saved quizzes yet. Process a video or transcript to generate an AI Quiz!")
+            else:
+                for qz in quizzes:
+                    q_list = json.loads(qz["questions_json"])
+                    att = avl.get_latest_quiz_attempt(user_em, qz["id"])
+                    status_lbl = "Not Started"
+                    if att:
+                        status_lbl = f"Completed · {att['score']}/{att['total']} ({att['percentage']}%)" if att["status"] == "completed" else "In Progress"
+                    if qz_filter == "In Progress" and (not att or att["status"] != "in_progress"):
+                        continue
+                    if qz_filter == "Completed" and (not att or att["status"] != "completed"):
+                        continue
+                    with st.container(border=True):
+                        c1, c2, c3, c4 = st.columns([2.6, 1, 1, 1])
+                        with c1:
+                            st.markdown(f"**🧪 {qz['title']}**")
+                            st.caption(f"Source: {qz['source_title']} · {len(q_list)} questions · {status_lbl} · {time.strftime('%Y-%m-%d', time.localtime(qz['created_at']))}")
+                        with c2:
+                            btn_txt = "▶️ Resume" if att and att["status"] == "in_progress" else ("🔄 Retake" if att else "▶️ Start")
+                            if st.button(btn_txt, key=f"mq_go_{qz['id']}", type="primary", use_container_width=True):
+                                st.session_state.mq_open_quiz_id = qz["id"]
+                                st.session_state.mq_review_mode = False
+                                st.session_state.mq_ans_map = json.loads(att["answers_json"]) if att and att["status"] == "in_progress" else {}
+                                st.session_state.mq_q_idx = att["current_idx"] if att and att["status"] == "in_progress" else 0
+                                st.rerun()
+                        with c3:
+                            if att and att["status"] == "completed":
+                                if st.button("📊 Review", key=f"mq_rev_{qz['id']}", use_container_width=True):
+                                    st.session_state.mq_open_quiz_id = qz["id"]
+                                    st.session_state.mq_review_mode = True
+                                    st.rerun()
+                        with c4:
+                            if st.button("🗑️ Delete", key=f"mq_del_{qz['id']}", use_container_width=True):
+                                avl.delete_quiz(user_em, qz["id"])
+                                st.toast("Quiz deleted.")
+                                st.rerun()
 
     elif cur_vl_tab == "My Flashcards":
-        hist_rows = avl.list_video_history(user_em)
-        if not hist_rows:
-            st.info("Process a video first to build your Flashcards deck.")
+        decks = avl.list_flashcard_collections(user_em)
+        fc_search = st.text_input("Search flashcard collections", key="mfc_search", placeholder="🔍 Search by video or topic...")
+        if fc_search.strip():
+            fl = fc_search.strip().lower()
+            decks = [d for d in decks if fl in d["title"].lower()]
+
+        active_vid = st.session_state.get("mfc_open_vid")
+        if active_vid:
+            deck = next((d for d in decks if d["video_id"] == active_vid), None)
+            if deck:
+                if st.button("⬅️ Back to All Collections", key="mfc_back"):
+                    st.session_state.mfc_open_vid = None
+                    st.rerun()
+                cards = json.loads(deck["cards_json"])
+                order = st.session_state.get("mfc_order") or list(range(len(cards)))
+                if len(order) != len(cards):
+                    order = list(range(len(cards)))
+                    st.session_state.mfc_order = order
+                pos = min(st.session_state.get("mfc_idx", 0), max(0, len(order) - 1))
+                real_i = order[pos]
+                states = avl.get_flashcard_states(user_em, deck["video_id"])
+                learned_n = sum(1 for v in states.values() if v == "Learned")
+                st.markdown(f"### 🗂️ {deck['title']}")
+                st.progress(learned_n / max(1, len(cards)), text=f"Card {pos + 1} of {len(cards)} · Learned: {learned_n}/{len(cards)} · Status: {states.get(real_i, 'Unmarked')}")
+                flipped = st.session_state.get("mfc_flipped", False)
+                card = cards[real_i]
+                st.markdown(
+                    f'<div class="edu-card" style="text-align:center;padding:2rem;border:2px solid {"#22D3EE" if flipped else "#FBBF24"};">'
+                    f'<div style="font-size:0.78rem;opacity:0.75;text-transform:uppercase;">{"Answer" if flipped else "Question"}</div>'
+                    f'<div style="font-size:1.2rem;font-weight:700;margin-top:0.6rem;">{html_lib.escape(card["answer"] if flipped else card["question"])}</div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+                b1, b2, b3, b4, b5, b6 = st.columns(6)
+                with b1:
+                    if st.button("⬅️ Prev", key="mfc_prev", disabled=pos == 0, use_container_width=True):
+                        st.session_state.mfc_idx = max(0, pos - 1)
+                        st.session_state.mfc_flipped = False
+                        st.rerun()
+                with b2:
+                    if st.button("🔄 Flip", key="mfc_flip", type="primary", use_container_width=True):
+                        st.session_state.mfc_flipped = not flipped
+                        st.rerun()
+                with b3:
+                    if st.button("Next ➡️", key="mfc_next", disabled=pos >= len(order) - 1, use_container_width=True):
+                        st.session_state.mfc_idx = min(len(order) - 1, pos + 1)
+                        st.session_state.mfc_flipped = False
+                        st.rerun()
+                with b4:
+                    if st.button("🔀 Shuffle", key="mfc_shuf", use_container_width=True):
+                        import random as _rnd
+                        _rnd.shuffle(order)
+                        st.session_state.mfc_order = order
+                        st.session_state.mfc_idx = 0
+                        st.session_state.mfc_flipped = False
+                        st.rerun()
+                with b5:
+                    if st.button("✅ Learned", key="mfc_learn", use_container_width=True):
+                        avl.set_flashcard_status(user_em, deck["video_id"], real_i, "Learned")
+                        st.rerun()
+                with b6:
+                    if st.button("🔁 Revise", key="mfc_rev", use_container_width=True):
+                        avl.set_flashcard_status(user_em, deck["video_id"], real_i, "Needs Revision")
+                        st.rerun()
+            else:
+                st.session_state.mfc_open_vid = None
+                st.rerun()
+        elif not decks:
+            st.info("No flashcard collections yet. Process a video or transcript to build your first deck!")
         else:
-            latest = hist_rows[0]
-            kit_l = json.loads(latest["study_kit_json"])
-            states_l = avl.get_flashcard_states(user_em, latest["video_id"])
-            st.markdown(f"**Deck:** {latest['title']}")
-            for ci, c in enumerate(kit_l.get("flashcards", [])):
-                st.markdown(f"- **Q:** {c['question']} → **A:** {c['answer']} (`{states_l.get(ci, 'Unmarked')}`)")
+            for dk in decks:
+                cards = json.loads(dk["cards_json"])
+                states = avl.get_flashcard_states(user_em, dk["video_id"])
+                learned_n = sum(1 for v in states.values() if v == "Learned")
+                with st.container(border=True):
+                    c1, c2, c3 = st.columns([3, 1, 1])
+                    with c1:
+                        st.markdown(f"**🗂️ {dk['title']}**")
+                        st.caption(f"{len(cards)} cards · {learned_n}/{len(cards)} Learned · Created {time.strftime('%Y-%m-%d', time.localtime(dk['created_at']))}")
+                    with c2:
+                        if st.button("📂 Open Deck", key=f"mfc_open_{dk['video_id']}", type="primary", use_container_width=True):
+                            st.session_state.mfc_open_vid = dk["video_id"]
+                            st.session_state.mfc_idx = 0
+                            st.session_state.mfc_flipped = False
+                            st.session_state.mfc_order = list(range(len(cards)))
+                            st.rerun()
+                    with c3:
+                        if st.button("🗑️ Delete", key=f"mfc_del_{dk['video_id']}", use_container_width=True):
+                            avl.delete_flashcard_collection(user_em, dk["video_id"])
+                            st.toast("Collection deleted.")
+                            st.rerun()
 
     elif cur_vl_tab == "Learning History":
         hist_rows = avl.list_video_history(user_em)
+        lh1, lh2 = st.columns([2.4, 1.2])
+        with lh1:
+            lh_q = st.text_input("Search learning history", key="lh_search", placeholder="🔍 Search by video title or channel...")
+        with lh2:
+            plats = ["All"] + sorted({r.get("platform", "Web") for r in hist_rows if r.get("platform")})
+            lh_plat = st.selectbox("Platform", plats, key="lh_plat")
+
+        if lh_q.strip():
+            ql = lh_q.strip().lower()
+            hist_rows = [r for r in hist_rows if ql in r["title"].lower() or ql in r["channel"].lower()]
+        if lh_plat != "All":
+            hist_rows = [r for r in hist_rows if r.get("platform", "Web") == lh_plat]
+
         if not hist_rows:
             st.info("No videos yet. Paste your first link!")
         else:
             for hr in hist_rows:
-                c_hi, c_hb = st.columns([3.5, 1])
-                with c_hi:
-                    st.markdown(f"🎬 **{hr['title']}** — {hr['channel']} (`{time.strftime('%Y-%m-%d %H:%M', time.localtime(hr['created_at']))}`)")
-                with c_hb:
-                    if st.button("Open", key=f"open_hist_{hr['id']}", use_container_width=True):
-                        st.session_state.ai_learn_url = hr["url"]
-                        st.session_state.ai_learn_meta = {
-                            "video_id": hr["video_id"],
-                            "url": hr["url"],
-                            "title": hr["title"],
-                            "channel": hr["channel"],
-                            "thumbnail": hr["thumbnail"],
-                        }
-                        st.session_state.ai_learn_segs = json.loads(hr["transcript_json"])
-                        st.session_state.ai_learn_kit = json.loads(hr["study_kit_json"])
-                        st.session_state.ai_quiz_submitted = False
-                        st.rerun()
+                with st.container(border=True):
+                    c_th, c_hi, c_hb, c_hd = st.columns([0.8, 2.7, 1, 0.9])
+                    with c_th:
+                        if hr.get("thumbnail"):
+                            st.image(hr["thumbnail"], width=110)
+                    with c_hi:
+                        st.markdown(f"🎬 **{hr['title']}**")
+                        st.caption(f"{hr.get('platform', 'Web')} · {hr['channel']} · {time.strftime('%Y-%m-%d %H:%M', time.localtime(hr['created_at']))}")
+                        st.caption("Available: ✨ Summary · 📝 Notes · 🧪 Quiz · 🗂️ Flashcards · 📜 Transcript")
+                    with c_hb:
+                        if st.button("📂 Reopen", key=f"open_hist_{hr['id']}", type="primary", use_container_width=True):
+                            st.session_state.ai_learn_url = hr["url"]
+                            st.session_state.ai_learn_meta = {
+                                "video_id": hr["video_id"],
+                                "url": hr["url"],
+                                "title": hr["title"],
+                                "channel": hr["channel"],
+                                "thumbnail": hr["thumbnail"],
+                                "platform": hr.get("platform", "Web"),
+                                "source_type": hr.get("source_type", "webpage"),
+                            }
+                            st.session_state.ai_learn_segs = json.loads(hr["transcript_json"])
+                            st.session_state.ai_learn_kit = json.loads(hr["study_kit_json"])
+                            st.session_state.ai_notes_editor = st.session_state.ai_learn_kit.get("smart_notes", "")
+                            st.session_state.ai_quiz_submitted = False
+                            st.session_state.vl_active_tab = "AI Video Learning"
+                            st.rerun()
+                    with c_hd:
+                        if st.button("🗑️ Delete", key=f"del_hist_{hr['id']}", use_container_width=True):
+                            avl.delete_video_history(user_em, hr["id"])
+                            st.toast("History entry deleted.")
+                            st.rerun()
 
 # --- 3. Study Notes ---
 elif section == "Study Notes":

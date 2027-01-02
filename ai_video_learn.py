@@ -35,6 +35,8 @@ def init_ai_learn_db() -> None:
                 title TEXT NOT NULL,
                 channel TEXT NOT NULL,
                 thumbnail TEXT NOT NULL,
+                platform TEXT NOT NULL DEFAULT 'Web',
+                source_type TEXT NOT NULL DEFAULT 'webpage',
                 transcript_json TEXT NOT NULL,
                 study_kit_json TEXT NOT NULL,
                 created_at REAL NOT NULL
@@ -45,6 +47,7 @@ def init_ai_learn_db() -> None:
                 video_id TEXT NOT NULL,
                 title TEXT NOT NULL,
                 content TEXT NOT NULL,
+                created_at REAL NOT NULL DEFAULT 0,
                 updated_at REAL NOT NULL
             );
             CREATE TABLE IF NOT EXISTS ai_flashcard_states (
@@ -54,8 +57,57 @@ def init_ai_learn_db() -> None:
                 status TEXT NOT NULL,
                 PRIMARY KEY (user_email, video_id, card_idx)
             );
+            CREATE TABLE IF NOT EXISTS ai_quizzes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT NOT NULL,
+                video_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                source_title TEXT NOT NULL,
+                questions_json TEXT NOT NULL,
+                created_at REAL NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS ai_quiz_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT NOT NULL,
+                quiz_id INTEGER NOT NULL,
+                video_id TEXT NOT NULL,
+                answers_json TEXT NOT NULL,
+                current_idx INTEGER NOT NULL DEFAULT 0,
+                score INTEGER NOT NULL DEFAULT 0,
+                total INTEGER NOT NULL DEFAULT 0,
+                percentage REAL NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'in_progress',
+                updated_at REAL NOT NULL,
+                completed_at REAL NOT NULL DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS ai_flashcard_collections (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT NOT NULL,
+                video_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                cards_json TEXT NOT NULL,
+                created_at REAL NOT NULL,
+                UNIQUE (user_email, video_id)
+            );
+            CREATE TABLE IF NOT EXISTS ai_xp_awards (
+                user_email TEXT NOT NULL,
+                award_key TEXT NOT NULL,
+                xp INTEGER NOT NULL,
+                awarded_at REAL NOT NULL,
+                PRIMARY KEY (user_email, award_key)
+            );
             """
         )
+        # Safe migrations for existing databases
+        hist_cols = {r["name"] for r in con.execute("PRAGMA table_info(ai_video_history)").fetchall()}
+        if "platform" not in hist_cols:
+            con.execute("ALTER TABLE ai_video_history ADD COLUMN platform TEXT NOT NULL DEFAULT 'Web'")
+        if "source_type" not in hist_cols:
+            con.execute("ALTER TABLE ai_video_history ADD COLUMN source_type TEXT NOT NULL DEFAULT 'webpage'")
+        note_cols = {r["name"] for r in con.execute("PRAGMA table_info(ai_saved_notes)").fetchall()}
+        if "created_at" not in note_cols:
+            con.execute("ALTER TABLE ai_saved_notes ADD COLUMN created_at REAL NOT NULL DEFAULT 0")
+            con.execute("UPDATE ai_saved_notes SET created_at = updated_at WHERE created_at = 0")
 
 
 def format_timestamp(seconds: float) -> str:
@@ -467,11 +519,13 @@ def generate_study_kit_with_ai(
     transcript_text: str,
     gemini_key: str = "",
     openai_key: str = "",
+    quiz_count: int = 5,
 ) -> tuple[dict | None, str]:
     trimmed = transcript_text.strip()[:18000]
     if len(trimmed) < 30:
         return None, "Transcript is too short to generate study materials."
 
+    q_num = max(4, min(20, int(quiz_count)))
     prompt = (
         f"You are Eduverse AI Learn, an expert educational tutor. Analyze ONLY this video transcript "
         f"for '{title}' and return valid JSON with this exact schema:\n"
@@ -485,7 +539,8 @@ def generate_study_kit_with_ai(
         '  "quiz": [{"question": "...", "options": ["A","B","C","D"], "answer_index": 0, "explanation": "..."}],\n'
         '  "flashcards": [{"question": "...", "answer": "..."}]\n'
         "}\n"
-        "Provide at least 4 quiz questions, 5 flashcards, and 4 important questions. Do not invent facts outside the transcript. Return ONLY JSON.\n\n"
+        f"Provide {q_num} quiz questions (each with exactly 4 options), at least 6 flashcards, and at least 4 important questions. "
+        "Do not invent facts outside the transcript. Return ONLY JSON.\n\n"
         f"TRANSCRIPT:\n{trimmed}"
     )
 
@@ -523,6 +578,71 @@ def generate_study_kit_with_ai(
         "No AI API key configured. Set `GEMINI_API_KEY` or `OPENAI_API_KEY` in environment variables "
         "or `.streamlit/secrets.toml` to generate AI summaries, notes, quizzes, and flashcards."
     )
+
+
+def _call_ai_json(prompt: str, gemini_key: str = "", openai_key: str = "") -> tuple[dict | None, str]:
+    if gemini_key:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_key}"
+            r = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=45)
+            if r.ok:
+                txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                return _extract_json_block(txt), ""
+            return None, f"Gemini API error ({r.status_code}): {r.text[:240]}"
+        except Exception as exc:
+            return None, f"Gemini API request failed: {exc}"
+    if openai_key:
+        try:
+            r = requests.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {openai_key}", "Content-Type": "application/json"},
+                json={
+                    "model": "gpt-4o-mini",
+                    "messages": [{"role": "user", "content": prompt}],
+                    "response_format": {"type": "json_object"},
+                },
+                timeout=45,
+            )
+            if r.ok:
+                txt = r.json()["choices"][0]["message"]["content"]
+                return _extract_json_block(txt), ""
+            return None, f"OpenAI API error ({r.status_code}): {r.text[:240]}"
+        except Exception as exc:
+            return None, f"OpenAI API request failed: {exc}"
+    return None, "No AI API key configured (`GEMINI_API_KEY` or `OPENAI_API_KEY`)."
+
+
+def regenerate_notes_with_ai(title: str, transcript_text: str, gemini_key: str = "", openai_key: str = "") -> tuple[str | None, str]:
+    trimmed = transcript_text.strip()[:18000]
+    prompt = (
+        f"Create well-structured Markdown study notes for '{title}' from ONLY this transcript. "
+        'Return JSON: {"smart_notes": "# Main Heading\\n\\n## Subheading\\n- **Key Concept:** ...\\n- **Definition:** ...\\n- Example: ...\\n> **Important:** ..."}. '
+        f"Return ONLY JSON.\n\nTRANSCRIPT:\n{trimmed}"
+    )
+    data, err = _call_ai_json(prompt, gemini_key, openai_key)
+    if err or not data or not data.get("smart_notes"):
+        return None, err or "Could not regenerate notes."
+    return str(data["smart_notes"]), ""
+
+
+def generate_quiz_questions_with_ai(
+    title: str,
+    transcript_text: str,
+    count: int = 5,
+    gemini_key: str = "",
+    openai_key: str = "",
+) -> tuple[list[dict] | None, str]:
+    trimmed = transcript_text.strip()[:18000]
+    q_num = max(5, min(20, int(count)))
+    prompt = (
+        f"Generate exactly {q_num} multiple-choice questions for '{title}' using ONLY this transcript. "
+        'Return JSON: {"quiz": [{"question": "...", "options": ["A","B","C","D"], "answer_index": 0, "explanation": "..."}]}. '
+        f"Each question must have 4 options and 1 correct answer_index (0-3). Return ONLY JSON.\n\nTRANSCRIPT:\n{trimmed}"
+    )
+    data, err = _call_ai_json(prompt, gemini_key, openai_key)
+    if err or not data or not data.get("quiz"):
+        return None, err or "Could not generate quiz questions."
+    return list(data["quiz"]), ""
 
 
 def build_simple_pdf(title: str, body_text: str) -> bytes:
@@ -563,14 +683,15 @@ def build_simple_pdf(title: str, body_text: str) -> bytes:
     return out
 
 
-def save_video_history(email: str, meta: dict, transcript: list[dict], kit: dict) -> None:
+def save_video_history(email: str, meta: dict, transcript: list[dict], kit: dict) -> int:
     init_ai_learn_db()
     clean = email.strip().lower()
+    now = time.time()
     with _conn() as con:
-        con.execute(
+        cur = con.execute(
             """
-            INSERT INTO ai_video_history (user_email, video_id, url, title, channel, thumbnail, transcript_json, study_kit_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO ai_video_history (user_email, video_id, url, title, channel, thumbnail, platform, source_type, transcript_json, study_kit_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 clean,
@@ -579,11 +700,14 @@ def save_video_history(email: str, meta: dict, transcript: list[dict], kit: dict
                 meta["title"],
                 meta["channel"],
                 meta.get("thumbnail", ""),
+                meta.get("platform", "Web"),
+                meta.get("source_type", "webpage"),
                 json.dumps(transcript),
                 json.dumps(kit),
-                time.time(),
+                now,
             ),
         )
+        return int(cur.lastrowid or 0)
 
 
 def list_video_history(email: str) -> list[dict]:
@@ -591,20 +715,68 @@ def list_video_history(email: str) -> list[dict]:
     clean = email.strip().lower()
     with _conn() as con:
         rows = con.execute(
-            "SELECT * FROM ai_video_history WHERE user_email = ? ORDER BY created_at DESC LIMIT 20",
+            "SELECT * FROM ai_video_history WHERE user_email = ? ORDER BY created_at DESC LIMIT 50",
             (clean,),
         ).fetchall()
     return [dict(r) for r in rows]
 
 
-def save_user_note(email: str, video_id: str, title: str, content: str) -> None:
+def delete_video_history(email: str, history_id: int) -> None:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    with _conn() as con:
+        con.execute("DELETE FROM ai_video_history WHERE id = ? AND user_email = ?", (int(history_id), clean))
+
+
+def save_user_note(email: str, video_id: str, title: str, content: str) -> int:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    now = time.time()
+    with _conn() as con:
+        cur = con.execute(
+            "INSERT INTO ai_saved_notes (user_email, video_id, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (clean, video_id, title, content, now, now),
+        )
+        return int(cur.lastrowid or 0)
+
+
+def upsert_video_note(email: str, video_id: str, title: str, content: str) -> int:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    now = time.time()
+    with _conn() as con:
+        existing = con.execute(
+            "SELECT id FROM ai_saved_notes WHERE user_email = ? AND video_id = ? ORDER BY updated_at DESC LIMIT 1",
+            (clean, video_id),
+        ).fetchone()
+        if existing:
+            con.execute(
+                "UPDATE ai_saved_notes SET title = ?, content = ?, updated_at = ? WHERE id = ? AND user_email = ?",
+                (title, content, now, int(existing["id"]), clean),
+            )
+            return int(existing["id"])
+        cur = con.execute(
+            "INSERT INTO ai_saved_notes (user_email, video_id, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (clean, video_id, title, content, now, now),
+        )
+        return int(cur.lastrowid or 0)
+
+
+def update_user_note(email: str, note_id: int, title: str, content: str) -> None:
     init_ai_learn_db()
     clean = email.strip().lower()
     with _conn() as con:
         con.execute(
-            "INSERT INTO ai_saved_notes (user_email, video_id, title, content, updated_at) VALUES (?, ?, ?, ?, ?)",
-            (clean, video_id, title, content, time.time()),
+            "UPDATE ai_saved_notes SET title = ?, content = ?, updated_at = ? WHERE id = ? AND user_email = ?",
+            (title, content, time.time(), int(note_id), clean),
         )
+
+
+def delete_user_note(email: str, note_id: int) -> None:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    with _conn() as con:
+        con.execute("DELETE FROM ai_saved_notes WHERE id = ? AND user_email = ?", (int(note_id), clean))
 
 
 def list_user_notes(email: str) -> list[dict]:
@@ -616,6 +788,130 @@ def list_user_notes(email: str) -> list[dict]:
             (clean,),
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+def save_quiz(email: str, video_id: str, title: str, source_title: str, questions: list[dict]) -> int:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    with _conn() as con:
+        existing = con.execute(
+            "SELECT id FROM ai_quizzes WHERE user_email = ? AND video_id = ? ORDER BY created_at DESC LIMIT 1",
+            (clean, video_id),
+        ).fetchone()
+        if existing:
+            con.execute(
+                "UPDATE ai_quizzes SET title = ?, source_title = ?, questions_json = ?, created_at = ? WHERE id = ? AND user_email = ?",
+                (title, source_title, json.dumps(questions), time.time(), int(existing["id"]), clean),
+            )
+            return int(existing["id"])
+        cur = con.execute(
+            "INSERT INTO ai_quizzes (user_email, video_id, title, source_title, questions_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (clean, video_id, title, source_title, json.dumps(questions), time.time()),
+        )
+        return int(cur.lastrowid or 0)
+
+
+def list_user_quizzes(email: str) -> list[dict]:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    with _conn() as con:
+        rows = con.execute(
+            "SELECT * FROM ai_quizzes WHERE user_email = ? ORDER BY created_at DESC",
+            (clean,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def delete_quiz(email: str, quiz_id: int) -> None:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    with _conn() as con:
+        con.execute("DELETE FROM ai_quiz_attempts WHERE quiz_id = ? AND user_email = ?", (int(quiz_id), clean))
+        con.execute("DELETE FROM ai_quizzes WHERE id = ? AND user_email = ?", (int(quiz_id), clean))
+
+
+def save_quiz_attempt(
+    email: str,
+    quiz_id: int,
+    video_id: str,
+    answers: dict | list,
+    current_idx: int,
+    score: int,
+    total: int,
+    status: str = "in_progress",
+) -> int:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    now = time.time()
+    pct = round((score / total) * 100, 1) if total > 0 else 0.0
+    comp_at = now if status == "completed" else 0.0
+    with _conn() as con:
+        in_prog = con.execute(
+            "SELECT id FROM ai_quiz_attempts WHERE user_email = ? AND quiz_id = ? AND status = 'in_progress' ORDER BY updated_at DESC LIMIT 1",
+            (clean, int(quiz_id)),
+        ).fetchone()
+        if in_prog:
+            con.execute(
+                """
+                UPDATE ai_quiz_attempts
+                SET answers_json = ?, current_idx = ?, score = ?, total = ?, percentage = ?, status = ?, updated_at = ?, completed_at = ?
+                WHERE id = ? AND user_email = ?
+                """,
+                (json.dumps(answers), int(current_idx), int(score), int(total), pct, status, now, comp_at, int(in_prog["id"]), clean),
+            )
+            return int(in_prog["id"])
+        cur = con.execute(
+            """
+            INSERT INTO ai_quiz_attempts (user_email, quiz_id, video_id, answers_json, current_idx, score, total, percentage, status, updated_at, completed_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (clean, int(quiz_id), video_id, json.dumps(answers), int(current_idx), int(score), int(total), pct, status, now, comp_at),
+        )
+        return int(cur.lastrowid or 0)
+
+
+def get_latest_quiz_attempt(email: str, quiz_id: int) -> dict | None:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    with _conn() as con:
+        row = con.execute(
+            "SELECT * FROM ai_quiz_attempts WHERE user_email = ? AND quiz_id = ? ORDER BY updated_at DESC LIMIT 1",
+            (clean, int(quiz_id)),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def save_flashcard_collection(email: str, video_id: str, title: str, cards: list[dict]) -> None:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    with _conn() as con:
+        con.execute(
+            """
+            INSERT INTO ai_flashcard_collections (user_email, video_id, title, cards_json, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(user_email, video_id) DO UPDATE SET title = excluded.title, cards_json = excluded.cards_json
+            """,
+            (clean, video_id, title, json.dumps(cards), time.time()),
+        )
+
+
+def list_flashcard_collections(email: str) -> list[dict]:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    with _conn() as con:
+        rows = con.execute(
+            "SELECT * FROM ai_flashcard_collections WHERE user_email = ? ORDER BY created_at DESC",
+            (clean,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def delete_flashcard_collection(email: str, video_id: str) -> None:
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    with _conn() as con:
+        con.execute("DELETE FROM ai_flashcard_collections WHERE user_email = ? AND video_id = ?", (clean, video_id))
+        con.execute("DELETE FROM ai_flashcard_states WHERE user_email = ? AND video_id = ?", (clean, video_id))
 
 
 def set_flashcard_status(email: str, video_id: str, card_idx: int, status: str) -> None:
@@ -637,3 +933,21 @@ def get_flashcard_states(email: str, video_id: str) -> dict[int, str]:
             (clean, video_id),
         ).fetchall()
     return {int(r["card_idx"]): r["status"] for r in rows}
+
+
+def claim_xp_once(email: str, award_key: str, xp: int) -> bool:
+    """Return True and record XP award only if this award_key has not been awarded to the user yet."""
+    init_ai_learn_db()
+    clean = email.strip().lower()
+    with _conn() as con:
+        existing = con.execute(
+            "SELECT 1 FROM ai_xp_awards WHERE user_email = ? AND award_key = ?",
+            (clean, award_key),
+        ).fetchone()
+        if existing:
+            return False
+        con.execute(
+            "INSERT INTO ai_xp_awards (user_email, award_key, xp, awarded_at) VALUES (?, ?, ?, ?)",
+            (clean, award_key, int(xp), time.time()),
+        )
+        return True
