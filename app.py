@@ -2629,39 +2629,40 @@ elif section == "Video Learning":
         unsafe_allow_html=True,
     )
 
-    st.markdown(
-        """
-        <div class="vl-hero">
-            <span class="edu-badge">✨ Eduverse AI Learn</span>
-            <div class="vl-headline">Turn Any Video Into Your Personal Study Material.</div>
-            <p style="margin:0;opacity:0.88;font-size:0.95rem;">Welcome to Eduverse! Transform the way you learn.</p>
-            <div class="vl-steps">
-                <span class="vl-chip">1. Paste link</span>
-                <span class="vl-chip">→</span>
-                <span class="vl-chip">2. AI processes</span>
-                <span class="vl-chip">→</span>
-                <span class="vl-chip">3. Learn &amp; quiz</span>
+    h_left, h_right = st.columns([1.85, 1], gap="medium")
+    with h_left:
+        st.markdown(
+            """
+            <div class="vl-hero" style="margin-bottom:0;">
+                <span class="edu-badge">✨ Eduverse AI Learn</span>
+                <div class="vl-headline">Turn Any Video Into Your Personal Study Material.</div>
+                <p style="margin:0;opacity:0.88;font-size:0.95rem;">Welcome to Eduverse! Transform the way you learn.</p>
+                <div class="vl-steps">
+                    <span class="vl-chip">1. Paste link</span>
+                    <span class="vl-chip">→</span>
+                    <span class="vl-chip">2. AI processes</span>
+                    <span class="vl-chip">→</span>
+                    <span class="vl-chip">3. Learn &amp; quiz</span>
+                </div>
             </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    # Dedicated 3D Study Partner Strip + Integrated YouTube IFrame API / Universal Player
-    cur_url_val = st.session_state.get("ai_learn_url_input", "")
-    has_valid_preview = bool(avl.detect_video_source(cur_url_val))
-    active_meta = st.session_state.get("ai_learn_meta") or {}
-    video_study_partner(
-        video_url=active_meta.get("url", ""),
-        platform=active_meta.get("platform", ""),
-        source_type=active_meta.get("source_type", ""),
-        embed_url=active_meta.get("embed_url") or "",
-        video_id=active_meta.get("video_id", ""),
-        start_sec=int(st.session_state.get("ai_learn_start_sec", 0)),
-        has_valid_link=has_valid_preview,
-        is_processing=False,
-        key="edu_vsp_main",
-    )
+            """,
+            unsafe_allow_html=True,
+        )
+    with h_right:
+        cur_url_val = st.session_state.get("ai_learn_url_input", "")
+        has_valid_preview = bool(avl.detect_video_source(cur_url_val))
+        active_meta = st.session_state.get("ai_learn_meta") or {}
+        video_study_partner(
+            video_url=active_meta.get("url", ""),
+            platform=active_meta.get("platform", ""),
+            source_type=active_meta.get("source_type", ""),
+            embed_url=active_meta.get("embed_url") or "",
+            video_id=active_meta.get("video_id", ""),
+            start_sec=int(st.session_state.get("ai_learn_start_sec", 0)),
+            has_valid_link=has_valid_preview,
+            is_processing=False,
+            key="edu_vsp_main",
+        )
 
     if "vl_active_tab" not in st.session_state:
         st.session_state.vl_active_tab = "AI Video Learning"
