@@ -15,9 +15,11 @@ def video_study_partner(
     has_valid_link: bool = False,
     is_processing: bool = False,
     glb_url: str = "",
+    buddy_id: str = "lumi",
+    section_name: str = "Video Learning",
     key: str | None = None,
 ) -> dict | None:
-    """Unified 3D Study Partner (with arms/legs + GLB support) & YouTube IFrame API player."""
+    """Unified 3D Study Partner (with Japanese Hachimaki study band, arms/legs, GLB support) & YouTube IFrame API player."""
     return _vsp_func(
         videoUrl=video_url,
         platform=platform,
@@ -28,6 +30,8 @@ def video_study_partner(
         hasValidLink=bool(has_valid_link),
         isProcessing=bool(is_processing),
         glbUrl=glb_url,
+        buddyId=buddy_id,
+        sectionName=section_name,
         default=None,
         key=key,
     )

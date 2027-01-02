@@ -17,26 +17,25 @@
       flex-direction: column;
       gap: 10px;
     }
-    /* Dedicated 3D Buddy Strip (never covers buttons or text) */
+    /* Transparent floating buddy area — NO background flashcard */
     .buddy-strip {
       position: relative;
-      border-radius: 18px;
-      border: 1.5px solid rgba(139, 92, 246, 0.36);
-      background: linear-gradient(135deg, rgba(16, 22, 41, 0.9), rgba(8, 11, 22, 0.88));
-      padding: 8px 12px;
+      background: transparent;
+      border: none;
+      padding: 2px 4px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      min-height: 132px;
+      gap: 6px;
+      min-height: 124px;
     }
     .buddy-strip.hidden-mode {
-      min-height: 44px;
-      padding: 8px 14px;
+      min-height: 36px;
+      padding: 4px;
     }
     #stageWrap {
       width: 100%;
-      height: 110px;
+      height: 108px;
       position: relative;
       cursor: grab;
       touch-action: none;
@@ -102,7 +101,7 @@
     <div id="buddyStrip" class="buddy-strip">
       <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
         <div class="speech-row">
-          <div id="speechBubble" class="bubble">Ready to learn something new?</div>
+          <div id="speechBubble" class="bubble">Hachimaki on! Ready to start studying?</div>
           <div class="ctrl-btns">
             <button type="button" id="muteBtn" class="mini-btn" aria-pressed="false">🔊 Mute</button>
             <button type="button" id="hideBtn" class="mini-btn" aria-pressed="false">👁️ Hide</button>
@@ -141,8 +140,15 @@
       let lastUserActivity = performance.now();
       let lookX = 0, lookY = 0;
       let dragYaw = 0, isDragging = false, lastDragX = 0;
-      let walkX = -1.6;
+      let walkX = -0.65;
       let walkDir = 1;
+      const MOTIVATIONS = [
+        "Hachimaki on! Let's focus and crush this study session!",
+        "One focused 25-minute sprint beats 3 distracted hours. Let's start!",
+        "Small steps every day build mastery — ready when you are!",
+        "You've got this! Pick a topic or paste a link to begin."
+      ];
+      let nextQuoteAt = performance.now() + 9000;
       let ytPlayer = null;
       let ytReady = false;
       let activeVideoId = "";
@@ -256,9 +262,15 @@
         rim.position.set(-2.5, 2, -2);
         scene.add(rim);
 
-        const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xf472b6, roughness: 0.72, sheen: 0.8, sheenColor: new THREE.Color(0xfbcfe8) });
-        const bellyMat = new THREE.MeshPhysicalMaterial({ color: 0xfdf2f8, roughness: 0.8 });
-        const earInMat = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.7 });
+        const BUDDY_COLORS = {
+          lumi: { body: 0xf472b6, belly: 0xfdf2f8, ear: 0xfbcfe8 },
+          pip:  { body: 0x38bdf8, belly: 0xe0f2fe, ear: 0x7dd3fc },
+          nova: { body: 0xa78bfa, belly: 0xede9fe, ear: 0xc4b5fd }
+        };
+        const pal = BUDDY_COLORS[currentProps.buddyId] || BUDDY_COLORS.lumi;
+        const bodyMat = new THREE.MeshPhysicalMaterial({ color: pal.body, roughness: 0.72, sheen: 0.8, sheenColor: new THREE.Color(pal.ear) });
+        const bellyMat = new THREE.MeshPhysicalMaterial({ color: pal.belly, roughness: 0.8 });
+        const earInMat = new THREE.MeshStandardMaterial({ color: pal.ear, roughness: 0.7 });
         const eyeMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.08, clearcoat: 1.0 });
         const pupilMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.05, clearcoat: 1.0 });
         const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -311,6 +323,22 @@
         };
         const eyeL = mkEye(-1), eyeR = mkEye(1);
         head.add(eyeL.eg, eyeR.eg);
+
+        // Traditional Japanese Hachimaki (鉢巻) Study Mode Headband
+        const hachiMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+        const sunMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
+        const hachiBand = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.065, 14, 36), hachiMat);
+        hachiBand.rotation.x = Math.PI / 2 - 0.14;
+        hachiBand.position.set(0, 0.34, 0.04);
+        const hachiSun = new THREE.Mesh(new THREE.CircleGeometry(0.085, 20), sunMat);
+        hachiSun.position.set(0, 0.38, 0.65);
+        const tail1 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.28, 0.02), hachiMat);
+        tail1.position.set(-0.08, 0.26, -0.64);
+        tail1.rotation.set(0.35, 0, -0.25);
+        const tail2 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.26, 0.02), hachiMat);
+        tail2.position.set(0.08, 0.25, -0.64);
+        tail2.rotation.set(0.35, 0, 0.28);
+        head.add(hachiBand, hachiSun, tail1, tail2);
 
         // Articulated Arms & Hands
         const mkArm = (side) => {
@@ -371,11 +399,24 @@
             say("Still there? Take a breather or jump back in whenever you're ready!");
           }
 
-          // Walk smoothly along the dedicated strip when idle
+          // Update selected buddy color dynamically if changed
+          const activePal = BUDDY_COLORS[currentProps.buddyId] || BUDDY_COLORS.lumi;
+          bodyMat.color.setHex(activePal.body);
+          bellyMat.color.setHex(activePal.belly);
+          earInMat.color.setHex(activePal.ear);
+
+          // Motivational study quotes cycle when idle
+          if (!isWatching && !currentProps.isProcessing && now > nextQuoteAt) {
+            nextQuoteAt = now + 11000;
+            const choices = MOTIVATIONS.filter((q) => q !== lastSpeech);
+            say(choices[Math.floor(Math.random() * choices.length)]);
+          }
+
+          // Walk smoothly within view bounds [-0.75, 0.75] so buddy never clips
           if (currentAnim === "walk" || (!isWatching && !currentProps.isProcessing && now > animUntil && !reduceMotion)) {
-            walkX += 0.012 * walkDir;
-            if (walkX > 2.2) walkDir = -1;
-            if (walkX < -2.2) walkDir = 1;
+            walkX += 0.008 * walkDir;
+            if (walkX > 0.75) walkDir = -1;
+            if (walkX < -0.75) walkDir = 1;
             root.position.x = walkX;
             const targetTurn = walkDir > 0 ? 0.35 : -0.35;
             root.rotation.y += (targetTurn + dragYaw - root.rotation.y) * 0.08;

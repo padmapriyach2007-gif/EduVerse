@@ -2428,6 +2428,16 @@ def _render_leaderboards():
                     st.markdown(f"• **{v['period_type']} ({v['period_key']})** — {v['medal_earned']} at `{v['xp_at_victory']:,} XP`")
 
 
+# --- Global Traveling 3D Study Partner (displays on every tab with user's selected character) ---
+if section not in ("Video Learning", "Logout"):
+    _, _global_buddy_col = st.columns([2.1, 1])
+    with _global_buddy_col:
+        video_study_partner(
+            buddy_id=st.session_state.get("quest_buddy", "lumi"),
+            section_name=section,
+            key="edu_vsp_global",
+        )
+
 # --- 1. Overview ---
 if section == "Overview":
     lvl_info = ach.get_level_info(st.session_state.xp)
@@ -2671,6 +2681,8 @@ elif section == "Video Learning":
             start_sec=int(st.session_state.get("ai_learn_start_sec", 0)),
             has_valid_link=has_valid_preview,
             is_processing=False,
+            buddy_id=st.session_state.get("quest_buddy", "lumi"),
+            section_name="Video Learning",
             key="edu_vsp_main",
         )
 
