@@ -615,10 +615,89 @@ def generate_study_kit_with_ai(
         except Exception as exc:
             return None, f"OpenAI API request failed: {exc}"
 
-    return None, (
-        "No AI API key configured. Set `GEMINI_API_KEY` or `OPENAI_API_KEY` in environment variables "
-        "or `.streamlit/secrets.toml` to generate AI summaries, notes, quizzes, and flashcards."
-    )
+    return _build_extractive_study_kit(title, trimmed, q_num), ""
+
+
+def _build_extractive_study_kit(title: str, transcript_text: str, quiz_count: int = 5) -> dict:
+    """Build structured study materials directly from the extracted transcript when no external LLM key is configured."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", transcript_text) if len(s.strip()) > 20]
+    if not sentences:
+        sentences = [transcript_text[:280]]
+
+    words = re.findall(r"\b[A-Za-z][A-Za-z0-9_-]{3,}\b", transcript_text)
+    stop = {"this", "that", "with", "from", "have", "will", "what", "when", "where", "which", "there", "their", "about", "they", "them", "these", "those", "into", "your", "more", "some", "very", "just", "like", "then", "than", "also", "here", "because", "could", "would", "should"}
+    freq: dict[str, int] = {}
+    for w in words:
+        wl = w.lower()
+        if wl not in stop:
+            freq[w] = freq.get(w, 0) + 1
+    key_topics = [k for k, _ in sorted(freq.items(), key=lambda x: x[1], reverse=True)[:6]] or [title.split()[0]]
+
+    short_summary = " ".join(sentences[:2])[:400]
+    detailed_summary = "\n\n".join([" ".join(sentences[i : i + 3]) for i in range(0, min(len(sentences), 9), 3)])
+
+    notes_lines = [f"# {title}", "", "## Key Takeaways"]
+    for s in sentences[:10]:
+        notes_lines.append(f"- {s}")
+    notes_lines.extend(["", "## Key Terms", ", ".join(f"**{k}**" for k in key_topics)])
+    smart_notes = "\n".join(notes_lines)
+
+    simple_explanations = [
+        {"concept": kw, "explanation": next((s for s in sentences if kw.lower() in s.lower()), sentences[0])}
+        for kw in key_topics[:4]
+    ]
+
+    important_questions = []
+    for idx, kw in enumerate(key_topics[:4]):
+        ctx = next((s for s in sentences if kw.lower() in s.lower()), sentences[idx % len(sentences)])
+        important_questions.append({
+            "type": "Short Answer" if idx % 2 == 0 else "Long Answer",
+            "topic": kw,
+            "question": f"Explain the role of {kw} as discussed in '{title}'.",
+            "answer": ctx,
+            "explanation": f"Derived directly from the transcript segment mentioning {kw}.",
+        })
+
+    quiz = []
+    pool = key_topics + ["Context", "Method", "Principle", "Concept"]
+    for qi in range(min(quiz_count, max(4, len(sentences)))):
+        sent = sentences[qi % len(sentences)]
+        target_kw = next((kw for kw in key_topics if kw.lower() in sent.lower()), key_topics[qi % len(key_topics)])
+        blanked = re.sub(rf"\b{re.escape(target_kw)}\b", "_____", sent, count=1, flags=re.I)
+        if blanked == sent:
+            blanked = f"Which concept is directly discussed in: \"{sent[:140]}\"?"
+        distractors = [w for w in pool if w.lower() != target_kw.lower()][:3]
+        while len(distractors) < 3:
+            distractors.append(f"Option {len(distractors) + 1}")
+        opts = [target_kw] + distractors
+        shift = qi % 4
+        opts = opts[-shift:] + opts[:-shift] if shift else opts
+        quiz.append({
+            "question": blanked,
+            "options": opts,
+            "answer_index": opts.index(target_kw),
+            "explanation": f"From the transcript: {sent[:180]}",
+        })
+
+    flashcards = []
+    for fi in range(min(6, len(sentences))):
+        sent = sentences[fi]
+        kw = next((k for k in key_topics if k.lower() in sent.lower()), key_topics[fi % len(key_topics)])
+        flashcards.append({
+            "question": f"What does the lecture state about {kw}?" if fi < len(key_topics) else f"Key point #{fi + 1} from {title}",
+            "answer": sent,
+        })
+
+    return {
+        "short_summary": short_summary,
+        "detailed_summary": detailed_summary,
+        "simple_explanations": simple_explanations,
+        "key_topics": key_topics,
+        "smart_notes": smart_notes,
+        "important_questions": important_questions,
+        "quiz": quiz,
+        "flashcards": flashcards,
+    }
 
 
 def _call_ai_json(prompt: str, gemini_key: str = "", openai_key: str = "") -> tuple[dict | None, str]:
@@ -655,6 +734,8 @@ def _call_ai_json(prompt: str, gemini_key: str = "", openai_key: str = "") -> tu
 
 def regenerate_notes_with_ai(title: str, transcript_text: str, gemini_key: str = "", openai_key: str = "") -> tuple[str | None, str]:
     trimmed = transcript_text.strip()[:18000]
+    if not gemini_key and not openai_key:
+        return _build_extractive_study_kit(title, trimmed)["smart_notes"], ""
     prompt = (
         f"Create well-structured Markdown study notes for '{title}' from ONLY this transcript. "
         'Return JSON: {"smart_notes": "# Main Heading\\n\\n## Subheading\\n- **Key Concept:** ...\\n- **Definition:** ...\\n- Example: ...\\n> **Important:** ..."}. '
@@ -675,6 +756,8 @@ def generate_quiz_questions_with_ai(
 ) -> tuple[list[dict] | None, str]:
     trimmed = transcript_text.strip()[:18000]
     q_num = max(5, min(20, int(count)))
+    if not gemini_key and not openai_key:
+        return _build_extractive_study_kit(title, trimmed, q_num)["quiz"], ""
     prompt = (
         f"Generate exactly {q_num} multiple-choice questions for '{title}' using ONLY this transcript. "
         'Return JSON: {"quiz": [{"question": "...", "options": ["A","B","C","D"], "answer_index": 0, "explanation": "..."}]}. '

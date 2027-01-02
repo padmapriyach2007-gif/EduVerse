@@ -2718,11 +2718,15 @@ elif section == "Video Learning":
         st.session_state.ai_quiz_ans_map = {}
 
         avl.save_video_history(user_em, meta, segs, kit)
+        if kit.get("smart_notes"):
+            avl.upsert_video_note(user_em, meta["video_id"], meta["title"], kit["smart_notes"])
         if kit.get("quiz"):
             qid = avl.save_quiz(user_em, meta["video_id"], f"Quiz: {meta['title'][:60]}", meta["title"], kit["quiz"])
             st.session_state.ai_active_quiz_id = qid
+            st.session_state.mq_open_quiz_id = qid
         if kit.get("flashcards"):
             avl.save_flashcard_collection(user_em, meta["video_id"], meta["title"], kit["flashcards"])
+            st.session_state.mfc_open_vid = meta["video_id"]
 
         if avl.claim_xp_once(user_em, f"video_{meta['video_id']}", 40):
             _evaluate_achievements("lesson", f"AI Learn: {meta['title']}", 40)
@@ -2816,6 +2820,14 @@ elif section == "Video Learning":
 
         gem_key = _get_secret("GEMINI_API_KEY") or ""
         oai_key = _get_secret("OPENAI_API_KEY") or ""
+
+        if st.session_state.pop("ai_auto_run_from_card", False):
+            if uploaded_tx_file is not None:
+                gen_file_btn = True
+            elif manual_tx.strip():
+                gen_paste_btn = True
+            elif live_src:
+                start_btn = True
 
         if gen_paste_btn:
             if not manual_tx.strip():
@@ -2966,20 +2978,29 @@ elif section == "Video Learning":
         if streak_n == 0 and vid_n == 0:
             st.caption("🔥 Watch your first video to light the flame!")
 
-        # Big Cartoon Buttons (bidirectional component — preserves state & processed video)
-        cfc_res = cartoon_feature_cards(has_video=bool(st.session_state.get("ai_learn_kit")), key="edu_vl_cartoon_cards")
+        # Big Cartoon Buttons (bidirectional component — preserves state & connects directly to Notes, Quizzes, Flashcards)
+        has_any_source = bool(st.session_state.get("ai_learn_kit") or live_src or uploaded_tx_file is not None or manual_tx.strip() or hist_all)
+        cfc_res = cartoon_feature_cards(has_video=has_any_source, key="edu_vl_cartoon_cards")
         if isinstance(cfc_res, dict) and cfc_res.get("ts") and st.session_state.get("last_cfc_ts") != cfc_res["ts"]:
             st.session_state.last_cfc_ts = cfc_res["ts"]
             sec_pick = cfc_res.get("section")
-            if sec_pick == "notes":
-                st.session_state.vl_active_tab = "My Saved Notes"
-                st.rerun()
-            elif sec_pick == "quiz":
-                st.session_state.vl_active_tab = "My Quizzes"
-                st.rerun()
-            elif sec_pick == "flashcards":
-                st.session_state.vl_active_tab = "My Flashcards"
-                st.rerun()
+            target_tab_map = {
+                "notes": "My Saved Notes",
+                "quiz": "My Quizzes",
+                "flashcards": "My Flashcards",
+            }
+            if sec_pick in target_tab_map:
+                if not st.session_state.get("ai_learn_kit") and (live_src or uploaded_tx_file is not None or manual_tx.strip()):
+                    st.session_state.ai_auto_run_from_card = True
+                    st.session_state.ai_pending_target_tab = target_tab_map[sec_pick]
+                    st.rerun()
+                else:
+                    st.session_state.vl_active_tab = target_tab_map[sec_pick]
+                    st.rerun()
+
+        if st.session_state.get("ai_learn_kit") and st.session_state.get("ai_pending_target_tab"):
+            st.session_state.vl_active_tab = st.session_state.pop("ai_pending_target_tab")
+            st.rerun()
 
         meta = st.session_state.get("ai_learn_meta")
         segs = st.session_state.get("ai_learn_segs") or []
