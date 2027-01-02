@@ -8,3 +8,5 @@ __pycache__/
 .streamlit/user_settings.json
 .streamlit/secrets.toml
 .streamlit/*.db
+.vscode/
+pyrightconfig.json
