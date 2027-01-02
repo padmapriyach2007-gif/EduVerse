@@ -2094,6 +2094,7 @@ if not st.session_state.authenticated:
 # --- Sidebar Navigation ---
 NAV_ITEMS = [
     ("Overview", "❖"),
+    ("Video Learning", "▷"),
     ("Study Notes", "📖"),
     ("Practice Arena", "01"),
     ("QuizVerse", "◎"),
@@ -2141,9 +2142,6 @@ with st.sidebar:
             st.session_state.active_section = label
             st.rerun()
     section = st.session_state.active_section
-    if section == "Video Learning":
-        section = "Overview"
-        st.session_state.active_section = "Overview"
 
 i18n.inject_dom_translator(st.session_state.edu_settings.get("language", "English"))
 
@@ -2457,6 +2455,13 @@ if section == "Overview":
     with c_lb:
         st.markdown("#### Leaderboards")
         _render_leaderboards()
+
+# --- 2. Video Learning ---
+elif section == "Video Learning":
+    st.markdown(
+        '<div class="edu-card" style="min-height: 260px;"></div>',
+        unsafe_allow_html=True,
+    )
 
 # --- 3. Study Notes ---
 elif section == "Study Notes":
