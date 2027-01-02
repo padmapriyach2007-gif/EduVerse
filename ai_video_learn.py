@@ -313,22 +313,68 @@ def fetch_source_metadata(source: dict) -> dict:
     return meta
 
 
+def _parse_yt_caption_xml(xml_text: str) -> list[dict]:
+    root = ET.fromstring(xml_text)
+    segs: list[dict] = []
+    for n in root.findall(".//text"):
+        txt = "".join(n.itertext()).replace("\n", " ").strip()
+        if txt:
+            segs.append({"start": float(n.attrib.get("start", 0)), "text": txt})
+    if not segs:
+        for n in root.findall(".//p"):
+            txt = "".join(n.itertext()).replace("\n", " ").strip()
+            if txt:
+                t_ms = float(n.attrib.get("t", 0))
+                segs.append({"start": t_ms / 1000.0, "text": txt})
+    return segs
+
+
 def _fetch_youtube_transcript(video_id: str) -> list[dict] | None:
+    # Tier 1: youtube_transcript_api (supports English + any available language fallback)
     try:
         from youtube_transcript_api import YouTubeTranscriptApi  # type: ignore
 
         api_obj = YouTubeTranscriptApi()
-        if hasattr(api_obj, "fetch"):
-            fetched = api_obj.fetch(video_id)
-            segs = [{"start": float(s.start), "text": str(s.text).strip()} for s in fetched if str(s.text).strip()]
-        else:
-            fetched = YouTubeTranscriptApi.get_transcript(video_id)
-            segs = [{"start": float(s.get("start", 0)), "text": str(s.get("text", "")).strip()} for s in fetched if str(s.get("text", "")).strip()]
-        if segs:
-            return segs
+        if hasattr(api_obj, "list"):
+            t_list = list(api_obj.list(video_id))
+            chosen = next((t for t in t_list if str(t.language_code).startswith("en")), t_list[0] if t_list else None)
+            if chosen:
+                fetched = chosen.fetch()
+                segs = [{"start": float(s.start), "text": str(s.text).strip()} for s in fetched if str(s.text).strip()]
+                if segs:
+                    return segs
+        elif hasattr(YouTubeTranscriptApi, "list_transcripts"):
+            t_list = list(YouTubeTranscriptApi.list_transcripts(video_id))
+            chosen = next((t for t in t_list if str(t.language_code).startswith("en")), t_list[0] if t_list else None)
+            if chosen:
+                fetched = chosen.fetch()
+                segs = [{"start": float(s.get("start", 0)), "text": str(s.get("text", "")).strip()} for s in fetched if str(s.get("text", "")).strip()]
+                if segs:
+                    return segs
     except Exception:
         pass
 
+    # Tier 2: YouTube Innertube ANDROID client (handles ASR & non-English captions reliably)
+    try:
+        ir = requests.post(
+            "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
+            json={"context": {"client": {"clientName": "ANDROID", "clientVersion": "20.10.38"}}, "videoId": video_id},
+            headers={"User-Agent": "com.google.android.youtube/20.10.38 (Linux; U; Android 14)", "Content-Type": "application/json"},
+            timeout=10,
+        )
+        if ir.ok:
+            tracks = ir.json().get("captions", {}).get("playerCaptionsTracklistRenderer", {}).get("captionTracks", [])
+            en_track = next((t for t in tracks if str(t.get("languageCode", "")).startswith("en")), tracks[0] if tracks else None)
+            if en_track and en_track.get("baseUrl"):
+                xml_r = requests.get(en_track["baseUrl"], timeout=10)
+                if xml_r.ok and xml_r.text.strip():
+                    segs = _parse_yt_caption_xml(xml_r.text)
+                    if segs:
+                        return segs
+    except Exception:
+        pass
+
+    # Tier 3: Watch-page captionTracks fallback
     try:
         r = requests.get(
             f"https://www.youtube.com/watch?v={video_id}",
@@ -343,12 +389,7 @@ def _fetch_youtube_transcript(video_id: str) -> list[dict] | None:
                 if en_track and en_track.get("baseUrl"):
                     xml_r = requests.get(en_track["baseUrl"], timeout=8)
                     if xml_r.ok and xml_r.text.strip():
-                        root = ET.fromstring(xml_r.text)
-                        segs = [
-                            {"start": float(n.attrib.get("start", 0)), "text": "".join(n.itertext()).replace("\n", " ").strip()}
-                            for n in root.findall("text")
-                            if "".join(n.itertext()).strip()
-                        ]
+                        segs = _parse_yt_caption_xml(xml_r.text)
                         if segs:
                             return segs
     except Exception:

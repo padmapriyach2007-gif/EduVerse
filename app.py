@@ -2845,6 +2845,38 @@ elif section == "Video Learning":
         gem_key = _get_secret("GEMINI_API_KEY") or ""
         oai_key = _get_secret("OPENAI_API_KEY") or ""
 
+        if gen_paste_btn:
+            if not manual_tx.strip():
+                if uploaded_tx_file is not None:
+                    gen_file_btn = True
+                elif live_src:
+                    start_btn = True
+                else:
+                    st.warning("Please paste transcript text, upload a transcript file, or enter a video URL above.")
+            else:
+                segs = avl.parse_vtt_srt(manual_tx.strip())
+                src_meta = avl.fetch_source_metadata(live_src) if live_src else {
+                    "video_id": f"manual_{abs(hash(manual_tx.strip()[:120])) % 10**9}",
+                    "url": yt_url.strip() or "",
+                    "platform": "Manual Transcript",
+                    "source_type": "transcript",
+                    "embed_url": None,
+                    "title": f"Study Session ({time.strftime('%b %d, %H:%M')})",
+                    "channel": "Pasted Transcript",
+                    "thumbnail": "",
+                }
+                with st.status("🤖 Generating study materials from pasted transcript...", expanded=True) as status_box:
+                    full_tx = " ".join(s["text"] for s in segs)
+                    kit, ai_err = avl.generate_study_kit_with_ai(src_meta["title"], full_tx, gem_key, oai_key)
+                    if ai_err or not kit:
+                        status_box.update(label="AI generation paused", state="error")
+                        st.warning(ai_err)
+                    else:
+                        _finalize_study_kit(src_meta, segs, kit, "Method 4: Pasted Transcript")
+                        status_box.update(label="Study materials ready!", state="complete")
+                        st.success("Study materials generated from pasted transcript!")
+                        st.rerun()
+
         if gen_file_btn and uploaded_tx_file is not None:
             raw_file_txt = uploaded_tx_file.getvalue().decode("utf-8", errors="ignore")
             segs = avl.parse_vtt_srt(raw_file_txt)
@@ -2871,33 +2903,6 @@ elif section == "Video Learning":
                         _finalize_study_kit(src_meta, segs, kit, f"Method 4: Uploaded {uploaded_tx_file.name}")
                         status_box.update(label="Study materials ready!", state="complete")
                         st.success("Study materials generated from uploaded transcript!")
-                        st.rerun()
-
-        if gen_paste_btn:
-            if not manual_tx.strip():
-                st.warning("Please paste transcript text before clicking Generate Study Materials.")
-            else:
-                segs = avl.parse_vtt_srt(manual_tx.strip())
-                src_meta = avl.fetch_source_metadata(live_src) if live_src else {
-                    "video_id": f"manual_{abs(hash(manual_tx.strip()[:120])) % 10**9}",
-                    "url": yt_url.strip() or "",
-                    "platform": "Manual Transcript",
-                    "source_type": "transcript",
-                    "embed_url": None,
-                    "title": f"Study Session ({time.strftime('%b %d, %H:%M')})",
-                    "channel": "Pasted Transcript",
-                    "thumbnail": "",
-                }
-                with st.status("🤖 Generating study materials from pasted transcript...", expanded=True) as status_box:
-                    full_tx = " ".join(s["text"] for s in segs)
-                    kit, ai_err = avl.generate_study_kit_with_ai(src_meta["title"], full_tx, gem_key, oai_key)
-                    if ai_err or not kit:
-                        status_box.update(label="AI generation paused", state="error")
-                        st.warning(ai_err)
-                    else:
-                        _finalize_study_kit(src_meta, segs, kit, "Method 4: Pasted Transcript")
-                        status_box.update(label="Study materials ready!", state="complete")
-                        st.success("Study materials generated from pasted transcript!")
                         st.rerun()
 
         if start_btn or st.session_state.pop("ai_retry_start", False):
@@ -2949,6 +2954,7 @@ elif section == "Video Learning":
                             _finalize_study_kit(meta, segs, kit, method_used)
                             status_box.update(label=f"Ready via {method_used}!", state="complete")
                             st.success(f"Study materials ready via {method_used}!")
+                            st.rerun()
 
         # Fun Cartoon Progress Strip
         st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
