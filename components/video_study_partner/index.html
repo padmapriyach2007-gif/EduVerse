@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: transparent;
+      color: #F4F6FF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    .wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    /* Dedicated 3D Buddy Strip (never covers buttons or text) */
+    .buddy-strip {
+      position: relative;
+      border-radius: 18px;
+      border: 1.5px solid rgba(139, 92, 246, 0.36);
+      background: linear-gradient(135deg, rgba(16, 22, 41, 0.9), rgba(8, 11, 22, 0.88));
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 158px;
+    }
+    .buddy-strip.hidden-mode {
+      min-height: 44px;
+      padding: 8px 14px;
+    }
+    #stageWrap {
+      width: 100%;
+      height: 142px;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+    }
+    #stageWrap:active { cursor: grabbing; }
+    .speech-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .bubble {
+      flex: 1;
+      min-width: 200px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      color: #F8FAFC;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+    .ctrl-btns { display: flex; gap: 6px; shrink: 0; }
+    .mini-btn {
+      background: #171D33;
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      color: #F4F6FF;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: #22D3EE; color: #22D3EE; }
+    .player-box {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1.5px solid rgba(34, 211, 238, 0.35);
+      background: #05070E;
+      display: none;
+    }
+    .player-box.active { display: block; }
+    #ytPlayer, video, iframe {
+      width: 100%;
+      height: 320px;
+      display: block;
+      border: none;
+    }
+    @media (max-width: 720px) {
+      #stageWrap { height: 118px; }
+      #ytPlayer, video, iframe { height: 220px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="buddyStrip" class="buddy-strip">
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+        <div class="speech-row">
+          <div id="speechBubble" class="bubble">Ready to learn something new?</div>
+          <div class="ctrl-btns">
+            <button type="button" id="muteBtn" class="mini-btn" aria-pressed="false">🔊 Mute</button>
+            <button type="button" id="hideBtn" class="mini-btn" aria-pressed="false">👁️ Hide</button>
+          </div>
+        </div>
+        <div id="stageWrap" aria-label="Interactive 3D Study Partner — drag to rotate, click to cheer"></div>
+      </div>
+    </div>
+
+    <div id="playerBox" class="player-box">
+      <div id="ytPlayer"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      function sendMsg(type, extra) {
+        window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type: type }, extra || {}), "*");
+      }
+      const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const stageWrap = document.getElementById("stageWrap");
+      const buddyStrip = document.getElementById("buddyStrip");
+      const bubble = document.getElementById("speechBubble");
+      const muteBtn = document.getElementById("muteBtn");
+      const hideBtn = document.getElementById("hideBtn");
+      const playerBox = document.getElementById("playerBox");
+
+      let muted = false;
+      let hiddenBuddy = false;
+      let lastSpeech = "";
+      let currentProps = { videoUrl: "", platform: "", sourceType: "", embedUrl: "", videoId: "", startSec: 0, hasValidLink: false, isProcessing: false, glbUrl: "" };
+      let currentAnim = "wave";
+      let animUntil = performance.now() + 2600;
+      let isWatching = false;
+      let halfwayTriggered = false;
+      let lastUserActivity = performance.now();
+      let lookX = 0, lookY = 0;
+      let dragYaw = 0, isDragging = false, lastDragX = 0;
+      let walkX = -1.6;
+      let walkDir = 1;
+      let ytPlayer = null;
+      let ytReady = false;
+      let activeVideoId = "";
+
+      function setHeight() {
+        sendMsg("streamlit:setFrameHeight", { height: document.documentElement.scrollHeight + 6 });
+      }
+
+      function say(text) {
+        if (muted || !text || text === lastSpeech) return;
+        lastSpeech = text;
+        bubble.textContent = text;
+        setHeight();
+      }
+
+      muteBtn.addEventListener("click", () => {
+        muted = !muted;
+        muteBtn.textContent = muted ? "🔇 Unmute" : "🔊 Mute";
+        muteBtn.setAttribute("aria-pressed", String(muted));
+        bubble.style.opacity = muted ? "0.45" : "1";
+      });
+
+      hideBtn.addEventListener("click", () => {
+        hiddenBuddy = !hiddenBuddy;
+        hideBtn.textContent = hiddenBuddy ? "✨ Show Buddy" : "👁️ Hide";
+        hideBtn.setAttribute("aria-pressed", String(hiddenBuddy));
+        stageWrap.style.display = hiddenBuddy ? "none" : "block";
+        buddyStrip.classList.toggle("hidden-mode", hiddenBuddy);
+        setHeight();
+      });
+
+      // Track parent cursor + tab hover glances + 2-minute inactivity check
+      try {
+        const pDoc = window.parent.document;
+        pDoc.addEventListener("pointermove", (e) => {
+          lastUserActivity = performance.now();
+          const w = window.parent.innerWidth || 1200;
+          const h = window.parent.innerHeight || 800;
+          lookX = Math.max(-1, Math.min(1, (e.clientX / w - 0.5) * 2));
+          lookY = Math.max(-1, Math.min(1, (e.clientY / h - 0.5) * 2));
+        }, { passive: true });
+        pDoc.addEventListener("keydown", () => { lastUserActivity = performance.now(); }, { passive: true });
+        pDoc.addEventListener("mouseover", (e) => {
+          const btn = e.target && e.target.closest && e.target.closest("button");
+          if (!btn) return;
+          const txt = (btn.textContent || "").toLowerCase();
+          if (txt.includes("notes") || txt.includes("quiz") || txt.includes("flashcard") || txt.includes("history")) {
+            lookY = 0.25;
+            if (txt.includes("notes")) lookX = -0.35;
+            else if (txt.includes("quiz")) lookX = 0.0;
+            else if (txt.includes("flashcard")) lookX = 0.35;
+            else lookX = 0.7;
+          }
+        }, { passive: true });
+      } catch (e) {}
+
+      // Drag to rotate + click to react
+      let downX = 0;
+      stageWrap.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        downX = e.clientX;
+        lastDragX = e.clientX;
+        lastUserActivity = performance.now();
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        dragYaw += (e.clientX - lastDragX) * 0.015;
+        lastDragX = e.clientX;
+      });
+      window.addEventListener("pointerup", (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (Math.abs(e.clientX - downX) < 5) {
+          currentAnim = "cheer";
+          animUntil = performance.now() + 1800;
+          say("You've got this! Let's learn something awesome today!");
+        }
+      });
+
+      // Load Three.js 0.149.0 UMD & build articulated 3D Study Partner (with arms & legs + GLB support)
+      function bootThree() {
+        if (typeof THREE === "undefined") return;
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+        } catch (e) { return; }
+
+        const resize = () => {
+          const w = Math.max(240, stageWrap.clientWidth || 560);
+          const h = Math.max(110, stageWrap.clientHeight || 142);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(w, h);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        };
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(32, 3.8, 0.1, 40);
+        camera.position.set(0, 0.5, 5.2);
+        resize();
+        window.addEventListener("resize", resize);
+        stageWrap.appendChild(renderer.domElement);
+
+        scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e1b4b, 1.2));
+        const key = new THREE.DirectionalLight(0xfff1f2, 1.7);
+        key.position.set(2.5, 3.5, 3.5);
+        scene.add(key);
+        const rim = new THREE.DirectionalLight(0x22d3ee, 0.9);
+        rim.position.set(-2.5, 2, -2);
+        scene.add(rim);
+
+        const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xf472b6, roughness: 0.72, sheen: 0.8, sheenColor: new THREE.Color(0xfbcfe8) });
+        const bellyMat = new THREE.MeshPhysicalMaterial({ color: 0xfdf2f8, roughness: 0.8 });
+        const earInMat = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.7 });
+        const eyeMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.08, clearcoat: 1.0 });
+        const pupilMat = new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.05, clearcoat: 1.0 });
+        const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+        const root = new THREE.Group();
+        scene.add(root);
+
+        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.72, 28, 24), bodyMat);
+        torso.scale.set(1.02, 0.98, 0.92);
+        root.add(torso);
+
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 20), bellyMat);
+        belly.position.set(0, -0.1, 0.36);
+        belly.scale.set(0.9, 0.86, 0.6);
+        root.add(belly);
+
+        const head = new THREE.Group();
+        head.position.set(0, 0.14, 0);
+        root.add(head);
+
+        const mkEar = (side) => {
+          const p = new THREE.Group();
+          p.position.set(side * 0.48, 0.56, 0);
+          p.rotation.z = side * -0.4;
+          const o = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.48, 20), bodyMat);
+          o.position.y = 0.2;
+          const inn = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.3, 16), earInMat);
+          inn.position.set(0, 0.18, 0.07);
+          p.add(o, inn);
+          return p;
+        };
+        head.add(mkEar(-1), mkEar(1));
+
+        const mkEye = (side) => {
+          const eg = new THREE.Group();
+          eg.position.set(side * 0.25, 0.12, 0.62);
+          const sc = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 20), eyeMat);
+          sc.scale.set(0.95, 1.05, 0.55);
+          const pup = new THREE.Group();
+          pup.position.z = 0.075;
+          const ir = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 16), pupilMat);
+          ir.scale.set(1, 1.05, 0.5);
+          const sp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), shineMat);
+          sp.position.set(0.035, 0.038, 0.045);
+          pup.add(ir, sp);
+          const lid = new THREE.Mesh(new THREE.SphereGeometry(0.18, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), bodyMat);
+          lid.rotation.x = -Math.PI * 0.48;
+          eg.add(sc, pup, lid);
+          return { eg, pup, lid };
+        };
+        const eyeL = mkEye(-1), eyeR = mkEye(1);
+        head.add(eyeL.eg, eyeR.eg);
+
+        // Articulated Arms & Hands
+        const mkArm = (side) => {
+          const piv = new THREE.Group();
+          piv.position.set(side * 0.72, -0.05, 0.12);
+          const limb = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.12, 0.26, 8, 12) : new THREE.CylinderGeometry(0.11, 0.13, 0.38, 14), bodyMat);
+          limb.position.y = -0.18;
+          const paw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), bellyMat);
+          paw.position.y = -0.38;
+          piv.add(limb, paw);
+          return piv;
+        };
+        const armL = mkArm(-1), armR = mkArm(1);
+        root.add(armL, armR);
+
+        // Articulated Legs & Feet
+        const mkLeg = (side) => {
+          const piv = new THREE.Group();
+          piv.position.set(side * 0.28, -0.62, 0.05);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.32, 14), bodyMat);
+          leg.position.y = -0.14;
+          const foot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 14), bellyMat);
+          foot.position.set(0, -0.3, 0.06);
+          foot.scale.set(0.95, 0.65, 1.3);
+          piv.add(leg, foot);
+          return piv;
+        };
+        const legL = mkLeg(-1), legR = mkLeg(1);
+        root.add(legL, legR);
+
+        // Tiny 3D Open Book
+        const book = new THREE.Group();
+        const pgMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 });
+        const pL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.36), pgMat);
+        pL.position.set(-0.13, 0, 0); pL.rotation.z = 0.22;
+        const pR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.36), pgMat);
+        pR.position.set(0.13, 0, 0); pR.rotation.z = -0.22;
+        book.add(pL, pR);
+        book.position.set(0, -0.28, 0.72);
+        book.rotation.x = 0.45;
+        book.visible = false;
+        root.add(book);
+
+        let nextBlink = performance.now() + 2200;
+        let blinkP = 0;
+
+        function animate(now) {
+          requestAnimationFrame(animate);
+          if (hiddenBuddy) return;
+          const t = now * 0.001;
+          const m = reduceMotion ? 0.25 : 1.0;
+
+          // 2-minute inactivity check while not watching
+          if (!isWatching && now - lastUserActivity > 120000) {
+            lastUserActivity = now;
+            currentAnim = "think";
+            animUntil = now + 2600;
+            say("Still there? Take a breather or jump back in whenever you're ready!");
+          }
+
+          // Walk smoothly along the dedicated strip when idle
+          if (currentAnim === "walk" || (!isWatching && !currentProps.isProcessing && now > animUntil && !reduceMotion)) {
+            walkX += 0.012 * walkDir;
+            if (walkX > 2.2) walkDir = -1;
+            if (walkX < -2.2) walkDir = 1;
+            root.position.x = walkX;
+            const targetTurn = walkDir > 0 ? 0.35 : -0.35;
+            root.rotation.y += (targetTurn + dragYaw - root.rotation.y) * 0.08;
+            legL.rotation.x = Math.sin(t * 7) * 0.45;
+            legR.rotation.x = -Math.sin(t * 7) * 0.45;
+            armL.rotation.x = -Math.sin(t * 7) * 0.35;
+            armR.rotation.x = Math.sin(t * 7) * 0.35;
+          } else {
+            root.position.x += (0 - root.position.x) * 0.08;
+            root.rotation.y += (dragYaw - root.rotation.y) * 0.12;
+            legL.rotation.x += ((isWatching ? -1.1 : 0) - legL.rotation.x) * 0.12;
+            legR.rotation.x += ((isWatching ? -1.1 : 0) - legR.rotation.x) * 0.12;
+          }
+
+          book.visible = currentProps.isProcessing || currentAnim === "read";
+
+          // Arm poses
+          if (currentAnim === "wave" && now < animUntil) {
+            armR.rotation.z = -2.2 + Math.sin(t * 10) * 0.35 * m;
+          } else if (currentAnim === "point" && now < animUntil) {
+            armR.rotation.z = -1.45;
+            armR.rotation.x = -0.4;
+          } else if (currentAnim === "cheer" && now < animUntil) {
+            armL.rotation.z = 2.4;
+            armR.rotation.z = -2.4;
+            root.position.y = Math.abs(Math.sin(t * 8)) * 0.25 * m;
+          } else if (book.visible) {
+            armL.rotation.x = -0.8;
+            armR.rotation.x = -0.8;
+            armL.rotation.z = -0.25;
+            armR.rotation.z = 0.25;
+            root.position.y = 0;
+          } else {
+            armL.rotation.z += (0.15 - armL.rotation.z) * 0.12;
+            armR.rotation.z += (-0.15 - armR.rotation.z) * 0.12;
+            root.position.y = isWatching ? -0.15 : Math.sin(t * 2.2) * 0.03 * m;
+          }
+
+          // Head & eye cursor tracking
+          head.rotation.y += (lookX * 0.35 - head.rotation.y) * 0.12;
+          head.rotation.x += (lookY * 0.22 - head.rotation.x) * 0.12;
+          eyeL.pup.position.x = lookX * 0.06;
+          eyeL.pup.position.y = -lookY * 0.05;
+          eyeR.pup.position.x = eyeL.pup.position.x;
+          eyeR.pup.position.y = eyeL.pup.position.y;
+
+          // Blinking
+          if (now > nextBlink) { blinkP = 1; nextBlink = now + 2600 + Math.random() * 2800; }
+          if (blinkP > 0) blinkP = Math.max(0, blinkP - 0.15);
+          const lidX = -Math.PI * 0.48 + Math.sin(blinkP * Math.PI) * 1.4;
+          eyeL.lid.rotation.x = lidX;
+          eyeR.lid.rotation.x = lidX;
+
+          renderer.render(scene, camera);
+        }
+        requestAnimationFrame(animate);
+      }
+
+      // YouTube IFrame API + Universal Video Player
+      function setupPlayer(props) {
+        const hasMedia = Boolean(props.videoUrl && (props.platform === "YouTube" || props.sourceType === "direct" || props.embedUrl));
+        playerBox.classList.toggle("active", hasMedia);
+        if (!hasMedia) { setHeight(); return; }
+
+        if (props.platform === "YouTube" && props.videoId) {
+          if (activeVideoId === props.videoId && ytPlayer && ytReady) {
+            if (props.startSec > 0) ytPlayer.seekTo(props.startSec, true);
+            return;
+          }
+          activeVideoId = props.videoId;
+          function createYT() {
+            playerBox.innerHTML = '<div id="ytPlayer"></div>';
+            ytPlayer = new window.YT.Player("ytPlayer", {
+              videoId: props.videoId,
+              playerVars: { start: props.startSec || 0, rel: 0 },
+              events: {
+                onReady: () => { ytReady = true; setHeight(); },
+                onStateChange: (ev) => {
+                  const st = ev.data;
+                  if (st === window.YT.PlayerState.PLAYING) {
+                    isWatching = true;
+                    currentAnim = "sit";
+                    say("Watching quietly with you — focus mode on!");
+                    const iv = setInterval(() => {
+                      if (!ytPlayer || !isWatching) { clearInterval(iv); return; }
+                      const d = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+                      const c = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+                      if (!halfwayTriggered && d > 20 && c >= d * 0.5) {
+                        halfwayTriggered = true;
+                        say("You're halfway. Keep going!");
+                      }
+                    }, 2000);
+                  } else if (st === window.YT.PlayerState.PAUSED) {
+                    isWatching = false;
+                    currentAnim = "think";
+                    animUntil = performance.now() + 2800;
+                    say("Need a moment? Jot down one thing you learned.");
+                  } else if (st === window.YT.PlayerState.ENDED) {
+                    isWatching = false;
+                    currentAnim = "cheer";
+                    animUntil = performance.now() + 3400;
+                    say("Awesome finish! Ready to test yourself in the AI Quiz?");
+                  }
+                }
+              }
+            });
+          }
+          if (window.YT && window.YT.Player) createYT();
+          else {
+            window.onYouTubeIframeAPIReady = createYT;
+            if (!document.getElementById("ytApiScript")) {
+              const s = document.createElement("script");
+              s.id = "ytApiScript";
+              s.src = "https://www.youtube.com/iframe_api";
+              document.head.appendChild(s);
+            }
+          }
+        } else if (props.sourceType === "direct") {
+          playerBox.innerHTML = `<video id="htmlVid" controls src="${props.embedUrl || props.videoUrl}"></video>`;
+          const hv = document.getElementById("htmlVid");
+          hv.addEventListener("play", () => { isWatching = true; currentAnim = "sit"; say("Watching quietly with you!"); });
+          hv.addEventListener("pause", () => { isWatching = false; say("Need a moment? Jot down one thing you learned."); });
+          hv.addEventListener("ended", () => { isWatching = false; currentAnim = "cheer"; animUntil = performance.now() + 3200; say("Great job! Try the AI Quiz next!"); });
+          setHeight();
+        } else if (props.embedUrl) {
+          playerBox.innerHTML = `<iframe src="${props.embedUrl}" allowfullscreen></iframe>`;
+          setHeight();
+        }
+      }
+
+      window.addEventListener("message", (event) => {
+        if (!event.data || event.data.type !== "streamlit:render") return;
+        const args = event.data.args || {};
+        currentProps = args;
+        if (args.isProcessing) {
+          currentAnim = "read";
+          animUntil = performance.now() + 10000;
+          say("Reading your lecture & building study notes...");
+        } else if (args.hasValidLink && !args.videoUrl) {
+          currentAnim = "point";
+          animUntil = performance.now() + 3000;
+          say("Link ready! Click Start Learning to begin.");
+        }
+        setupPlayer(args);
+        setHeight();
+      });
+
+      const threeScript = document.createElement("script");
+      threeScript.src = "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js";
+      threeScript.onload = bootThree;
+      document.head.appendChild(threeScript);
+
+      sendMsg("streamlit:componentReady", { apiVersion: 1 });
+      setHeight();
+    })();
+  </script>
+</body>
+</html>

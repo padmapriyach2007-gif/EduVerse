@@ -17,6 +17,7 @@ import translations as i18n
 from components.clock_picker import clock_picker
 from components.notification_center import notification_center
 from components.password_strength import password_panel
+from components.video_study_partner import video_study_partner
 
 st.set_page_config(
     page_title="Eduverse — Learn. Play. Practice. Evolve.",
@@ -2584,6 +2585,40 @@ elif section == "Video Learning":
             transform: translateY(-2px) !important;
             box-shadow: 0 10px 26px rgba(34, 211, 238, 0.35) !important;
         }
+        /* 5 Large Colorful Tab Buttons (76px tall, 16px apart, mobile sideways scroll) */
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] {
+            gap: 16px !important;
+            overflow-x: auto !important;
+            flex-wrap: nowrap !important;
+            padding: 4px 2px 10px 2px !important;
+            margin-bottom: 0.75rem !important;
+        }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+            min-width: 155px !important;
+        }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] button {
+            height: 76px !important;
+            min-height: 76px !important;
+            border-radius: 16px !important;
+            font-weight: 800 !important;
+            font-size: 0.92rem !important;
+            white-space: pre-wrap !important;
+            line-height: 1.25 !important;
+            transition: transform 0.18s ease, box-shadow 0.2s ease !important;
+        }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] button:hover {
+            transform: translateY(-3px) !important;
+        }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(1) button { border: 1.5px solid #8B5CF6 !important; }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) button { border: 1.5px solid #22D3EE !important; }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button { border: 1.5px solid #22C55E !important; }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) button { border: 1.5px solid #FBBF24 !important; }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(5) button { border: 1.5px solid #EC4899 !important; }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(1) button[data-testid="stBaseButton-primary"] { background: linear-gradient(135deg, #8B5CF6, #6D28D9) !important; box-shadow: inset 0 3px 8px rgba(0,0,0,0.45), 0 0 18px rgba(139,92,246,0.45) !important; transform: translateY(1px) !important; }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(2) button[data-testid="stBaseButton-primary"] { background: linear-gradient(135deg, #22D3EE, #0284C7) !important; box-shadow: inset 0 3px 8px rgba(0,0,0,0.45), 0 0 18px rgba(34,211,238,0.45) !important; transform: translateY(1px) !important; }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(3) button[data-testid="stBaseButton-primary"] { background: linear-gradient(135deg, #22C55E, #15803D) !important; box-shadow: inset 0 3px 8px rgba(0,0,0,0.45), 0 0 18px rgba(34,197,94,0.45) !important; transform: translateY(1px) !important; }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(4) button[data-testid="stBaseButton-primary"] { background: linear-gradient(135deg, #FBBF24, #D97706) !important; box-shadow: inset 0 3px 8px rgba(0,0,0,0.45), 0 0 18px rgba(251,191,36,0.45) !important; transform: translateY(1px) !important; }
+        div[data-testid="stElementContainer"]:has(.vl-tabs-marker) + div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:nth-child(5) button[data-testid="stBaseButton-primary"] { background: linear-gradient(135deg, #EC4899, #BE185D) !important; box-shadow: inset 0 3px 8px rgba(0,0,0,0.45), 0 0 18px rgba(236,72,153,0.45) !important; transform: translateY(1px) !important; }
         @media (prefers-reduced-motion: reduce) {
             .vl-hero { animation: none !important; }
             .vl-feat-card, div[data-testid="stTabs"] button[data-baseweb="tab"] { transition: none !important; }
@@ -2593,40 +2628,68 @@ elif section == "Video Learning":
         unsafe_allow_html=True,
     )
 
-    h_left, h_right = st.columns([2.2, 1])
-    with h_left:
-        st.markdown(
-            """
-            <div class="vl-hero">
-                <span class="edu-badge">✨ Eduverse AI Learn</span>
-                <div class="vl-headline">Turn Any Video Into Your Personal Study Material.</div>
-                <p style="margin:0;opacity:0.88;font-size:0.95rem;">Welcome to Eduverse! Transform the way you learn.</p>
-                <div class="vl-steps">
-                    <span class="vl-chip">1. Paste link</span>
-                    <span class="vl-chip">→</span>
-                    <span class="vl-chip">2. AI processes</span>
-                    <span class="vl-chip">→</span>
-                    <span class="vl-chip">3. Learn &amp; quiz</span>
-                </div>
+    st.markdown(
+        """
+        <div class="vl-hero">
+            <span class="edu-badge">✨ Eduverse AI Learn</span>
+            <div class="vl-headline">Turn Any Video Into Your Personal Study Material.</div>
+            <p style="margin:0;opacity:0.88;font-size:0.95rem;">Welcome to Eduverse! Transform the way you learn.</p>
+            <div class="vl-steps">
+                <span class="vl-chip">1. Paste link</span>
+                <span class="vl-chip">→</span>
+                <span class="vl-chip">2. AI processes</span>
+                <span class="vl-chip">→</span>
+                <span class="vl-chip">3. Learn &amp; quiz</span>
             </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with h_right:
-        cur_url_val = st.session_state.get("ai_learn_url_input", "")
-        has_valid_preview = bool(avl.detect_video_source(cur_url_val))
-        buddy_msg = "Ooh, great video! Click Start Learning whenever you're ready!" if has_valid_preview else "Paste any lecture link and I will turn it into notes & quizzes!"
-        _render_study_buddy_3d(st.session_state.get("quest_buddy", "lumi"), "idle", buddy_msg)
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    vl_ws, vl_notes, vl_quiz, vl_fc, vl_hist = st.tabs([
-        "🎓 AI Video Learning",
-        "📝 My Saved Notes",
-        "🧪 My Quizzes",
-        "🗂️ My Flashcards",
-        "🕘 Learning History",
-    ])
+    # Dedicated 3D Study Partner Strip + Integrated YouTube IFrame API / Universal Player
+    cur_url_val = st.session_state.get("ai_learn_url_input", "")
+    has_valid_preview = bool(avl.detect_video_source(cur_url_val))
+    active_meta = st.session_state.get("ai_learn_meta") or {}
+    video_study_partner(
+        video_url=active_meta.get("url", ""),
+        platform=active_meta.get("platform", ""),
+        source_type=active_meta.get("source_type", ""),
+        embed_url=active_meta.get("embed_url") or "",
+        video_id=active_meta.get("video_id", ""),
+        start_sec=int(st.session_state.get("ai_learn_start_sec", 0)),
+        has_valid_link=has_valid_preview,
+        is_processing=False,
+        key="edu_vsp_main",
+    )
 
-    with vl_ws:
+    if "vl_active_tab" not in st.session_state:
+        st.session_state.vl_active_tab = "AI Video Learning"
+
+    vl_tab_defs = [
+        ("AI Video Learning", "🎓"),
+        ("My Saved Notes", "📝"),
+        ("My Quizzes", "🧪"),
+        ("My Flashcards", "🗂️"),
+        ("Learning History", "🕘"),
+    ]
+    st.markdown('<div class="vl-tabs-marker"></div>', unsafe_allow_html=True)
+    vl_tcols = st.columns(5)
+    for idx_vt, (vt_name, vt_ico) in enumerate(vl_tab_defs):
+        is_vt = st.session_state.vl_active_tab == vt_name
+        dot = "● " if is_vt else ""
+        with vl_tcols[idx_vt]:
+            if st.button(
+                f"{vt_ico}\n{dot}{vt_name}",
+                key=f"vl_big_tab_{vt_name}",
+                type="primary" if is_vt else "secondary",
+                use_container_width=True,
+            ):
+                st.session_state.vl_active_tab = vt_name
+                st.rerun()
+
+    cur_vl_tab = st.session_state.vl_active_tab
+
+    if cur_vl_tab == "AI Video Learning":
         st.markdown('<div class="vl-url-box">', unsafe_allow_html=True)
         u_col, b_col = st.columns([3.2, 1])
         with u_col:
@@ -2763,24 +2826,11 @@ elif section == "Video Learning":
         method_used = st.session_state.get("ai_learn_method", "")
 
         if meta:
-            m_left, m_right = st.columns([1.4, 1])
-            with m_left:
-                plat = meta.get("platform", "")
-                stype = meta.get("source_type", "")
-                eurl = meta.get("embed_url")
-                start_s = int(st.session_state.get("ai_learn_start_sec", 0))
-                if plat == "YouTube" or stype == "direct":
-                    st.video(eurl or meta["url"], start_time=start_s)
-                elif eurl and stype == "embed":
-                    st.components.v1.html(
-                        f'<iframe src="{eurl}" width="100%" height="315" frameborder="0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen style="border-radius:14px;"></iframe>',
-                        height=325,
-                    )
-                else:
-                    st.info(f"Embedded playback is not supported for **{plat}**, but you can study the extracted/uploaded transcript and AI materials below.")
-            with m_right:
+            m_info1, m_info2 = st.columns([1, 2.4])
+            with m_info1:
                 if meta.get("thumbnail"):
-                    st.image(meta["thumbnail"], width=220)
+                    st.image(meta["thumbnail"], width=200)
+            with m_info2:
                 st.markdown(f"**{meta['title']}**")
                 st.caption(f"Platform: **{meta.get('platform', 'Web')}** · Channel: {meta.get('channel', 'Creator')}")
                 if method_used:
@@ -2949,7 +2999,7 @@ elif section == "Video Learning":
                     with c_tx:
                         st.write(seg["text"])
 
-    with vl_notes:
+    elif cur_vl_tab == "My Saved Notes":
         saved_notes = avl.list_user_notes(user_em)
         if not saved_notes:
             st.info("No saved notes yet. Generate notes from a YouTube video and click **Save Notes**.")
@@ -2965,14 +3015,14 @@ elif section == "Video Learning":
                         key=f"dl_sn_{sn['id']}",
                     )
 
-    with vl_quiz:
+    elif cur_vl_tab == "My Quizzes":
         if not st.session_state.quiz_history:
             st.info("No quizzes completed yet.")
         else:
             for qh in reversed(st.session_state.quiz_history):
                 st.markdown(f"• **{qh['topic']}** — Score: `{qh['score']}` (+{qh['xp']} XP)")
 
-    with vl_fc:
+    elif cur_vl_tab == "My Flashcards":
         hist_rows = avl.list_video_history(user_em)
         if not hist_rows:
             st.info("Process a video first to build your Flashcards deck.")
@@ -2984,7 +3034,7 @@ elif section == "Video Learning":
             for ci, c in enumerate(kit_l.get("flashcards", [])):
                 st.markdown(f"- **Q:** {c['question']} → **A:** {c['answer']} (`{states_l.get(ci, 'Unmarked')}`)")
 
-    with vl_hist:
+    elif cur_vl_tab == "Learning History":
         hist_rows = avl.list_video_history(user_em)
         if not hist_rows:
             st.info("No videos yet. Paste your first link!")
